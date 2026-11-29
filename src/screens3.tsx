@@ -142,7 +142,7 @@ export function Profile({ onGoCoach }: { onGoCoach: () => void }) {
           </div>
         )}
 
-        <p className="eva-profile-hint"><Icon name="shield" size={12} /> Modifiable à tout moment. EVA ne partage pas ces préférences avec vos coachs.</p>
+        <p className="eva-profile-hint"><Icon name="shield" size={12} /> Modifiable à tout moment.</p>
       </section>
 
       {program && (
@@ -1961,7 +1961,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
               <header className="page-head">
                 <div>
                   <div className="date-line">MESSAGERIE</div>
-                  <h1>Messages, appels, visio.</h1>
+                  <h1>Messages</h1>
                   <p>Individuel ou groupe, tout au même endroit.</p>
                 </div>
               </header>

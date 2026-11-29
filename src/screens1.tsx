@@ -1,7 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { Avatar, EvaAvatar } from './bits'
 import { useStore, type Personalization } from './store'
+import { QuickEntrySheet, RadarChart as RadarChartV2, CoachAvatar as CoachAvatarV2, StatePill as StatePillV2 } from './v2/EvolV2'
+import { DOMAINS, metricsForDomain, primaryMetricsForDomain } from './config/metrics'
+import { MOCK_COACHES_BY_DOMAIN, MOCK_GOALS } from './data/mock'
+import { buildRadarScores, localDayKey, type RadarDatum } from './lib/radar'
+import { cssVariables } from './design/tokens'
+import type { DomainId, EntryRecord, MetricDef, MetricValue } from './types/evol'
 import {
   COACHES, SESSIONS, QUOTES, IMAGES, EVENTS, HOME_ANNOUNCEMENTS,
   EVA_SESSION_REPORTS, STORIES, HORIZON_GOALS,
@@ -17,6 +24,452 @@ function greeting() {
   if (h < 12) return 'Bonjour'
   if (h < 18) return 'Bel après-midi'
   return 'Bonsoir'
+}
+
+const EVA_GRADIENT = 'linear-gradient(100deg, #FF5B4D 0%, #C98AF2 46%, #5B6BFF 100%)'
+
+/* Les composants V2 gardent leur structure et leurs états ; seuls les tokens
+   de couleur sont ramenés sur la palette V1 d'origine. */
+const V2_SCOPE_STYLE = {
+  ...cssVariables,
+  '--color-bg-base': 'var(--bg)',
+  '--color-bg-elevated': 'var(--bg-elev)',
+  '--color-bg-soft': 'var(--bg-soft)',
+  '--color-text-primary': 'var(--ink)',
+  '--color-text-secondary': 'var(--ink-2)',
+  '--color-text-muted': 'var(--ink-3)',
+  '--color-text-inverse': 'var(--bg)',
+  '--color-border-subtle': 'var(--line)',
+  '--color-border-strong': 'var(--line-strong)',
+  '--color-accent-mint': '#5B6BFF',
+  '--gradient-brand': EVA_GRADIENT,
+  '--font-sans': 'var(--sans)',
+  '--font-display': 'var(--disp)',
+} as CSSProperties
+
+function latestMetricRecord(entries: EntryRecord[], metricId: string): EntryRecord | undefined {
+  return entries
+    .filter(entry => entry.metricId === metricId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+}
+
+function displayMetricValue(metric: MetricDef, value: MetricValue | undefined): string {
+  if (value === undefined) return '—'
+  if (Array.isArray(value)) return `${value.length}${metric.unit ? ` ${metric.unit}` : ''}`
+  if (typeof value === 'boolean') return value ? 'Oui' : 'Non'
+  if (typeof value === 'number') {
+    const formatted = value.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+    return metric.unit === '/5' || metric.unit === '/10'
+      ? `${formatted}${metric.unit}`
+      : `${formatted}${metric.unit ? ` ${metric.unit}` : ''}`
+  }
+  return String(value)
+}
+
+function buildLiveRadar(entries: EntryRecord[]): RadarDatum[] {
+  const today = localDayKey()
+  const base = buildRadarScores({ domains: DOMAINS, goals: MOCK_GOALS, entries, today })
+
+  return base.map(datum => {
+    const metricIds = new Set(metricsForDomain(datum.domain.id).map(metric => metric.id))
+    const filledToday = new Set(
+      entries
+        .filter(entry => entry.id.startsWith('live-') && entry.date === today && metricIds.has(entry.metricId))
+        .map(entry => entry.metricId),
+    ).size
+
+    return {
+      ...datum,
+      momentum: Math.min(100, datum.momentum + Math.min(12, filledToday * 2)),
+    }
+  })
+}
+
+function CheckInFlow({ open, onClose, onComplete }: {
+  open: boolean
+  onClose: () => void
+  onComplete: () => void
+}) {
+  const { entries, addEntries, setCheckinDate } = useStore()
+  const [index, setIndex] = useState(0)
+
+  useEffect(() => {
+    if (open) setIndex(0)
+  }, [open])
+
+  if (!open) return null
+  const domain = DOMAINS[index]
+  const total = DOMAINS.length
+
+  const advance = () => {
+    if (index + 1 < total) {
+      setIndex(index + 1)
+      return
+    }
+    setCheckinDate(localDayKey())
+    onComplete()
+    onClose()
+  }
+
+  const save = (values: Record<string, MetricValue>) => {
+    const coach = MOCK_COACHES_BY_DOMAIN[domain.id]
+    const records: EntryRecord[] = Object.entries(values).map(([metricId, value], position) => ({
+      id: `live-${Date.now()}-${position}`,
+      metricId,
+      coachId: coach.id,
+      value,
+      date: localDayKey(),
+      createdAt: new Date().toISOString(),
+      source: 'manual',
+    }))
+    addEntries(records)
+    advance()
+  }
+
+  return createPortal(
+    <div className="v1-v2-scope" style={V2_SCOPE_STYLE}>
+      <QuickEntrySheet
+        key={`${domain.id}-${index}`}
+        domainId={domain.id}
+        entries={entries}
+        mode="checkin"
+        step={{ index, total }}
+        onClose={onClose}
+        onSave={save}
+        onSkip={advance}
+      />
+    </div>,
+    document.body,
+  )
+}
+
+function SingleEntrySheet({ domainId, metricIds, onClose, onSaved }: {
+  domainId: DomainId
+  metricIds?: string[]
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { entries, addEntries } = useStore()
+
+  const save = (values: Record<string, MetricValue>) => {
+    const coach = MOCK_COACHES_BY_DOMAIN[domainId]
+    const records: EntryRecord[] = Object.entries(values).map(([metricId, value], position) => ({
+      id: `live-${Date.now()}-${position}`,
+      metricId,
+      coachId: coach.id,
+      value,
+      date: localDayKey(),
+      createdAt: new Date().toISOString(),
+      source: 'manual',
+    }))
+    addEntries(records)
+    onSaved()
+    onClose()
+  }
+
+  return createPortal(
+    <div className="v1-v2-scope" style={V2_SCOPE_STYLE}>
+      <QuickEntrySheet
+        key={`${domainId}-${metricIds?.join('-') ?? 'all'}`}
+        domainId={domainId}
+        entries={entries}
+        mode="single"
+        step={{ index: 0, total: 1 }}
+        metricIds={metricIds}
+        onClose={onClose}
+        onSave={save}
+        onSkip={onClose}
+      />
+    </div>,
+    document.body,
+  )
+}
+
+function CheckInDock({ done, onOpen }: { done: boolean; onOpen: () => void }) {
+  return (
+    <button type="button" className="v1-checkin-cta" onClick={onOpen} aria-label={done ? 'Ajuster le check-in du jour' : 'Faire le check-in du jour'}>
+      <span><EvaAvatar size={22} /> {done ? 'Check-in du jour · fait' : 'Check-in du jour'}</span>
+      <small>{done ? 'Ajuster' : 'Moins de 45 secondes'}</small>
+    </button>
+  )
+}
+
+type SourceOption = { id: string; label: string; detail: string }
+
+const DOMAIN_SOURCES: Record<DomainId, SourceOption[]> = {
+  sport: [
+    { id: 'apple-health', label: 'Apple Santé', detail: 'Pas, séances et fréquence cardiaque' },
+    { id: 'garmin', label: 'Garmin', detail: 'Montre, activités et récupération' },
+    { id: 'strava', label: 'Strava', detail: 'Sorties et séances enregistrées' },
+  ],
+  nutrition: [
+    { id: 'photo-eva', label: 'Photo EVA', detail: 'Analyser un repas en une photo' },
+    { id: 'yazio', label: 'Yazio', detail: 'Repas et hydratation' },
+    { id: 'myfitnesspal', label: 'MyFitnessPal', detail: 'Repas et apports estimés' },
+  ],
+  mental: [
+    { id: 'apple-health', label: 'Apple Santé', detail: 'Minutes de pleine conscience' },
+    { id: 'google-fit', label: 'Google Fit', detail: 'Activité et bien-être' },
+    { id: 'checkin-eva', label: 'Check-in EVA', detail: 'Humeur, stress et respiration' },
+  ],
+  sommeil: [
+    { id: 'apple-health', label: 'Apple Santé', detail: 'Sommeil et récupération' },
+    { id: 'oura', label: 'Oura', detail: 'Sommeil, VFC et température' },
+    { id: 'withings', label: 'Withings', detail: 'Sommeil et fréquence cardiaque' },
+  ],
+  coaching: [
+    { id: 'google-calendar', label: 'Google Agenda', detail: 'Séances et temps de recul' },
+    { id: 'notion', label: 'Notion', detail: 'Objectifs et notes de suivi' },
+  ],
+}
+
+function readConnectedSources(): Record<string, string> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem('evol-v1-sources')
+    if (!raw) return {}
+    const saved = JSON.parse(raw) as unknown
+    if (!saved || typeof saved !== 'object') return {}
+    return Object.fromEntries(
+      Object.entries(saved).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    )
+  } catch {
+    return {}
+  }
+}
+
+function SourceSheet({ domainId, connected, onClose, onConnect, onManual }: {
+  domainId: DomainId
+  connected?: string
+  onClose: () => void
+  onConnect: (label: string) => void
+  onManual: () => void
+}) {
+  const domain = DOMAINS.find(item => item.id === domainId)!
+
+  return createPortal(
+    <div className="checkin-layer v1-source-layer" onClick={onClose}>
+      <div className="checkin-sheet v1-source-sheet" role="dialog" aria-modal="true" aria-labelledby="source-title" onClick={event => event.stopPropagation()}>
+        <div className="checkin-sheet-head">
+          <div>
+            <div className="card-kicker"><Icon name="activity" size={13} /> SOURCE DE DONNÉES</div>
+            <h2 id="source-title">Connecter {domain.label.toLowerCase()}</h2>
+          </div>
+          <button className="icon-btn" onClick={onClose} aria-label="Fermer les sources"><Icon name="close" size={17} /></button>
+        </div>
+        <p className="checkin-intro">Choisissez ce qui vous évite la double saisie. La saisie manuelle reste toujours disponible.</p>
+        <div className="v1-source-options">
+          {DOMAIN_SOURCES[domainId].map(source => (
+            <button
+              type="button"
+              key={source.id}
+              className={'v1-source-option' + (connected === source.label ? ' on' : '')}
+              aria-pressed={connected === source.label}
+              onClick={() => onConnect(source.label)}
+            >
+              <span className="v1-source-icon"><Icon name={domainId === 'nutrition' ? 'camera' : 'activity'} size={16} /></span>
+              <span className="v1-source-copy"><strong>{source.label}</strong><small>{source.detail}</small></span>
+              <span className="v1-source-state">{connected === source.label ? 'Connecté' : 'Connecter'}</span>
+            </button>
+          ))}
+        </div>
+        <div className="v1-source-note"><Icon name="shield" size={13} /><span>Lecture seule, révocable à tout moment. Vous décidez de ce qui est partagé avec votre coach.</span></div>
+        <button className="btn btn-primary checkin-submit" onClick={onManual}><Icon name="edit" size={15} /><span>Saisir à la main</span></button>
+        <button className="btn btn-ghost checkin-skip" onClick={onClose}>Fermer</button>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+function LiveRadarPanel({ radar, entries, openDomains, connectedSources, checkinDone, onToggleDomain, onEntry, onConnect, onOpenCoach, onCheckin }: {
+  radar: RadarDatum[]
+  entries: EntryRecord[]
+  openDomains: DomainId[]
+  connectedSources: Record<string, string>
+  checkinDone: boolean
+  onToggleDomain: (domainId: DomainId) => void
+  onEntry: (domainId: DomainId, metricIds?: string[]) => void
+  onConnect: (domainId: DomainId) => void
+  onOpenCoach: (coach: Coach) => void
+  onCheckin: () => void
+}) {
+  return (
+    <section className="card v1-live-radar" data-zone="radar">
+      <div className="v1-live-radar-head">
+        <div className="card-kicker"><Icon name="activity" size={13} /> RADAR DE VIE</div>
+        <h2>Votre écosystème grandit avec vous.</h2>
+        <p>Chaque saisie déplace votre radar, sans note ni verdict. Cinq domaines, une lecture vivante de votre équilibre.</p>
+        <button type="button" className="btn btn-primary sm v1-live-checkin" onClick={onCheckin}>
+          <span><Icon name="sparkle" size={14} /> {checkinDone ? 'Check-in fait · ajuster' : 'Check-in du jour'}</span>
+          <small>{checkinDone ? 'Ajuster' : 'Moins de 45 secondes'}</small>
+        </button>
+      </div>
+
+      <div className="v1-v2-scope v1-live-radar-scope" style={V2_SCOPE_STYLE}>
+        <RadarChartV2 data={radar} onSelect={domainId => onToggleDomain(domainId)} />
+        <div className="v1-live-legend">
+          <span><i className="acquired" /> Acquis</span>
+          <span><i className="momentum" /> Élan</span>
+          <span className="v1-live-legend-note">Mis à jour à chaque saisie</span>
+        </div>
+
+        <div className="v1-live-domains-head">
+          <div><span className="card-kicker">VOS DOMAINES</span><strong>Une équipe, cinq lectures.</strong></div>
+        </div>
+
+        <div className="v1-live-domain-list">
+          {radar.map(datum => {
+            const coach = MOCK_COACHES_BY_DOMAIN[datum.domain.id]
+            const v1Coach = COACHES.find(item => item.id === coach.id)
+            const primary = primaryMetricsForDomain(datum.domain.id)
+            const open = openDomains.includes(datum.domain.id)
+            const source = connectedSources[datum.domain.id]
+
+            return (
+              <article className={'v1-live-domain' + (open ? ' is-open' : '')} key={datum.domain.id}>
+                <button
+                  type="button"
+                  className="v1-live-domain-head"
+                  onClick={() => onToggleDomain(datum.domain.id)}
+                  aria-expanded={open}
+                  aria-controls={`v1-live-domain-${datum.domain.id}`}
+                >
+                  <CoachAvatarV2 coach={coach} size={46} />
+                  <span className="v1-live-domain-main">
+                    <span className="v1-live-domain-title">
+                      <strong>{datum.domain.label}</strong>
+                      <StatePillV2 state={datum.state} />
+                    </span>
+                    <span className="v1-live-domain-coach">{coach.name.split(' ')[0]} · {coach.nextSession}</span>
+                    <span className="v1-live-domain-preview">
+                      {primary.slice(0, 2).map(metric => {
+                        const value = latestMetricRecord(entries, metric.id)?.value
+                        return <span key={metric.id}><small>{metric.label}</small><b>{value === undefined ? '—' : displayMetricValue(metric, value)}</b></span>
+                      })}
+                    </span>
+                    {source && <span className="v1-live-source"><Icon name="activity" size={10} /> {source}</span>}
+                  </span>
+                  <span className="v1-live-chev"><Icon name="chevron-right" size={16} /></span>
+                </button>
+
+                {open && (
+                  <div className="v1-live-domain-body" id={`v1-live-domain-${datum.domain.id}`}>
+                    <div className="v1-live-domain-actions">
+                      <button type="button" className="btn btn-primary sm" onClick={() => onEntry(datum.domain.id)}>
+                        <Icon name="plus" size={13} /><span>Saisir</span>
+                      </button>
+                      <button type="button" className="btn btn-soft sm" onClick={() => onConnect(datum.domain.id)}>
+                        <Icon name="activity" size={13} /><span>{source ? 'Gérer la source' : 'Connecter'}</span>
+                      </button>
+                      {v1Coach && (
+                        <button type="button" className="btn btn-ghost sm" onClick={() => onOpenCoach(v1Coach)}>
+                          <Icon name="user" size={13} /><span>Espace coach</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="v1-live-metrics">
+                      {metricsForDomain(datum.domain.id).map(metric => {
+                        const value = latestMetricRecord(entries, metric.id)?.value
+                        return (
+                          <button type="button" className="v1-live-metric" key={metric.id} onClick={() => onEntry(datum.domain.id, [metric.id])} aria-label={`Saisir ${metric.label}`}>
+                            <span className="v1-live-metric-label">
+                              <small>{metric.isPrimary ? 'PRIORITAIRE' : 'SUIVI'}</small>
+                              <strong>{metric.label}</strong>
+                            </span>
+                            <span className="v1-live-metric-value">{displayMetricValue(metric, value)}</span>
+                            <span className="v1-live-metric-add"><Icon name="plus" size={13} /></span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      </div>
+
+      <p className="v1-live-phrase">Le radar ne juge pas. Il montre ce qui bouge, et ce qui mérite votre attention cette semaine.</p>
+    </section>
+  )
+}
+
+/* =====================================================
+   EVOLIA — réservation directe d'un appel depuis l'accueil
+   ===================================================== */
+
+const CALL_SLOTS = [
+  { id: 'demain-09', day: 'Demain', time: '09:00', coach: 'Camille' },
+  { id: 'demain-14', day: 'Demain', time: '14:00', coach: 'Nora' },
+  { id: 'jeudi-11', day: 'Jeudi', time: '11:00', coach: 'Karim' },
+]
+
+function ProgramCallCard() {
+  const [open, setOpen] = useState(false)
+  const [slot, setSlot] = useState<string | null>(null)
+  const [booked, setBooked] = useState<string | null>(null)
+  const chosen = CALL_SLOTS.find(s => s.id === booked)
+
+  return (
+    <section className="card program-call-card" data-zone="program-call">
+      <div className="card-kicker"><Icon name="phone" size={13} /> PROGRAMME EVOLIA</div>
+      <h2>Un appel, quand vous en avez besoin.</h2>
+      <p>Quinze minutes avec un coach du programme pour faire le point.</p>
+
+      {chosen ? (
+        <div className="call-booked" aria-live="polite">
+          <span className="call-booked-ico"><Icon name="check" size={16} /></span>
+          <div>
+            <strong>Appel confirmé · {chosen.day} à {chosen.time}</strong>
+            <span>15 min en visio avec {chosen.coach} · ajouté à votre agenda EVOLIA.</span>
+          </div>
+        </div>
+      ) : (
+        <button className="btn btn-primary program-call-cta" onClick={() => setOpen(true)}>
+          <Icon name="phone" size={16} /><span>Réserver un appel</span>
+        </button>
+      )}
+
+      {open && createPortal(
+        <div className="checkin-layer" onClick={() => setOpen(false)}>
+          <div className="checkin-sheet call-sheet" role="dialog" aria-modal="true" aria-labelledby="call-title" onClick={e => e.stopPropagation()}>
+            <div className="checkin-sheet-head">
+              <div>
+                <div className="card-kicker"><Icon name="phone" size={13} /> APPEL EVOLIA</div>
+                <h2 id="call-title">Réserver un appel</h2>
+              </div>
+              <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Fermer la réservation">
+                <Icon name="close" size={17} />
+              </button>
+            </div>
+            <p className="checkin-intro">Choisissez un créneau de 15 minutes. Votre coach vous confirme l’appel dans Messages.</p>
+            <div className="call-slots">
+              {CALL_SLOTS.map(s => (
+                <button
+                  type="button"
+                  key={s.id}
+                  className={'call-slot' + (slot === s.id ? ' on' : '')}
+                  aria-pressed={slot === s.id}
+                  onClick={() => setSlot(s.id)}
+                >
+                  <span>{s.day}</span>
+                  <strong>{s.time}</strong>
+                  <em>{s.coach}</em>
+                </button>
+              ))}
+            </div>
+            <button className="btn btn-primary checkin-submit" disabled={!slot} onClick={() => { setBooked(slot); setOpen(false) }}>
+              <Icon name="calendar" size={15} /><span>Confirmer l’appel</span>
+            </button>
+            <button className="btn btn-ghost checkin-skip" onClick={() => setOpen(false)}>Annuler</button>
+          </div>
+        </div>,
+        document.body
+      )}
+    </section>
+  )
 }
 
 /* =====================================================
@@ -119,14 +572,22 @@ export function Hub({ onOpenCoach, onOpenChat, onOpenEva }: {
   onOpenChat: (coachId: string) => void
   onOpenEva: (prefill?: string) => void
 }) {
-  const { name, avatar, quizDomains, program, setThreads, setTab } = useStore()
+  const { name, avatar, quizDomains, program, setThreads, setTab, checkinDate } = useStore()
   const [event, setEvent] = useState<CommunityEvent | null>(null)
   const [joinedEvents, setJoinedEvents] = useState<string[]>([])
   const [joined, setJoined] = useState<string[]>(['a1'])
   const [homeTab, setHomeTab] = useState<'week' | 'events'>('week')
   const [invite, setInvite] = useState<'open' | 'joined' | 'declined'>('open')
   const [quoteIdx, setQuoteIdx] = useState(() => Math.floor(Math.random() * QUOTES.length))
+  const [checkinOpen, setCheckinOpen] = useState(false)
+  const [checkinToast, setCheckinToast] = useState<string | null>(null)
   const quote = QUOTES[quoteIdx]
+
+  useEffect(() => {
+    if (!checkinToast) return
+    const timer = window.setTimeout(() => setCheckinToast(null), 3400)
+    return () => window.clearTimeout(timer)
+  }, [checkinToast])
 
   /* fin de séance : les élèves peuvent se retrouver en extérieur, puis continuer dans un groupe de chat */
   const joinSessionGroup = () => {
@@ -190,7 +651,7 @@ export function Hub({ onOpenCoach, onOpenChat, onOpenEva }: {
       <header className="page-head">
         <div>
           <div className="date-line">{todayLabel()}</div>
-          <h1>{greeting()}, <em className="hello-name">{name}</em></h1>
+          <h1 className="hub-greeting">{greeting()}, {name}</h1>
         </div>
         <div className="head-user">
           <span className="user-presence" aria-hidden />
@@ -206,6 +667,9 @@ export function Hub({ onOpenCoach, onOpenChat, onOpenEva }: {
           <Icon name="refresh" size={15} />
         </button>
       </section>
+
+      {/* APPEL EVOLIA — uniquement dans le parcours dédié */}
+      {program && <ProgramCallCard />}
 
       {/* NOTIFICATIONS — la fin de séance arrive ici, avec le choix de rejoindre ou non le groupe */}
       {!program && (
@@ -243,7 +707,7 @@ export function Hub({ onOpenCoach, onOpenChat, onOpenEva }: {
                 <span className="alert-ico ok"><Icon name="check" size={15} /></span>
                 <div>
                   <strong>Vous avez rejoint le groupe de la séance.</strong>
-                  <span>Les messages arrivent dans l’onglet Message.</span>
+                  <span>Les messages arrivent dans l’onglet Messages.</span>
                 </div>
               </div>
               <div className="row">
@@ -271,7 +735,7 @@ export function Hub({ onOpenCoach, onOpenChat, onOpenEva }: {
               <span className="alert-ico"><Icon name="chat" size={15} /></span>
               <div>
                 <strong>Camille vous a répondu.</strong>
-                <span>Il y a 12 min · dans votre onglet Message</span>
+                <span>Il y a 12 min · dans votre onglet Messages</span>
               </div>
             </div>
             <div className="row">
@@ -448,6 +912,23 @@ export function Hub({ onOpenCoach, onOpenChat, onOpenEva }: {
       )}
       {!program && <EvolutionJournal onOpenChat={onOpenChat} onOpenEva={onOpenEva} />}
 
+      <div className="v1-checkin-space" aria-hidden />
+      <CheckInFlow
+        open={checkinOpen}
+        onClose={() => setCheckinOpen(false)}
+        onComplete={() => setCheckinToast('C’est noté. Votre radar s’ajuste.')}
+      />
+      {createPortal(
+        <>
+          <CheckInDock done={checkinDate === localDayKey()} onOpen={() => setCheckinOpen(true)} />
+          {checkinToast && (
+            <div className="v1-checkin-toast" role="status">
+              <Icon name="check" size={13} /><span>{checkinToast}</span>
+            </div>
+          )}
+        </>,
+        document.body,
+      )}
     </div>
   )
 }
@@ -741,7 +1222,7 @@ function CoachShorts({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
   )
 }
 
-export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
+export function LegacyExplorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
   const { quizDomains, followedCoachIds, guest, program } = useStore()
   const [q, setQ] = useState('')
   const [city, setCity] = useState<string | null>(null)
@@ -827,6 +1308,479 @@ export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
       </div>
 
       <footer className="tab-footer">Coachs vérifiés et certifiés · paiement sécurisé</footer>
+    </div>
+  )
+}
+
+/* =====================================================
+   EXPLORER — carte interactive & consultations visio
+   ===================================================== */
+
+const EXPLORER_DOMAIN_FILTERS = ['Stress', 'Sommeil', 'Nutrition', 'Mouvement', 'Mental', 'Confiance', 'Carrière']
+const EXPLORER_TODAY_IDS = new Set(['camille', 'marc', 'ines', 'nora'])
+const EXPLORER_PRICE_CAPS: Array<number | null> = [null, 65, 75, 85]
+const EXPLORER_MAP_POSITIONS: Record<string, { x: number; y: number; distance: string }> = {
+  marc: { x: 24, y: 37, distance: '1,2 km' },
+  ines: { x: 73, y: 50, distance: '2,4 km' },
+  karim: { x: 38, y: 55, distance: '3,1 km' },
+}
+
+type ExplorerMode = 'all' | 'presentiel' | 'distance'
+
+function ExplorerMapArt() {
+  return (
+    <svg className="xmap-art" viewBox="0 0 430 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="430" height="640" className="xmap-ground" />
+      <g className="xmap-blocks">
+        <rect x="24" y="82" width="92" height="58" rx="7" />
+        <rect x="130" y="64" width="62" height="76" rx="7" />
+        <rect x="206" y="100" width="88" height="42" rx="7" />
+        <rect x="310" y="76" width="80" height="70" rx="7" />
+        <rect x="44" y="184" width="66" height="64" rx="7" />
+        <rect x="124" y="178" width="92" height="42" rx="7" />
+        <rect x="245" y="174" width="56" height="82" rx="7" />
+        <rect x="327" y="184" width="62" height="56" rx="7" />
+        <rect x="58" y="292" width="84" height="46" rx="7" />
+        <rect x="172" y="270" width="54" height="72" rx="7" />
+        <rect x="252" y="292" width="72" height="44" rx="7" />
+        <rect x="342" y="278" width="54" height="64" rx="7" />
+        <rect x="38" y="382" width="56" height="62" rx="7" />
+        <rect x="118" y="386" width="78" height="42" rx="7" />
+        <rect x="236" y="382" width="86" height="56" rx="7" />
+        <rect x="342" y="378" width="48" height="68" rx="7" />
+        <rect x="76" y="482" width="92" height="44" rx="7" />
+        <rect x="204" y="474" width="58" height="64" rx="7" />
+        <rect x="290" y="486" width="86" height="42" rx="7" />
+      </g>
+      <g className="xmap-parks">
+        <rect x="252" y="232" width="82" height="44" rx="16" />
+        <circle cx="278" cy="250" r="5" />
+        <circle cx="300" cy="258" r="7" />
+        <circle cx="314" cy="244" r="4" />
+      </g>
+      <path className="xmap-water" d="M-24 436 C 44 400, 80 470, 164 438 S 298 356, 454 408" />
+      <g className="xmap-roads">
+        <path d="M-30 166 C 70 190, 130 152, 214 184 S 354 226, 460 182" />
+        <path d="M-24 356 C 74 334, 126 366, 210 344 S 358 300, 456 340" />
+        <path d="M98 -20 C 120 86, 108 184, 166 258 S 226 410, 218 660" />
+        <path d="M344 -20 C 318 98, 358 190, 326 276 S 292 450, 330 660" />
+        <path d="M-20 520 C 88 494, 132 548, 224 518 S 354 470, 456 508" />
+        <path className="xmap-footpath" d="M26 266 C 96 244, 144 278, 196 260 S 290 226, 358 250" />
+      </g>
+    </svg>
+  )
+}
+
+function ExplorerCoachCard({ coach, active, textOnly, variant, quizDomains, onSelect, onOpenCoach }: {
+  coach: Coach
+  active: boolean
+  textOnly: boolean
+  variant: 'sheet' | 'list'
+  quizDomains: string[]
+  onSelect: (id: string) => void
+  onOpenCoach: (c: Coach) => void
+}) {
+  const isVisio = coach.mode === 'À distance'
+  const today = EXPLORER_TODAY_IDS.has(coach.id)
+  const spot = EXPLORER_MAP_POSITIONS[coach.id]
+  const isMatch = coach.domains.some(domain => quizDomains.includes(domain))
+
+  return (
+    <article
+      className={'xcoach-card ' + variant + (active ? ' active' : '')}
+      data-coach-card={coach.id}
+      tabIndex={0}
+      aria-label={`${coach.name}, ${coach.role}`}
+      aria-current={active ? 'true' : undefined}
+      onClick={() => onSelect(coach.id)}
+      onKeyDown={event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onSelect(coach.id)
+        }
+      }}
+    >
+      <div className="xcoach-top">
+        <Avatar hue={coach.hue} initials={coach.initials} photo={textOnly ? undefined : coach.photo} size={46} />
+        <div className="xcoach-id">
+          <strong>
+            {coach.name}
+            {isMatch && <span className="xcoach-match" title="Correspond à votre profil" aria-label="Correspond à votre profil" />}
+          </strong>
+          <span>{coach.role}</span>
+        </div>
+        <span className={'xmode' + (isVisio ? ' visio' : '')}>
+          <Icon name={isVisio ? 'video' : 'location'} size={11} /> {isVisio ? 'Visio' : 'Présentiel'}
+        </span>
+      </div>
+
+      <div className="xcoach-meta">
+        <span className="xcoach-rating"><Icon name="star" size={11} /> {coach.rating.toFixed(1).replace('.', ',')}</span>
+        <span>{isVisio ? 'Sans déplacement' : `${spot?.distance ?? 'Secteur'} · près de vous`}</span>
+        {today && <span className="xcoach-today"><i /> Aujourd’hui</span>}
+      </div>
+
+      <div className="xcoach-next">
+        <Icon name="calendar" size={12} /> Prochain créneau <strong>{coach.slots[0]}</strong>
+      </div>
+
+      <div className="xcoach-foot">
+        <span className="xcoach-price"><strong>{coach.price} €</strong><em> / séance</em></span>
+        <button
+          type="button"
+          className="xreserve"
+          onClick={event => { event.stopPropagation(); onOpenCoach(coach) }}
+        >
+          Réserver <Icon name="arrow-right" size={12} />
+        </button>
+      </div>
+    </article>
+  )
+}
+
+export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
+  const { quizDomains, guest } = useStore()
+  const [query, setQuery] = useState('')
+  const [mode, setMode] = useState<ExplorerMode>('all')
+  const [domain, setDomain] = useState<string | null>(null)
+  const [domainOpen, setDomainOpen] = useState(false)
+  const [todayOnly, setTodayOnly] = useState(false)
+  const [priceCap, setPriceCap] = useState<number | null>(null)
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [sheetExpanded, setSheetExpanded] = useState(false)
+  const [drag, setDrag] = useState(0)
+  const dragStart = useRef<number | null>(null)
+  const didDrag = useRef(false)
+  const cardsRef = useRef<HTMLDivElement>(null)
+  const textOnly = guest
+
+  const results = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    const matches = COACHES.filter(coach => {
+      if (mode === 'presentiel' && coach.mode !== 'Présentiel') return false
+      if (mode === 'distance' && coach.mode !== 'À distance') return false
+      if (domain && !coach.domains.some(item => item === domain) && !coach.tags.includes(domain)) return false
+      if (todayOnly && !EXPLORER_TODAY_IDS.has(coach.id)) return false
+      if (priceCap !== null && coach.price > priceCap) return false
+      if (!needle) return true
+      return [coach.name, coach.role, coach.city, coach.mode, ...coach.tags, ...coach.domains]
+        .join(' ')
+        .toLowerCase()
+        .includes(needle)
+    })
+    return mode === 'distance'
+      ? matches
+      : [...matches].sort((a, b) => Number(b.mode === 'Présentiel') - Number(a.mode === 'Présentiel'))
+  }, [query, mode, domain, todayOnly, priceCap])
+
+  useEffect(() => {
+    if (results.length === 0) {
+      if (activeId !== null) setActiveId(null)
+      return
+    }
+    if (!activeId || !results.some(coach => coach.id === activeId)) setActiveId(results[0].id)
+  }, [results, activeId])
+
+  useEffect(() => {
+    if (mode === 'distance') return
+    const preferred = results.find(coach => coach.mode === 'Présentiel') ?? results[0]
+    if (preferred) setActiveId(preferred.id)
+  }, [mode])
+
+  useEffect(() => {
+    if (!activeId || mode === 'distance') return
+    const row = cardsRef.current
+    const card = row?.querySelector<HTMLElement>(`[data-coach-card="${activeId}"]`)
+    if (!row || !card) return
+    row.scrollTo({ left: card.offsetLeft - (row.clientWidth - card.clientWidth) / 2, behavior: 'auto' })
+  }, [activeId, mode])
+
+  const mapResults = results.filter(coach => coach.mode === 'Présentiel')
+  const hasFilters = Boolean(query || domain || todayOnly || priceCap !== null)
+  const changeMode = (next: ExplorerMode) => {
+    setMode(next)
+    setDomainOpen(false)
+    if (next === 'distance') setSheetExpanded(false)
+  }
+  const nextPrice = () => {
+    const index = EXPLORER_PRICE_CAPS.indexOf(priceCap)
+    setPriceCap(EXPLORER_PRICE_CAPS[(index + 1) % EXPLORER_PRICE_CAPS.length])
+  }
+  const resetFilters = () => {
+    setQuery('')
+    setDomain(null)
+    setTodayOnly(false)
+    setPriceCap(null)
+    setDomainOpen(false)
+  }
+  const onGripDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    dragStart.current = event.clientY
+    didDrag.current = false
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const onGripMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (dragStart.current === null) return
+    const delta = event.clientY - dragStart.current
+    if (Math.abs(delta) > 8) didDrag.current = true
+    setDrag(delta)
+  }
+  const onGripUp = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (dragStart.current === null) return
+    const delta = event.clientY - dragStart.current
+    dragStart.current = null
+    setDrag(0)
+    if (delta < -32) setSheetExpanded(true)
+    else if (delta > 32) setSheetExpanded(false)
+    window.setTimeout(() => { didDrag.current = false }, 0)
+  }
+
+  const sheetTitle = mode === 'presentiel' ? 'Présentiel près de vous' : 'Autour de vous'
+
+  return (
+    <div className="explorer-screen" data-view={mode}>
+      <header className="xheader">
+        <div className="xheader-top">
+          <div>
+            <div className="xheader-kicker">EXPLORER</div>
+            <h1 className="xheader-title">{mode === 'distance' ? 'En visio, partout.' : 'Trouvez votre coach.'}</h1>
+          </div>
+          <div className="xheader-count" aria-live="polite">
+            <strong>{results.length}</strong>
+            <span>coachs</span>
+          </div>
+        </div>
+
+        <div className="xsearch">
+          <Icon name="search" size={16} />
+          <input
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="Nom, spécialité, ville…"
+            aria-label="Rechercher un coach"
+          />
+          {query && (
+            <button type="button" className="xsearch-clear" onClick={() => setQuery('')} aria-label="Effacer la recherche">
+              <Icon name="close" size={13} />
+            </button>
+          )}
+        </div>
+
+        <div className="xseg" role="group" aria-label="Mode de consultation">
+          {([['all', 'Tous'], ['presentiel', 'Présentiel'], ['distance', 'Distanciel']] as const).map(([value, label]) => (
+            <button
+              type="button"
+              key={value}
+              className={'xseg-btn' + (mode === value ? ' on' : '')}
+              aria-pressed={mode === value}
+              onClick={() => changeMode(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="xfilters" aria-label="Filtres de recherche">
+          <button
+            type="button"
+            className={'xpill' + (domain || domainOpen ? ' on' : '')}
+            aria-expanded={domainOpen}
+            aria-controls="explorer-domains"
+            onClick={() => setDomainOpen(open => !open)}
+          >
+            <Icon name="grid" size={12} /> {domain ?? 'Domaine'}
+            <span className={'xchevron' + (domainOpen ? ' up' : '')}><Icon name="chevron-right" size={10} /></span>
+          </button>
+          <button
+            type="button"
+            className={'xpill' + (todayOnly ? ' on' : '')}
+            aria-pressed={todayOnly}
+            onClick={() => setTodayOnly(value => !value)}
+          >
+            <i className="xdot-green" /> Aujourd’hui
+          </button>
+          <button
+            type="button"
+            className={'xpill' + (priceCap !== null ? ' on' : '')}
+            aria-label={`Tarif maximum : ${priceCap === null ? 'tous les tarifs' : `${priceCap} euros`}. Cliquer pour changer.`}
+            onClick={nextPrice}
+          >
+            Tarif {priceCap !== null && <em>≤ {priceCap} €</em>}
+          </button>
+          {hasFilters && (
+            <button type="button" className="xreset" onClick={resetFilters}>
+              <Icon name="refresh" size={11} /> Effacer
+            </button>
+          )}
+        </div>
+
+        {domainOpen && (
+          <div className="xdomain-panel" id="explorer-domains" role="group" aria-label="Filtrer par domaine">
+            <span className="xdomain-label">DOMAINE</span>
+            <div className="xdomain-chips">
+              <button
+                type="button"
+                className={'xchip' + (!domain ? ' on' : '')}
+                aria-pressed={!domain}
+                onClick={() => setDomain(null)}
+              >
+                Tous
+              </button>
+              {EXPLORER_DOMAIN_FILTERS.map(item => (
+                <button
+                  type="button"
+                  key={item}
+                  className={'xchip' + (domain === item ? ' on' : '')}
+                  aria-pressed={domain === item}
+                  onClick={() => setDomain(domain === item ? null : item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </header>
+
+      {mode !== 'distance' ? (
+        <>
+          <div className="xmap" role="region" aria-label="Carte indicative des coachs en présentiel">
+            <ExplorerMapArt />
+            <span className="xmap-place xmap-place-park" aria-hidden="true">Parc</span>
+            <span className="xmap-place xmap-place-center" aria-hidden="true">Centre</span>
+            <span className="xmap-origin" aria-hidden="true"><i /><em>Vous</em></span>
+
+            {mapResults.map(coach => {
+              const spot = EXPLORER_MAP_POSITIONS[coach.id]
+              if (!spot) return null
+              const today = EXPLORER_TODAY_IDS.has(coach.id)
+              const active = activeId === coach.id
+              return (
+                <button
+                  type="button"
+                  key={coach.id}
+                  className={'xmarker' + (active ? ' active' : '')}
+                  style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                  aria-label={`${coach.name}, ${coach.tags[0]}, ${coach.price} euros${today ? ', disponible aujourd’hui' : ''}, à ${spot.distance}`}
+                  aria-pressed={active}
+                  onClick={() => setActiveId(coach.id)}
+                >
+                  <span className="xmarker-radius" aria-hidden="true" />
+                  <span className="xmarker-pin">
+                    {!textOnly && <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={24} />}
+                    <span className="xmarker-copy">
+                      <strong>{coach.price} €</strong>
+                      <em>{coach.tags[0]}</em>
+                    </span>
+                    {today && <span className="xmarker-live" aria-hidden="true" />}
+                  </span>
+                </button>
+              )
+            })}
+
+            {mapResults.length === 0 && (
+              <div className="xmap-empty" role="status">
+                <Icon name="compass" size={22} />
+                <strong>{results.length === 0 ? 'Aucun coach pour ces filtres.' : 'Aucun coach présentiel ici.'}</strong>
+                <span>{results.length === 0 ? 'Élargissez vos filtres pour découvrir d’autres profils.' : 'Les consultations visio restent disponibles dans la liste.'}</span>
+                {results.length > 0 && (
+                  <button type="button" onClick={() => changeMode('distance')}>Voir les visios</button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div
+            id="explorer-sheet"
+            className={'xsheet' + (sheetExpanded ? ' open' : '') + (drag ? ' dragging' : '')}
+            style={drag ? { transform: `translateY(${Math.max(-36, Math.min(36, drag))}px)` } : undefined}
+            role="region"
+            aria-label={sheetTitle}
+          >
+            <button
+              type="button"
+              className="xsheet-grip"
+              aria-label={sheetExpanded ? 'Réduire la liste des coachs' : 'Agrandir la liste des coachs'}
+              aria-expanded={sheetExpanded}
+              aria-controls="explorer-sheet-cards"
+              onClick={() => { if (!didDrag.current) setSheetExpanded(open => !open) }}
+              onPointerDown={onGripDown}
+              onPointerMove={onGripMove}
+              onPointerUp={onGripUp}
+              onPointerCancel={onGripUp}
+            >
+              <span />
+            </button>
+            <div className="xsheet-head">
+              <div>
+                <strong>{sheetTitle}</strong>
+                <span>{results.length} coach{results.length > 1 ? 's' : ''} · {mapResults.length} sur la carte</span>
+              </div>
+              <button type="button" className="xsheet-toggle" onClick={() => setSheetExpanded(open => !open)} aria-expanded={sheetExpanded}>
+                {sheetExpanded ? 'Réduire' : 'Déployer'}
+                <span className={sheetExpanded ? 'up' : ''}><Icon name="chevron-right" size={11} /></span>
+              </button>
+            </div>
+            <p className="xsheet-note">
+              <Icon name="shield" size={11} /> {mode === 'all' ? 'Les coachs visio sont dans la liste, sans épingle.' : 'Positions approximatives · adresses confidentielles.'}
+            </p>
+            <div className="xsheet-scroll" id="explorer-sheet-cards" ref={cardsRef}>
+              {results.map(coach => (
+                <ExplorerCoachCard
+                  key={coach.id}
+                  coach={coach}
+                  active={activeId === coach.id}
+                  textOnly={textOnly}
+                  variant="sheet"
+                  quizDomains={quizDomains}
+                  onSelect={setActiveId}
+                  onOpenCoach={onOpenCoach}
+                />
+              ))}
+              {results.length === 0 && (
+                <div className="xempty">
+                  <Icon name="compass" size={24} />
+                  <strong>Aucun coach ne correspond.</strong>
+                  <span>Élargissez vos filtres pour voir plus de profils.</span>
+                  <button type="button" onClick={resetFilters}>Réinitialiser</button>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="xlist" role="region" aria-label="Consultations à distance" aria-live="polite">
+          <div className="xlist-head">
+            <div className="xheader-kicker">CONSULTATIONS VISIO</div>
+            <h2>Sans déplacement.</h2>
+            <p>Des accompagnants partout en France, en visio sécurisée.</p>
+          </div>
+          <div className="xlist-count">{results.length} coach{results.length > 1 ? 's' : ''} disponible{results.length > 1 ? 's' : ''}</div>
+          <div className="xlist-cards">
+            {results.map(coach => (
+              <ExplorerCoachCard
+                key={coach.id}
+                coach={coach}
+                active={activeId === coach.id}
+                textOnly={textOnly}
+                variant="list"
+                quizDomains={quizDomains}
+                onSelect={setActiveId}
+                onOpenCoach={onOpenCoach}
+              />
+            ))}
+            {results.length === 0 && (
+              <div className="xempty xlist-empty">
+                <Icon name="compass" size={24} />
+                <strong>Aucun coach visio ne correspond.</strong>
+                <span>Essayez un autre domaine ou élargissez vos filtres.</span>
+                <button type="button" onClick={resetFilters}>Réinitialiser</button>
+              </div>
+            )}
+          </div>
+          <footer className="tab-footer">Coachs vérifiés et certifiés · paiement sécurisé</footer>
+        </div>
+      )}
     </div>
   )
 }
@@ -1230,7 +2184,7 @@ function actionAvoidNotes(action: EvaDailyAction, avoid: string[]) {
   return (action.avoidNotes ?? []).filter(note => avoid.includes(note.tag))
 }
 
-function EvaRecommendation({ domain, onOpenEva }: { domain: string; onOpenEva: (prefill?: string) => void }) {
+export function EvaRecommendation({ domain, onOpenEva }: { domain: string; onOpenEva: (prefill?: string) => void }) {
   const { personalization, setPersonalization } = useStore()
   const action = pickEvaAction(domain, personalization)
   const feedback = personalization.feedback[action.id]
@@ -1542,12 +2496,16 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
   onOpenChat: (coachId: string) => void
   onOpenEva: (prefill?: string) => void
 }) {
-  const { selectedRadarAxis, setSelectedRadarAxis, program, followedCoachIds, quizDomains, threads } = useStore()
-  const [ecoView, setEcoView] = useState<'radar' | 'sante'>('radar')
+  const { program, followedCoachIds, quizDomains, threads, entries, checkinDate } = useStore()
   const [goalCoach, setGoalCoach] = useState<string | null>(null)
-  const [axisPopup, setAxisPopup] = useState<string | null>(null)
   const [docs, setDocs] = useState<SharedDocument[]>(INITIAL_SHARED_DOCS)
   const [docTitle, setDocTitle] = useState('')
+  const [openLiveDomains, setOpenLiveDomains] = useState<DomainId[]>([])
+  const [liveSheet, setLiveSheet] = useState<{ domainId: DomainId; metricIds?: string[] } | null>(null)
+  const [sourceDomain, setSourceDomain] = useState<DomainId | null>(null)
+  const [connectedSources, setConnectedSources] = useState<Record<string, string>>(readConnectedSources)
+  const [checkinOpen, setCheckinOpen] = useState(false)
+  const [ecoToast, setEcoToast] = useState<string | null>(null)
   const shareDoc = (coachId: string) => {
     const title = docTitle.trim() || `Note_Suivi_${new Date().toLocaleDateString('fr-FR')}.pdf`
     setDocs(ds => [
@@ -1618,31 +2576,23 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
     return { axis: d as string, v: base.v, delta: base.delta, coachId: ref?.id ?? 'camille', insight: base.insight, rec: base.rec }
   })
   const radarScores = teamRadar.length > 0 ? teamRadar : RADAR
-  const activeAxis = radarScores.find(r => r.axis === selectedRadarAxis) ?? radarScores[0]
-  const axisCoach = COACHES.find(c => c.id === activeAxis.coachId) ?? COACHES[0]
-  const popupAxis = axisPopup ? radarScores.find(r => r.axis === axisPopup) ?? null : null
-  const detailRef = useRef<HTMLDivElement>(null)
-
-  const selectRadarAxis = (axis: string) => {
-    setSelectedRadarAxis(axis)
-    window.setTimeout(() => {
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      detailRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' })
-    }, 80)
-  }
+  const liveRadar = useMemo(() => buildLiveRadar(entries), [entries])
+  const activeAxis = radarScores[0]
 
   useEffect(() => {
-    if (!axisPopup) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAxisPopup(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [axisPopup])
+    try { window.localStorage.setItem('evol-v1-sources', JSON.stringify(connectedSources)) } catch { /* stockage indisponible */ }
+  }, [connectedSources])
 
-  const openAxisPopup = (axis: string) => {
-    setSelectedRadarAxis(axis)
-    setAxisPopup(axis)
+  useEffect(() => {
+    if (!ecoToast) return
+    const timer = window.setTimeout(() => setEcoToast(null), 3600)
+    return () => window.clearTimeout(timer)
+  }, [ecoToast])
+
+  const toggleLiveDomain = (domainId: DomainId) => {
+    setOpenLiveDomains(current => current.includes(domainId)
+      ? current.filter(id => id !== domainId)
+      : [...current, domainId])
   }
 
   /* priorité du profil : quiz d'entrée, sinon les deux axes du programme EVOLIA */
@@ -1686,6 +2636,19 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
           <Icon name="camera" size={19} />
         </button>
       </header>
+
+      <LiveRadarPanel
+        radar={liveRadar}
+        entries={entries}
+        openDomains={openLiveDomains}
+        connectedSources={connectedSources}
+        checkinDone={checkinDate === localDayKey()}
+        onToggleDomain={toggleLiveDomain}
+        onEntry={(domainId, metricIds) => setLiveSheet({ domainId, metricIds })}
+        onConnect={setSourceDomain}
+        onOpenCoach={onOpenCoach}
+        onCheckin={() => setCheckinOpen(true)}
+      />
 
       {program && (
       <>
@@ -1948,10 +2911,6 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
                     <strong>{axis.axis} · {axis.v}/100</strong>
                   </div>
                   <div className="group-meter"><span style={{ width: `${axis.v}%` }} /></div>
-                  <button className="btn btn-soft sm eco-axis-btn" onClick={() => openAxisPopup(axis.axis)}>
-                    <Icon name="activity" size={12} />
-                    <span>Voir cet axe dans le radar</span>
-                  </button>
                 </div>
 
                 {goal && (
@@ -2046,63 +3005,6 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
         </div>
       )}
 
-      {/* RADAR DE VIE & SANTÉ — deux modules empilés, accessibles par onglets */}
-      <div className="msg-filters eco-tabs">
-        <button className={'msg-filter' + (ecoView === 'radar' ? ' on' : '')} onClick={() => setEcoView('radar')}>Radar de vie</button>
-        <button className={'msg-filter' + (ecoView === 'sante' ? ' on' : '')} onClick={() => setEcoView('sante')}>Santé & biométrie</button>
-      </div>
-
-      {ecoView === 'radar' && (
-      <section className="card card-balance" data-zone="radar">
-        <span className="balance-wash" aria-hidden />
-        <div className="card-kicker"><Icon name="activity" size={13} /> RADAR DE VIE</div>
-        <div className="radar-head">
-          <h2>Analyse par domaine</h2>
-          <span className="tag mini glass-lite">{activeAxis.axis} sélectionné</span>
-        </div>
-
-        <RadarChart
-          scores={radarScores}
-          selectedAxis={activeAxis.axis}
-          onSelectAxis={axis => selectRadarAxis(axis)}
-          expanded
-        />
-
-        <div className="radar-scores">
-          {radarScores.map(r => {
-            const isSel = activeAxis.axis === r.axis
-            return (
-              <button
-                type="button"
-                className={'radar-score' + (isSel ? ' active' : '')}
-                key={r.axis}
-                onClick={() => selectRadarAxis(r.axis)}
-              >
-                <span>{r.axis}</span>
-                <strong>{r.v}</strong>
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="radar-axis-detail glass-lite" key={activeAxis.axis} ref={detailRef}>
-          <div className="row between" style={{ marginTop: 0, marginBottom: 6 }}>
-            <div className="radar-axis-title">
-              <strong>{activeAxis.axis} · <span className="radar-axis-value">{activeAxis.v}</span>/100</strong>
-              <span className={'delta ' + (activeAxis.delta.startsWith('+') ? 'up' : '')}>{activeAxis.delta} sur 30 j</span>
-            </div>
-            <button className="btn btn-soft sm" style={{ padding: '5px 10px', fontSize: 11 }} onClick={() => onOpenCoach(axisCoach)}>
-              <span>Coach : {axisCoach.name.split(' ')[0]}</span>
-            </button>
-          </div>
-          <p className="radar-axis-txt">{activeAxis.insight}</p>
-          <EvaRecommendation domain={activeAxis.axis} onOpenEva={onOpenEva} />
-        </div>
-
-      </section>
-      )}
-
-      {ecoView === 'sante' && (
       <section className="card" data-zone="health">
         <div className="radar-health glass-lite">
           <div className="row between" style={{ marginTop: 0, marginBottom: 10 }}>
@@ -2155,47 +3057,48 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
           </div>
         </div>
       </section>
-      )}
 
     </div>
 
-      {popupAxis && (
-        <div className="axis-layer" onClick={() => setAxisPopup(null)}>
-          <div
-            className="axis-pop"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${popupAxis.axis} sur votre radar de vie`}
-            onClick={e => e.stopPropagation()}
-          >
-            <button className="axis-pop-close" onClick={() => setAxisPopup(null)} aria-label="Fermer">
-              <Icon name="close" size={16} />
-            </button>
-            <div className="card-kicker" style={{ margin: 0 }}><Icon name="activity" size={12} /> VOTRE RADAR DE VIE</div>
-            <div className="axis-pop-head">
-              <div>
-                <span>AXE SÉLECTIONNÉ</span>
-                <h2>{popupAxis.axis}</h2>
-              </div>
-              <strong className="axis-pop-score">{popupAxis.v}<em>/100</em></strong>
-            </div>
-            <div className="group-meter"><span style={{ width: `${popupAxis.v}%` }} /></div>
-            <RadarChart
-              scores={radarScores}
-              selectedAxis={popupAxis.axis}
-              onSelectAxis={next => { setSelectedRadarAxis(next); setAxisPopup(next) }}
-              expanded
-            />
-            <p className="axis-pop-insight">{popupAxis.insight}</p>
-            <div className="axis-pop-rec">
-              <Icon name="sparkle" size={12} />
-              <span>{popupAxis.rec}</span>
-            </div>
-            <button className="btn btn-ghost sm axis-pop-done" onClick={() => setAxisPopup(null)}>
-              Fermer
-            </button>
-          </div>
-        </div>
+      {liveSheet && (
+        <SingleEntrySheet
+          domainId={liveSheet.domainId}
+          metricIds={liveSheet.metricIds}
+          onClose={() => setLiveSheet(null)}
+          onSaved={() => setEcoToast('C’est noté. Votre radar s’ajuste.')}
+        />
+      )}
+
+      {sourceDomain && (
+        <SourceSheet
+          domainId={sourceDomain}
+          connected={connectedSources[sourceDomain]}
+          onClose={() => setSourceDomain(null)}
+          onConnect={label => {
+            const domainId = sourceDomain
+            setConnectedSources(current => ({ ...current, [domainId]: label }))
+            setSourceDomain(null)
+            setEcoToast(`${label} est connecté. Le radar se mettra à jour à la prochaine synchronisation.`)
+          }}
+          onManual={() => {
+            const domainId = sourceDomain
+            setSourceDomain(null)
+            setLiveSheet({ domainId })
+          }}
+        />
+      )}
+
+      <CheckInFlow
+        open={checkinOpen}
+        onClose={() => setCheckinOpen(false)}
+        onComplete={() => setEcoToast('Check-in enregistré. Votre radar s’ajuste.')}
+      />
+
+      {ecoToast && createPortal(
+        <div className="v1-checkin-toast" role="status">
+          <Icon name="check" size={13} /><span>{ecoToast}</span>
+        </div>,
+        document.body,
       )}
     </>
   )

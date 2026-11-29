@@ -90,8 +90,7 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
   onBooked: () => void
   onChat: () => void
 }) {
-  const { guest, program, followedCoachIds, toggleFollowCoach } = useStore()
-  const isFollowed = followedCoachIds.includes(coach.id)
+  const { guest, program } = useStore()
   const [needAccount, setNeedAccount] = useState(false)
   const [slot, setSlot] = useState<string | null>(null)
   const [paying, setPaying] = useState(false)
@@ -148,18 +147,6 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
           <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={64} ring />
           <strong>{coach.name}</strong>
           <span className="intro-role"><Icon name="sparkle" size={12} /> {coach.role}</span>
-          <button
-            className={'btn sm ' + (isFollowed ? 'btn-soft' : 'btn-primary')}
-            style={{ marginTop: 10 }}
-            onClick={() => { if (!isFollowed) toggleFollowCoach(coach.id) }}
-            aria-pressed={isFollowed}
-          >
-            <Icon name={isFollowed ? 'check' : 'plus'} size={14} />
-            <span>{isFollowed ? 'Dans votre équipe (suivi)' : 'Choisir ce coach dans mon équipe'}</span>
-          </button>
-          {isFollowed && (
-            <span className="follow-hint">Pour retirer un coach : Profil → Mon équipe.</span>
-          )}
         </div>
 
         {/* vignette vidéo éditoriale */}
@@ -380,8 +367,8 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
     <div className="tab-page synergy-page">
       <header className="page-head">
         <div>
-          <div className="date-line">MESSAGES</div>
-          <h1>Vos conversations.</h1>
+          <div className="date-line">MESSAGERIE PRIVÉE</div>
+          <h1>Messages</h1>
         </div>
         {totalUnread > 0 && <span className="tag mini">{totalUnread} non lus</span>}
       </header>
@@ -443,7 +430,7 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
       </div>
 
       <div className="privacy block"><Icon name="shield" size={13} /> Canal privé · vous contrôlez les participants et les données partagées.</div>
-      <footer className="tab-footer">Vos échanges restent chiffrés de bout en bout</footer>
+      <footer className="tab-footer">Messages privés · échanges chiffrés de bout en bout</footer>
     </div>
   )
 }

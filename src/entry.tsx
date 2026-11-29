@@ -504,9 +504,24 @@ export function ConsentScreen({ onAccept, onBack }: { onAccept: () => void; onBa
 /* ---------- onboarding (post-account) ---------- */
 
 const OB = [
-  { tag: 'Bienvenue', title: 'Votre évolution,\nvotre succès.', sub: 'Vos coachs, vos signaux et votre journal réunis dans un seul espace calme.', img: IMAGES.ob[0] },
-  { tag: 'Vos signaux', title: 'Des petits signaux,\npas des tableaux de bord.', sub: 'Énergie, sommeil, mouvement : ce qui compte, sans surcharge.', img: IMAGES.ob[1] },
-  { tag: 'Synergy', title: 'Votre équipe,\nune seule direction.', sub: 'Réunissez vos coachs dans un espace privé. Vous gardez le contrôle.', img: IMAGES.ob[2] },
+  {
+    tag: 'Découvrir EVOL · 1/3',
+    title: 'Le suivi quotidien,\navec EVA.',
+    sub: 'Votre équipe, vos statistiques et votre suivi organisés selon vos objectifs.',
+    img: IMAGES.ob[0],
+  },
+  {
+    tag: 'Découvrir EVOL · 2/3',
+    title: 'Des statistiques claires,\nsans artifices.',
+    sub: 'Vos statistiques : des indicateurs clés et clairs, sans artifices.',
+    img: IMAGES.ob[1],
+  },
+  {
+    tag: 'Découvrir EVOL · 3/3',
+    title: 'Vos rendez-vous,\nau même endroit.',
+    sub: 'Réservez un appel ou une séance avec vos coachs, sans quitter votre espace.',
+    img: IMAGES.ob[2],
+  },
 ]
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
@@ -517,6 +532,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     <div className="screen onboarding">
       <div className="ob-top">
         <div className="ob-dots">{OB.map((_, d) => <span key={d} className={d <= i ? 'on' : ''} />)}</div>
+        <span className="ob-count" aria-label={`Étape ${i + 1} sur ${OB.length}`}>{i + 1} / {OB.length}</span>
         <button className="link-btn" onClick={onDone}>Passer</button>
       </div>
       <div className="ob-art" key={i}>
@@ -531,7 +547,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       </div>
       <div className="ob-cta">
         <button className="btn btn-primary" onClick={() => (last ? onDone() : setI(i + 1))}>
-          <span>{last ? 'Découvrir mon Hub' : 'Continuer'}</span><Icon name="arrow-right" size={18} />
+          <span>{last ? 'Entrer dans mon espace' : 'Continuer'}</span><Icon name="arrow-right" size={18} />
         </button>
       </div>
     </div>

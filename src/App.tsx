@@ -7,17 +7,18 @@ import { Hub, Explorer, Ecosystem, Carnet, EvaPanel } from './screens1'
 import { CoachScreen, Synergy, ChatScreen } from './screens2'
 import { Profile, CoachSpace, type CoachTab, type VitrineSub } from './screens3'
 import { COACHES, EXERCISES, type Coach, type Domain } from './data'
+import { DesignSystemPage, EvolV2 } from './v2/EvolV2'
 
 type Phase = 'welcome' | 'programme' | 'programLogin' | 'guestWelcome' | 'quiz' | 'results' | 'consent' | 'onboarding' | 'app'
 
-function Shell() {
+function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   const {
     role, setRole, setName, setGuest, tab, setTab,
     hideExplorer, setHideExplorer, program,
     setThreads, setQuizDomains, setPersonalization, reset,
     setProgram, setConsent,
   } = useStore()
-  const [phase, setPhase] = useState<Phase>('welcome')
+  const [phase, setPhase] = useState<Phase>(initialPhase)
   const [coachTab, setCoachTab] = useState<CoachTab>('bord')
   const [coachThreadId, setCoachThreadId] = useState<string | null>(null)
   const [coachVSub, setCoachVSub] = useState<VitrineSub>('business')
@@ -201,7 +202,7 @@ function Shell() {
 
   return (
     <div className="phone">
-      <main className="tab-content" key={tab}>
+      <main className={'tab-content' + (tab === 'explorer' ? ' explorer-content' : '')} key={tab}>
         {tab === 'hub' && (
           <Hub
             onOpenCoach={c => setCoachView(c)}
@@ -222,7 +223,7 @@ function Shell() {
         {tab === 'profile' && <Profile onGoCoach={() => setRole('coach')} />}
       </main>
 
-      {floatingEva}
+      {tab !== 'explorer' && floatingEva}
 
       <nav className="tabbar" aria-label="Navigation principale">
         {([
@@ -230,7 +231,7 @@ function Shell() {
           ...(program ? [{ id: 'carnet' as const, icon: 'file' as const, label: 'Carnet' }] : []),
           { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
           ...(!program && !hideExplorer ? [{ id: 'explorer' as const, icon: 'compass' as const, label: 'Explorer' }] : []),
-          { id: 'synergy', icon: 'chat', label: 'Message' },
+          { id: 'synergy', icon: 'chat', label: 'Messages' },
           { id: 'profile', icon: 'user', label: 'Réglages' },
         ] as const).map(t => (
           <button key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)} aria-label={t.label}>
@@ -297,9 +298,15 @@ function PlayerScreen({ id, onExit }: { id: string; onExit: () => void }) {
 }
 
 export default function App() {
-  return (
-    <StoreProvider>
-      <Shell />
-    </StoreProvider>
-  )
+  const path = typeof window === 'undefined'
+    ? '/'
+    : window.location.pathname.replace(/\/+$/, '') || '/'
+
+  if (path === '/design-system') return <DesignSystemPage />
+  if (path === '/v2') return <EvolV2 />
+
+  /* La V1 reste l'application principale. /classic et /classic?app=1 restent
+     des alias directs pour les liens et les anciens parcours. */
+  const params = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search)
+  return <StoreProvider><Shell initialPhase={path === '/classic' && params?.get('app') === '1' ? 'app' : 'welcome'} /></StoreProvider>
 }

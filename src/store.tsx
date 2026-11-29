@@ -1,5 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { THREADS, DEFAULT_CONSENT, COACHES, CHAT_SEED, type Consent, type QuizMode, type Thread } from './data'
+import { MOCK_ENTRIES } from './data/mock'
+import { localDayKey } from './lib/radar'
+import type { EntryRecord } from './types/evol'
 
 type Role = 'coache' | 'coach'
 type Tab = 'hub' | 'ecosystem' | 'explorer' | 'carnet' | 'synergy' | 'profile'
@@ -43,6 +46,11 @@ type Store = {
   toggleFollowCoach: (id: string) => void
   selectedRadarAxis: string | null
   setSelectedRadarAxis: (axis: string | null) => void
+  entries: EntryRecord[]
+  setEntries: React.Dispatch<React.SetStateAction<EntryRecord[]>>
+  addEntries: (records: EntryRecord[]) => void
+  checkinDate: string | null
+  setCheckinDate: (date: string | null) => void
   consent: Consent
   setConsent: React.Dispatch<React.SetStateAction<Consent>>
   quizDomains: string[]
@@ -83,6 +91,33 @@ function initialTheme(): Theme {
   }
 }
 
+const ENTRIES_KEY = 'evol-v1-entries'
+const CHECKIN_KEY = 'evol-v1-checkin-date'
+
+function initialEntries(): EntryRecord[] {
+  if (typeof window === 'undefined') return MOCK_ENTRIES
+  try {
+    const raw = window.localStorage.getItem(ENTRIES_KEY)
+    if (!raw) return MOCK_ENTRIES
+    const saved = JSON.parse(raw) as unknown
+    return Array.isArray(saved) && saved.every(item => item && typeof item === 'object' && 'metricId' in item)
+      ? saved as EntryRecord[]
+      : MOCK_ENTRIES
+  } catch {
+    return MOCK_ENTRIES
+  }
+}
+
+function initialCheckinDate(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const saved = window.localStorage.getItem(CHECKIN_KEY)
+    return saved === localDayKey() ? saved : null
+  } catch {
+    return null
+  }
+}
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<Role>('coache')
   const [name, setName] = useState('Alex')
@@ -97,6 +132,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [threads, setThreads] = useState<Thread[]>(THREADS)
   const [followedCoachIds, setFollowedCoachIds] = useState<string[]>(['camille', 'nora'])
   const [selectedRadarAxis, setSelectedRadarAxis] = useState<string | null>('Sommeil')
+  const [entries, setEntries] = useState<EntryRecord[]>(initialEntries)
+  const [checkinDate, setCheckinDate] = useState<string | null>(initialCheckinDate)
   const [consent, setConsent] = useState<Consent>(DEFAULT_CONSENT)
   const [quizDomains, setQuizDomains] = useState<string[]>([])
   const [coachClient, setCoachClient] = useState('camille')
@@ -111,9 +148,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     root.dataset.theme = theme
     root.style.colorScheme = theme
     const meta = document.querySelector('meta[name=theme-color]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#101013' : '#F7F6FA')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#101013' : '#FAFAFA')
     try { window.localStorage.setItem('evol-theme', theme) } catch { /* stockage indisponible */ }
   }, [theme])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(ENTRIES_KEY, JSON.stringify(entries)) } catch { /* stockage indisponible */ }
+  }, [entries])
+
+  useEffect(() => {
+    try {
+      if (checkinDate) window.localStorage.setItem(CHECKIN_KEY, checkinDate)
+      else window.localStorage.removeItem(CHECKIN_KEY)
+    } catch { /* stockage indisponible */ }
+  }, [checkinDate])
+
+  const addEntries = (records: EntryRecord[]) => setEntries(current => [...records, ...current])
 
   const toggleFollowCoach = (id: string) => {
     setFollowedCoachIds(prev => {
@@ -145,6 +195,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     theme, setTheme, toggleTheme: () => setTheme(t => (t === 'dark' ? 'light' : 'dark')),
     threads, setThreads, followedCoachIds, setFollowedCoachIds, toggleFollowCoach,
     selectedRadarAxis, setSelectedRadarAxis,
+    entries, setEntries, addEntries, checkinDate, setCheckinDate,
     consent, setConsent, quizDomains, setQuizDomains,
     coachClient, setCoachClient,
     reset: () => {
@@ -152,9 +203,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setHideExplorer(false); setProgram(false); setCoachSync({ agenda: true, signaux: true })
       setPersonalization(DEFAULT_PERSONALIZATION)
       setThreads(THREADS); setFollowedCoachIds(['camille', 'nora'])
+      setEntries(MOCK_ENTRIES); setCheckinDate(null)
       setConsent(DEFAULT_CONSENT); setQuizDomains([])
     },
-  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, theme, threads, followedCoachIds, selectedRadarAxis, consent, quizDomains, coachClient, program])
+  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
