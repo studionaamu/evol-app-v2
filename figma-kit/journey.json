@@ -1,0 +1,680 @@
+{
+  "meta": {
+    "name": "EVOL — Parcours utilisateur",
+    "version": "1.0.0",
+    "source": "src/App.tsx · src/entry.tsx · src/screens1.tsx · src/screens2.tsx · src/screens3.tsx",
+    "viewport": { "width": 390, "height": 844 },
+    "notes": [
+      "Le parcours principal est accessible via /classic puis /classic?app=1.",
+      "Quiz, QuizResults et Player existent dans le code mais ne sont pas reliés au Shell actuel.",
+      "GuestWelcome est relié par App (onGuest), mais Programme ne rend aucun bouton invité : le chemin reste donc inaccessible.",
+      "Le mode programme active Carnet, masque Explorer et affiche ProgramCallCard dans le Hub.",
+      "La V2 (/v2) est une variante de design séparée, non incluse dans ce flow principal."
+    ]
+  },
+  "palette": {
+    "pageLight": "#F8F9FA",
+    "pageLightEnd": "#EEF1F5",
+    "pageDark": "#0D1015",
+    "pageDarkEnd": "#151A23",
+    "surface": "#FFFFFF",
+    "surfaceEnd": "#F3F5F8",
+    "border": "#E2E6EC",
+    "ink": "#111827",
+    "ink2": "#4B5563",
+    "ink3": "#6B7280",
+    "accent": "#1E3A5F",
+    "accentEnd": "#272B40",
+    "secondary": "#334155",
+    "secondaryEnd": "#1F2937",
+    "program": "#65000B",
+    "programEnd": "#26141E",
+    "signature": ["#FF5B4D", "#C98AF2", "#5B6BFF"]
+  },
+  "stages": [
+    {
+      "id": "entry",
+      "label": "01 · Entrée & accès",
+      "description": "Connexion, programme encadré et variantes d’accès.",
+      "screens": ["welcome", "programme", "programAccess", "guestWelcome"]
+    },
+    {
+      "id": "activation",
+      "label": "02 · Activation",
+      "description": "Comprendre le besoin, consentir, découvrir l’espace.",
+      "screens": ["quiz", "quizResults", "consent", "onboarding"]
+    },
+    {
+      "id": "daily",
+      "label": "03 · Quotidien",
+      "description": "Le cœur de l’expérience : hub, check-in, radar et explorer.",
+      "screens": ["hub", "checkin", "ecosystem", "explorer"]
+    },
+    {
+      "id": "support",
+      "label": "04 · Accompagnement",
+      "description": "Coach, réservation, conversation et assistance EVA.",
+      "screens": ["coach", "booked", "chat", "eva"]
+    },
+    {
+      "id": "tracking",
+      "label": "05 · Suivi",
+      "description": "Messages, carnet, événements, respiration et réglages.",
+      "screens": ["messages", "carnet", "event", "player", "profile"]
+    },
+    {
+      "id": "roles",
+      "label": "06 · Rôles & programme",
+      "description": "Espace coach et variante Programme EVOLIA.",
+      "screens": ["coachSpace", "programHub"]
+    }
+  ],
+  "screens": [
+    {
+      "id": "welcome",
+      "stage": "entry",
+      "title": "Connexion",
+      "route": "/classic",
+      "status": "live",
+      "summary": "Point d’entrée : compte classique, programme encadré ou espace coach.",
+      "actions": ["Apple / Google / e-mail → Consentement", "Accès programme → Programme", "Espace coach → Coach Space"],
+      "ui": {
+        "variant": "auth",
+        "kicker": "ÉVOL · CONNEXION",
+        "title": "votre évolution,\nvos succès",
+        "gradientTitle": true,
+        "subtitle": "Un accompagnement clair, humain et mesuré.",
+        "cards": [
+          { "title": "Continuer avec Apple", "body": "Connexion rapide et sécurisée.", "tone": "dark" },
+          { "title": "Continuer avec Google", "body": "Retrouver votre espace.", "tone": "soft" },
+          { "title": "Continuer avec l’adresse mail", "body": "Lien magique, sans mot de passe.", "tone": "soft" }
+        ],
+        "cta": "Accès au programme EVOLIA",
+        "ctaTone": "outline",
+        "note": "Espace confidentiel · chiffré et hébergé en UE."
+      }
+    },
+    {
+      "id": "programme",
+      "stage": "entry",
+      "title": "Programme EVOLIA",
+      "route": "/classic → phase programme",
+      "status": "live",
+      "summary": "Présentation du programme encadré et accès par identifiant.",
+      "actions": ["Se connecter au programme → ProgramAccess", "Retour → Welcome"],
+      "ui": {
+        "variant": "wine",
+        "kicker": "PROGRAMME EVOLIA",
+        "title": "Une équipe pour vous,\nà chaque étape.",
+        "subtitle": "Protocoles validés, coachs partenaires et accès nominatif.",
+        "cards": [
+          { "title": "Strictement encadré", "body": "Protocoles validés et séances supervisées.", "tone": "glass" },
+          { "title": "Coachs partenaires", "body": "Des intervenants sélectionnés et coordonnés.", "tone": "glass" },
+          { "title": "Intermédiaires & financeurs", "body": "Accès activé selon votre prise en charge.", "tone": "glass" },
+          { "title": "Un suivi dans la durée", "body": "Bilans et ajustements réguliers.", "tone": "glass" }
+        ],
+        "cta": "Se connecter au programme",
+        "ctaTone": "white"
+      }
+    },
+    {
+      "id": "programAccess",
+      "stage": "entry",
+      "title": "Accès programme",
+      "route": "/classic → phase programLogin",
+      "status": "live",
+      "summary": "Connexion nominative avec e-mail et identifiant EVOL-0000-00.",
+      "actions": ["Identifiant valide → Hub programme", "Retour → Programme"],
+      "ui": {
+        "variant": "wine",
+        "kicker": "ACCÈS PROGRAMME",
+        "title": "Votre identifiant\nd’accès.",
+        "subtitle": "Il vous a été remis lors de la mise en place de votre programme.",
+        "fields": ["E-mail de rattachement", "Identifiant EVOL-0000-00"],
+        "cards": [
+          { "title": "Un doute sur votre identifiant ?", "body": "Contactez votre référent EVOLIA.", "tone": "glass" }
+        ],
+        "cta": "Ouvrir mon programme",
+        "ctaTone": "white",
+        "note": "Connexion chiffrée · chaque ouverture d’accès est journalisée."
+      }
+    },
+    {
+      "id": "guestWelcome",
+      "stage": "entry",
+      "title": "Accueil invité",
+      "route": "/classic → phase guestWelcome",
+      "status": "variant",
+      "summary": "Variante invitée : les coachs sont visibles, Explorer reste masqué.",
+      "actions": ["Découvrir mon espace → Hub invité", "Retour → Programme"],
+      "ui": {
+        "variant": "wine",
+        "kicker": "MODE INVITÉ",
+        "title": "Une équipe pour vous,\nà chaque étape.",
+        "subtitle": "Vos coachs partenaires sont déjà en place et coordonnés.",
+        "visual": "team",
+        "cards": [
+          { "title": "Vos coachs", "body": "Des interlocuteurs déjà coordonnés.", "tone": "glass" },
+          { "title": "Votre espace", "body": "Vos rendez-vous et messages réunis.", "tone": "glass" }
+        ],
+        "cta": "Découvrir mon espace",
+        "ctaTone": "white",
+        "note": "Handler onGuest passé par App, mais aucun bouton invité n’est rendu dans Programme."
+      }
+    },
+    {
+      "id": "quiz",
+      "stage": "activation",
+      "title": "Assessment",
+      "route": "phase quiz",
+      "status": "unwired",
+      "summary": "Quiz d’orientation en 4 étapes pour recommander des coachs.",
+      "actions": ["Choisir une réponse → étape suivante", "4 réponses → QuizResults", "Quitter → Welcome"],
+      "ui": {
+        "variant": "light",
+        "kicker": "ASSESSMENT · 1/4",
+        "title": "Quel est votre\nobjectif prioritaire ?",
+        "subtitle": "Vos réponses restent sur cet appareil. Aucun compte requis.",
+        "cards": [
+          { "title": "Mieux dormir", "body": "Récupération et rythme circadien.", "tone": "option" },
+          { "title": "Retrouver de l’énergie", "body": "Nutrition, mouvement et régularité.", "tone": "option" },
+          { "title": "Réduire le stress", "body": "Respiration et équilibre mental.", "tone": "option" },
+          { "title": "Retrouver un équilibre", "body": "Un accompagnement plus global.", "tone": "option" }
+        ],
+        "cta": "Continuer",
+        "ctaTone": "dark",
+        "note": "Écran standalone : aucun déclencheur ne pointe vers Quiz dans le Shell actuel."
+      }
+    },
+    {
+      "id": "quizResults",
+      "stage": "activation",
+      "title": "Résultats du quiz",
+      "route": "phase results",
+      "status": "unwired",
+      "summary": "Sélection de coachs recommandés et création de compte.",
+      "actions": ["Ouvrir un coach → Coach", "Créer mon compte → Consentement"],
+      "ui": {
+        "variant": "light",
+        "kicker": "VOTRE SÉLECTION",
+        "title": "Une équipe pour vous.",
+        "subtitle": "Basée sur vos priorités : sommeil · énergie · mental.",
+        "cards": [
+          { "title": "Camille Durand", "body": "Sommeil & récupération · 4,9/5", "meta": "Match", "tone": "coach" },
+          { "title": "Nora Benali", "body": "Nutrition & énergie · 4,8/5", "meta": "Match", "tone": "coach" },
+          { "title": "Marc Lefèvre", "body": "Mouvement & mobilité · 4,7/5", "tone": "coach" },
+          { "title": "Voir les 12 coachs", "body": "Tous les profils disponibles.", "tone": "soft" }
+        ],
+        "cta": "Créer mon compte pour réserver",
+        "ctaTone": "dark",
+        "note": "Accessible uniquement depuis Quiz, lui-même non branché au Shell actuel."
+      }
+    },
+    {
+      "id": "consent",
+      "stage": "activation",
+      "title": "Consentement",
+      "route": "phase consent",
+      "status": "live",
+      "summary": "Consentements RGPD explicites avant la création du compte.",
+      "actions": ["2 cases requises → Onboarding", "Retour → Welcome"],
+      "ui": {
+        "variant": "light",
+        "kicker": "CONFIDENTIALITÉ",
+        "title": "Vos données,\nvos règles.",
+        "subtitle": "Rien n’est activé par défaut. Chaque case est un choix explicite.",
+        "cards": [
+          { "title": "Données de compte", "body": "E-mail et profil · requis", "tone": "check" },
+          { "title": "Données de santé", "body": "Objectifs et signaux · requis", "tone": "check" },
+          { "title": "Journal & transcription IA", "body": "Notes chiffrées · révocable", "tone": "check" },
+          { "title": "Partage avec les coachs", "body": "Extraits choisis uniquement", "tone": "check" }
+        ],
+        "cta": "Créer mon compte",
+        "ctaTone": "dark",
+        "note": "Hébergement UE · RGPD · export et suppression disponibles."
+      }
+    },
+    {
+      "id": "onboarding",
+      "stage": "activation",
+      "title": "Onboarding",
+      "route": "phase onboarding",
+      "status": "live",
+      "summary": "Trois écrans de présentation avant l’entrée dans l’espace.",
+      "actions": ["Continuer → écran suivant", "Passer → Hub"],
+      "ui": {
+        "variant": "light",
+        "kicker": "DÉCOUVRIR EVOL · 1/3",
+        "title": "Le suivi quotidien,\navec EVA.",
+        "subtitle": "Votre équipe, vos statistiques et votre suivi organisés selon vos objectifs.",
+        "visual": "photo",
+        "cards": [
+          { "title": "Votre équipe", "body": "Coachs, EVA et carnet coordonnés.", "tone": "metric" },
+          { "title": "Votre rythme", "body": "Quelques minutes par jour, sans surcharge.", "tone": "soft" }
+        ],
+        "cta": "Continuer",
+        "ctaTone": "dark",
+        "note": "1 / 3 · Passer ou entrer dans mon espace à la dernière étape."
+      }
+    },
+    {
+      "id": "hub",
+      "stage": "daily",
+      "title": "Hub",
+      "route": "/classic?app=1 · tab hub",
+      "status": "live",
+      "summary": "Accueil quotidien : citation, notifications, rendez-vous, carnet et check-in.",
+      "actions": ["Check-in → Check-in", "Coach → Coach", "Écosystème / Explorer / Messages / Réglages → onglets", "EVA → EVA"],
+      "ui": {
+        "variant": "light",
+        "kicker": "DIMANCHE 29 NOVEMBRE",
+        "title": "Bonsoir, Alex",
+        "gradientTitle": true,
+        "subtitle": "Votre espace du jour, en un regard.",
+        "cards": [
+          { "title": "Citation du jour", "body": "« La meilleure façon de prédire l’avenir, c’est de le créer. »", "meta": "Peter Drucker", "tone": "quote" },
+          { "title": "Notifications", "body": "Votre séance vient de se terminer · Camille vous a répondu.", "meta": "2 nouvelles", "tone": "soft" },
+          { "title": "Prochains rendez-vous", "body": "Camille · 26 juin 09:30 · Session respiration", "meta": "Visio", "tone": "soft" },
+          { "title": "Mon carnet", "body": "Note rapide, signal ou synthèse EVA.", "meta": "Aujourd’hui", "tone": "journal" }
+        ],
+        "cta": "Faire le check-in du jour",
+        "ctaTone": "dark",
+        "nav": "hub",
+        "navActive": "hub"
+      }
+    },
+    {
+      "id": "checkin",
+      "stage": "daily",
+      "title": "Check-in",
+      "route": "Hub → CTA check-in",
+      "status": "overlay",
+      "summary": "Check-in rapide en moins de 45 secondes, puis mise à jour du radar.",
+      "actions": ["Choisir une échelle 1–5", "Valider → retour Hub + radar mis à jour"],
+      "ui": {
+        "variant": "light",
+        "kicker": "CHECK-IN DU JOUR",
+        "title": "Comment vous\nsentez-vous ?",
+        "subtitle": "Un signal simple pour ajuster votre accompagnement.",
+        "visual": "scale",
+        "cards": [
+          { "title": "Énergie", "body": "3 / 5 · stable", "tone": "metric" },
+          { "title": "Sommeil", "body": "4 / 5 · récupération correcte", "tone": "metric" },
+          { "title": "Note du jour", "body": "Un mot sur votre journée, si vous le souhaitez.", "tone": "soft" }
+        ],
+        "cta": "Valider mon check-in",
+        "ctaTone": "dark",
+        "note": "Moins de 45 secondes · modifiable dans la journée."
+      }
+    },
+    {
+      "id": "ecosystem",
+      "stage": "daily",
+      "title": "Écosystème · Radar",
+      "route": "/classic?app=1 · tab ecosystem",
+      "status": "live",
+      "summary": "Radar de vie à cinq domaines, coachs actifs et panneau de check-in.",
+      "actions": ["Sélectionner un axe → panneau contextuel", "Sélectionner un coach → Coach", "Approfondir avec EVA → EVA"],
+      "ui": {
+        "variant": "light",
+        "kicker": "MON ÉCOSYSTÈME",
+        "title": "Votre évolution\nà 360°.",
+        "visual": "radar",
+        "cards": [
+          { "title": "Vos coachs actifs", "body": "Marc · Nora · Élodie · Camille · Karim", "meta": "5 accompagnants", "tone": "soft" },
+          { "title": "Sommeil & récupération", "body": "Check-in du jour · 4 / 5", "meta": "Mis à jour", "tone": "metric" }
+        ],
+        "cta": "Ouvrir un axe",
+        "ctaTone": "outline",
+        "nav": "hub",
+        "navActive": "ecosystem"
+      }
+    },
+    {
+      "id": "explorer",
+      "stage": "daily",
+      "title": "Explorer",
+      "route": "/classic?app=1 · tab explorer",
+      "status": "live",
+      "summary": "Carte des coachs, filtres et fiche de réservation.",
+      "actions": ["Filtrer les coachs", "Sélectionner un coach → Coach", "Réserver une séance → Booked"],
+      "ui": {
+        "variant": "light",
+        "kicker": "EXPLORER",
+        "title": "Trouver le bon coach.",
+        "subtitle": "Autour de vous, selon vos besoins et vos disponibilités.",
+        "visual": "map",
+        "cards": [
+          { "title": "Camille Durand", "body": "Sommeil · à 2,4 km · 4,9/5", "meta": "Dès 60 €", "tone": "coach" },
+          { "title": "Filtres", "body": "Sommeil · Nutrition · Mental · Mouvement", "meta": "4 filtres", "tone": "soft" }
+        ],
+        "nav": "hub",
+        "navActive": "explorer"
+      }
+    },
+    {
+      "id": "coach",
+      "stage": "support",
+      "title": "Fiche coach",
+      "route": "Hub / Explorer / Résultats → Coach",
+      "status": "live",
+      "summary": "Présentation du coach, contenu gratuit, créneaux et réservation.",
+      "actions": ["Choisir un créneau → paiement", "Réserver → Booked", "Discuter → Chat"],
+      "ui": {
+        "variant": "light",
+        "kicker": "COACH · SOMMEIL",
+        "title": "Camille Durand",
+        "subtitle": "Sommeil & récupération · vérifiée",
+        "visual": "photo",
+        "cards": [
+          { "title": "Preuve sociale", "body": "4,9/5 · 120 avis · 340 élèves accompagnés", "tone": "metric" },
+          { "title": "Prochain créneau", "body": "Jeudi 09:30 · Visio 45 min", "meta": "60 €", "tone": "slot" },
+          { "title": "Ce qui est inclus", "body": "Bilan, plan personnalisé et messagerie.", "tone": "soft" }
+        ],
+        "cta": "Réserver une séance",
+        "ctaTone": "dark"
+      }
+    },
+    {
+      "id": "booked",
+      "stage": "support",
+      "title": "Réservation confirmée",
+      "route": "Coach → paiement validé",
+      "status": "live",
+      "summary": "Confirmation de réservation et retour dans l’application.",
+      "actions": ["Retour à l’app → Hub (ou Onboarding si réservation depuis Résultats)"],
+      "ui": {
+        "variant": "light",
+        "visual": "check",
+        "title": "C’est réservé.",
+        "subtitle": "Camille Durand · jeudi 09:30\nUn e-mail de confirmation vient de partir.",
+        "cards": [
+          { "title": "Séance", "body": "Visio · 45 min · 60 €", "tone": "metric" },
+          { "title": "Ajouter au calendrier", "body": "Recevez le lien visio par e-mail.", "tone": "soft" },
+          { "title": "Préparer la séance", "body": "Notez vos questions pour Camille.", "tone": "soft" }
+        ],
+        "cta": "Retour à l’app",
+        "ctaTone": "dark"
+      }
+    },
+    {
+      "id": "chat",
+      "stage": "support",
+      "title": "Conversation coach",
+      "route": "Coach / Messages → Chat",
+      "status": "live",
+      "summary": "Fil privé avec le coach, appel audio/visio et participants.",
+      "actions": ["Envoyer un message", "Appel audio / visio", "Gérer les participants"],
+      "ui": {
+        "variant": "light",
+        "kicker": "MESSAGES · CAMILLE",
+        "title": "Camille Durand",
+        "visual": "chat",
+        "cta": null,
+        "note": "Canal privé · vous contrôlez les participants et les données partagées."
+      }
+    },
+    {
+      "id": "eva",
+      "stage": "support",
+      "title": "EVA",
+      "route": "Bouton EVA · overlay global",
+      "status": "overlay",
+      "summary": "Assistante IA contextuelle : repas, sommeil, stress, séances.",
+      "actions": ["Envoyer une question", "Photo de plat", "Approfondir une recommandation"],
+      "ui": {
+        "variant": "light",
+        "kicker": "EVA · ASSISTANTE EVOL",
+        "title": "Bonjour Alex,\nen quoi puis-je vous aider ?",
+        "gradientTitle": true,
+        "visual": "chat",
+        "cards": [
+          { "title": "Analyser mon repas", "body": "Photo, estimation et conseil personnalisé.", "tone": "option" },
+          { "title": "Améliorer mon sommeil", "body": "Rituel du soir et récupération.", "tone": "option" }
+        ],
+        "note": "Console IA · les réponses restent dans le contexte de l’espace."
+      }
+    },
+    {
+      "id": "messages",
+      "stage": "tracking",
+      "title": "Messages",
+      "route": "/classic?app=1 · tab synergy",
+      "status": "live",
+      "summary": "Tous les fils coachs et groupes de séance au même endroit.",
+      "actions": ["Ouvrir un fil → Chat", "Rejoindre un groupe", "Créer un pont entre intervenants"],
+      "ui": {
+        "variant": "light",
+        "kicker": "MESSAGES",
+        "title": "Votre équipe,\nau même endroit.",
+        "cards": [
+          { "title": "Camille Durand", "body": "Bravo Alex ! On maintient ce rythme.", "meta": "09:22 · 1 non lu", "tone": "thread" },
+          { "title": "Nora Benali", "body": "Votre protocole nutrition est prêt.", "meta": "hier", "tone": "thread" },
+          { "title": "Groupe Matin", "body": "Rendez-vous demain à 07:30.", "meta": "3 participants", "tone": "thread" },
+          { "title": "Nouveau message", "body": "Écrire à un coach ou à votre équipe.", "tone": "soft" }
+        ],
+        "cta": "Nouveau message",
+        "ctaTone": "dark",
+        "nav": "hub",
+        "navActive": "messages"
+      }
+    },
+    {
+      "id": "carnet",
+      "stage": "tracking",
+      "title": "Carnet d’évolution",
+      "route": "Programme · tab carnet",
+      "status": "program",
+      "summary": "Journal de notes, signaux et synthèses EVA, partage contrôlé au coach.",
+      "actions": ["Écrire ou dicter une note", "Faire synthétiser par EVA", "Partager avec mon coach"],
+      "ui": {
+        "variant": "light",
+        "kicker": "CARNET D’ÉVOLUTION",
+        "title": "Vos notes,\nvos signaux.",
+        "cards": [
+          { "title": "Aujourd’hui · 08:15", "body": "Réveil plus clair après 4 cycles de 4-7-8.", "meta": "Sommeil", "tone": "journal" },
+          { "title": "Hier · 21:40", "body": "Journée dense mais sans épuisement.", "meta": "Énergie", "tone": "journal" },
+          { "title": "Synthèse EVA", "body": "Tendance positive · maintenir le rituel du soir.", "tone": "accent" },
+          { "title": "Partager avec mon coach", "body": "Choisir les extraits visibles par Camille.", "tone": "soft" }
+        ],
+        "cta": "Écrire une note",
+        "ctaTone": "dark",
+        "nav": "program",
+        "navActive": "carnet"
+      }
+    },
+    {
+      "id": "event",
+      "stage": "tracking",
+      "title": "Événement",
+      "route": "Hub → Ma semaine / Événements",
+      "status": "live",
+      "summary": "Détail d’un événement communautaire et inscription.",
+      "actions": ["Rejoindre l’événement", "Retour → Hub"],
+      "ui": {
+        "variant": "light",
+        "kicker": "ÉVÉNEMENT",
+        "title": "Cohérence cardiaque",
+        "subtitle": "20 min · Camille Durand · Visio",
+        "visual": "photo",
+        "cards": [
+          { "title": "Quand", "body": "Jeudi 18:00 · 20 minutes", "tone": "soft" },
+          { "title": "Lieu", "body": "Visio · 12 places", "tone": "soft" },
+          { "title": "À prévoir", "body": "Un casque et un endroit calme.", "tone": "soft" }
+        ],
+        "cta": "Rejoindre l’événement",
+        "ctaTone": "dark"
+      }
+    },
+    {
+      "id": "player",
+      "stage": "tracking",
+      "title": "Respiration",
+      "route": "PlayerScreen",
+      "status": "unwired",
+      "summary": "Lecteur de respiration avec orbe, minuteur et étapes.",
+      "actions": ["Pause / reprendre", "Fermer → retour"],
+      "ui": {
+        "variant": "dark",
+        "kicker": "RESPIRATION",
+        "title": "Cohérence cardiaque",
+        "subtitle": "20 min · 4-7-8",
+        "visual": "breath",
+        "cards": [
+          { "title": "Inspirez", "body": "4 secondes", "tone": "glass" },
+          { "title": "Retenez", "body": "7 secondes", "tone": "glass" },
+          { "title": "Conseil", "body": "Restez assis, épaules relâchées.", "tone": "glass" }
+        ],
+        "cta": "Mettre en pause",
+        "ctaTone": "white",
+        "note": "exerciseId n’est jamais déclenché par l’UI actuelle."
+      }
+    },
+    {
+      "id": "profile",
+      "stage": "tracking",
+      "title": "Réglages",
+      "route": "/classic?app=1 · tab profile",
+      "status": "live",
+      "summary": "Profil, apparence, préférences EVA, confidentialité et accès coach.",
+      "actions": ["Changer de thème", "Modifier le profil EVA", "Espace coach → Coach Space"],
+      "ui": {
+        "variant": "light",
+        "kicker": "RÉGLAGES",
+        "title": "Alex",
+        "cards": [
+          { "title": "Apparence", "body": "Thème clair · interface aérée", "tone": "soft" },
+          { "title": "Mon profil EVA", "body": "Temps disponible · 10 min · préférences", "tone": "accent" },
+          { "title": "Confidentialité", "body": "Données de santé · partage coach · export", "tone": "soft" },
+          { "title": "Espace coach", "body": "Passer en mode professionnel", "tone": "soft" }
+        ],
+        "nav": "hub",
+        "navActive": "profile"
+      }
+    },
+    {
+      "id": "coachSpace",
+      "stage": "roles",
+      "title": "Espace coach",
+      "route": "/classic → onCoach · role coach",
+      "status": "role",
+      "summary": "Tableau de bord coach : agenda, clients, messages, vitrine et réglages.",
+      "actions": ["Accueil / Vitrine / Suivi / Messages / Réglages", "Publier une offre", "Gérer les créneaux"],
+      "ui": {
+        "variant": "light",
+        "kicker": "ESPACE COACH",
+        "title": "Bonjour Camille.",
+        "subtitle": "Votre activité et vos clients, sans quitter l’espace.",
+        "visual": "calendar",
+        "cards": [
+          { "title": "Aujourd’hui", "body": "3 séances · 2 messages · 1 alerte", "tone": "metric" },
+          { "title": "Vitrine", "body": "Programmes actifs · 3 · 74 % de part", "tone": "soft" },
+          { "title": "Messages", "body": "2 conversations à traiter aujourd’hui.", "tone": "thread" }
+        ],
+        "nav": "coach",
+        "navActive": "bord"
+      }
+    },
+    {
+      "id": "programHub",
+      "stage": "roles",
+      "title": "Hub programme",
+      "route": "ProgramAccess → app · program=true",
+      "status": "program",
+      "summary": "Hub adapté au programme : appel EVOLIA, carnet et navigation sans Explorer.",
+      "actions": ["Check-in", "Carnet", "Écosystème", "Messages", "Réglages"],
+      "ui": {
+        "variant": "light",
+        "kicker": "PROGRAMME EVOLIA",
+        "title": "Votre programme\ndu jour.",
+        "gradientTitle": true,
+        "subtitle": "Un accompagnement coordonné, au même endroit.",
+        "cards": [
+          { "title": "Appel EVOLIA", "body": "Faire le point avec votre équipe.", "meta": "Programme", "tone": "accent" },
+          { "title": "Check-in du jour", "body": "Moins de 45 secondes.", "tone": "soft" },
+          { "title": "Carnet d’évolution", "body": "Vos notes et signaux partagés.", "tone": "journal" },
+          { "title": "Prochain rendez-vous", "body": "Camille · jeudi 09:30 · Visio", "tone": "soft" }
+        ],
+        "cta": "Faire le check-in du jour",
+        "ctaTone": "dark",
+        "nav": "program",
+        "navActive": "hub"
+      }
+    }
+  ],
+  "flows": [
+    { "from": "welcome", "to": "consent", "label": "Apple / Google / e-mail", "kind": "principal" },
+    { "from": "welcome", "to": "programme", "label": "Accès programme", "kind": "principal" },
+    { "from": "welcome", "to": "coachSpace", "label": "Espace coach", "kind": "principal" },
+    { "from": "programme", "to": "programAccess", "label": "Se connecter", "kind": "principal" },
+    { "from": "programme", "to": "guestWelcome", "label": "Mode invité (handler passé, sans bouton)", "kind": "variant" },
+    { "from": "programAccess", "to": "programHub", "label": "Identifiant valide", "kind": "principal" },
+    { "from": "guestWelcome", "to": "hub", "label": "Découvrir mon espace", "kind": "variant" },
+    { "from": "welcome", "to": "quiz", "label": "Assessment (standalone)", "kind": "unwired" },
+    { "from": "quiz", "to": "quizResults", "label": "4 réponses", "kind": "unwired" },
+    { "from": "quizResults", "to": "coach", "label": "Ouvrir un coach", "kind": "unwired" },
+    { "from": "quizResults", "to": "consent", "label": "Créer mon compte", "kind": "unwired" },
+    { "from": "consent", "to": "onboarding", "label": "2 consentements requis", "kind": "principal" },
+    { "from": "onboarding", "to": "hub", "label": "Entrer dans mon espace", "kind": "principal" },
+    { "from": "hub", "to": "checkin", "label": "Check-in du jour", "kind": "overlay" },
+    { "from": "hub", "to": "ecosystem", "label": "Onglet Écosystème", "kind": "principal" },
+    { "from": "ecosystem", "to": "coach", "label": "Ouvrir un coach", "kind": "principal" },
+    { "from": "hub", "to": "explorer", "label": "Onglet Explorer", "kind": "principal" },
+    { "from": "explorer", "to": "coach", "label": "Sélectionner un coach", "kind": "principal" },
+    { "from": "coach", "to": "booked", "label": "Réserver + payer", "kind": "principal" },
+    { "from": "booked", "to": "hub", "label": "Retour à l’app", "kind": "principal" },
+    { "from": "booked", "to": "onboarding", "label": "Réservation depuis Résultats", "kind": "unwired" },
+    { "from": "coach", "to": "chat", "label": "Discuter", "kind": "principal" },
+    { "from": "hub", "to": "messages", "label": "Onglet Messages", "kind": "principal" },
+    { "from": "messages", "to": "chat", "label": "Ouvrir un fil", "kind": "principal" },
+    { "from": "hub", "to": "profile", "label": "Onglet Réglages", "kind": "principal" },
+    { "from": "profile", "to": "coachSpace", "label": "Espace coach", "kind": "principal" },
+    { "from": "hub", "to": "eva", "label": "Bouton EVA", "kind": "overlay" },
+    { "from": "ecosystem", "to": "eva", "label": "Approfondir avec EVA", "kind": "overlay" },
+    { "from": "hub", "to": "event", "label": "Actualité / événement", "kind": "principal" },
+    { "from": "event", "to": "hub", "label": "Retour", "kind": "principal" },
+    { "from": "carnet", "to": "player", "label": "Lancer une respiration", "kind": "unwired" },
+    { "from": "player", "to": "hub", "label": "Fin de séance", "kind": "unwired" },
+    { "from": "programHub", "to": "carnet", "label": "Onglet Carnet", "kind": "program" },
+    { "from": "programHub", "to": "ecosystem", "label": "Onglet Écosystème", "kind": "program" },
+    { "from": "programHub", "to": "messages", "label": "Onglet Messages", "kind": "program" },
+    { "from": "programHub", "to": "profile", "label": "Onglet Réglages", "kind": "program" },
+    { "from": "programme", "to": "welcome", "label": "Retour", "kind": "principal" },
+    { "from": "programAccess", "to": "programme", "label": "Retour", "kind": "principal" },
+    { "from": "guestWelcome", "to": "programme", "label": "Retour", "kind": "variant" },
+    { "from": "quiz", "to": "welcome", "label": "Quitter", "kind": "unwired" },
+    { "from": "quizResults", "to": "quiz", "label": "Modifier mes réponses", "kind": "unwired" },
+    { "from": "consent", "to": "welcome", "label": "Retour", "kind": "principal" },
+    { "from": "checkin", "to": "hub", "label": "Fermer", "kind": "overlay" },
+    { "from": "coach", "to": "hub", "label": "Retour", "kind": "principal" },
+    { "from": "chat", "to": "messages", "label": "Retour (ou écran précédent)", "kind": "principal" },
+    { "from": "eva", "to": "hub", "label": "Fermer", "kind": "overlay" },
+    { "from": "carnet", "to": "programHub", "label": "Retour", "kind": "program" },
+    { "from": "coachSpace", "to": "hub", "label": "Retour", "kind": "principal" },
+    { "from": "programHub", "to": "checkin", "label": "Check-in du jour", "kind": "overlay" },
+    { "from": "programHub", "to": "eva", "label": "Bouton EVA", "kind": "overlay" }
+  ],
+  "navigation": {
+    "hub": [
+      { "id": "hub", "label": "Accueil" },
+      { "id": "ecosystem", "label": "Écosystème" },
+      { "id": "explorer", "label": "Explorer" },
+      { "id": "messages", "label": "Messages" },
+      { "id": "profile", "label": "Réglages" }
+    ],
+    "program": [
+      { "id": "hub", "label": "Accueil" },
+      { "id": "carnet", "label": "Carnet" },
+      { "id": "ecosystem", "label": "Écosystème" },
+      { "id": "messages", "label": "Messages" },
+      { "id": "profile", "label": "Réglages" }
+    ],
+    "coach": [
+      { "id": "bord", "label": "Accueil" },
+      { "id": "vitrine", "label": "Vitrine" },
+      { "id": "clients", "label": "Suivi" },
+      { "id": "messagerie", "label": "Messages" },
+      { "id": "reglages", "label": "Réglages" }
+    ]
+  }
+}

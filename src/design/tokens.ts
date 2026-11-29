@@ -19,6 +19,11 @@ export const tokens = {
       subtle: 'rgba(226, 230, 236, 0.12)',
       strong: 'rgba(226, 230, 236, 0.20)',
     },
+    radar: {
+      warm: '#FF5B4D',
+      violet: '#C98AF2',
+      cool: '#5B6BFF',
+    },
     accent: {
       warm: '#334155',
       violet: '#1E3A5F',
@@ -95,6 +100,9 @@ export const cssVariables: Record<string, string> = {
   '--color-text-inverse': tokens.color.text.inverse,
   '--color-border-subtle': tokens.color.border.subtle,
   '--color-border-strong': tokens.color.border.strong,
+  '--color-radar-warm': tokens.color.radar.warm,
+  '--color-radar-violet': tokens.color.radar.violet,
+  '--color-radar-cool': tokens.color.radar.cool,
   '--color-accent-warm': tokens.color.accent.warm,
   '--color-accent-violet': tokens.color.accent.violet,
   '--color-accent-cool': tokens.color.accent.cool,

@@ -214,7 +214,6 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
           <Ecosystem
             onOpenCoach={c => setCoachView(c)}
             onOpenChat={openChat}
-            onOpenEva={openEva}
           />
         )}
         {tab === 'explorer' && !hideExplorer && <Explorer onOpenCoach={c => setCoachView(c)} />}

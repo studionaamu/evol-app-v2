@@ -8768,8 +8768,8 @@ html:not(.dark) .btn.v1-live-checkin:hover,
 }
 .v1-live-legend > span { display: inline-flex; align-items: center; gap: 5px; }
 .v1-live-legend i { width: 7px; height: 7px; display: inline-block; border-radius: 50%; }
-.v1-live-legend i.acquired { background: #1E3A5F; }
-.v1-live-legend i.momentum { border: 1px solid #1E3A5F; background: transparent; }
+.v1-live-legend i.acquired { background: var(--color-radar-violet); }
+.v1-live-legend i.momentum { border: 1px solid var(--color-radar-cool); background: transparent; }
 .v1-live-legend-note { margin-left: auto; text-align: right; }
 .v1-live-domains-head {
   display: flex;
@@ -9141,14 +9141,14 @@ html.dark .tab-page h1.hub-greeting {
 .v1-live-radar-scope .v2-radar-table { display: none; }
 .v1-live-radar-scope .v2-radar-node .v2-radar-dot { transition: fill 0.18s ease, stroke-width 0.18s ease; }
 .v1-live-radar-scope .v2-radar-node.is-selected .v2-radar-dot {
-  fill: #1E3A5F;
+  fill: var(--color-radar-violet);
   stroke: var(--bg);
   stroke-width: 3;
 }
 .v1-live-radar-scope .v2-radar-hit { fill: transparent; cursor: pointer; }
 .v1-live-radar-scope .v2-radar-axis { transition: stroke 0.18s ease, stroke-width 0.18s ease; }
-.v1-live-radar-scope .v2-radar-axis.is-selected { stroke: #1E3A5F; stroke-width: 1.2; }
-.v1-live-radar-scope .v2-radar-node.is-selected .v2-radar-label { fill: #1E3A5F; font-weight: 700; }
+.v1-live-radar-scope .v2-radar-axis.is-selected { stroke: var(--color-radar-cool); stroke-width: 1.2; }
+.v1-live-radar-scope .v2-radar-node.is-selected .v2-radar-label { fill: var(--color-radar-violet); font-weight: 700; }
 .v1-radar-context-scope { margin-top: 4px; }
 .v1-radar-context {
   padding: 13px;
@@ -10116,8 +10116,8 @@ html.dark .v1-radar-context-kicker,
 html.dark .v1-radar-metric.is-primary > span,
 html.dark .v1-radar-empty-ico { color: #CBD5E1 !important; }
 html.dark .v1-live-radar-scope .v2-radar-node.is-selected .v2-radar-label { fill: #F3F4F6 !important; }
-html.dark .v1-live-radar-scope .v2-radar-axis.is-selected { stroke: #CBD5E1 !important; }
+html.dark .v1-live-radar-scope .v2-radar-axis.is-selected { stroke: var(--color-radar-cool) !important; }
 html.dark .v1-live-radar-scope .v2-radar-node.is-selected .v2-radar-dot {
-  fill: #CBD5E1 !important;
+  fill: var(--color-radar-violet) !important;
   stroke: var(--bg) !important;
 }

@@ -232,8 +232,9 @@ export function RadarChart({
       <svg viewBox="0 0 300 275" className="v2-radar" role="img" aria-label="Radar de vie à cinq domaines">
         <defs>
           <linearGradient id="v2RadarFill" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#1E3A5F" stopOpacity=".16" />
-            <stop offset="100%" stopColor="#374151" stopOpacity=".08" />
+            <stop offset="0%" stopColor={tokens.color.radar.warm} stopOpacity=".24" />
+            <stop offset="48%" stopColor={tokens.color.radar.violet} stopOpacity=".18" />
+            <stop offset="100%" stopColor={tokens.color.radar.cool} stopOpacity=".16" />
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75, 1].map(fraction => <polygon key={fraction} points={ring(fraction)} className="v2-radar-ring" />)}

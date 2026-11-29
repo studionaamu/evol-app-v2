@@ -2643,10 +2643,9 @@ const LAST_SESSION_DEFAULT: LastSession = { date: '12 nov.', title: 'Séance de 
    MON ÉCOSYSTÈME — espace centralisé en widgets/grille
    ===================================================== */
 
-export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
+export function Ecosystem({ onOpenCoach, onOpenChat }: {
   onOpenCoach: (c: Coach) => void
   onOpenChat: (coachId: string) => void
-  onOpenEva: (prefill?: string) => void
 }) {
   const { program, followedCoachIds, quizDomains, threads, entries, addEntries } = useStore()
   const [goalCoach, setGoalCoach] = useState<string | null>(null)
@@ -2714,35 +2713,6 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
     runMealAnalysis()
   }
 
-  /* biométrie */
-  const [steps, setSteps] = useState(8420)
-  const [bpm, setBpm] = useState(58)
-  const [measuring, setMeasuring] = useState(false)
-  const [analyzingHealth, setAnalyzingHealth] = useState(false)
-  const [evaHealthAnalysis, setEvaHealthAnalysis] = useState<string | null>(
-    'Votre pouls au repos (58 bpm) et vos 8 420 pas montrent une excellente récupération cardiovasculaire. EVA suggère de maintenir la séance de mobilité douce avec Marc et d’avancer le coucher de 20 min.'
-  )
-
-  const triggerPulseMeasure = () => {
-    if (measuring) return
-    setMeasuring(true)
-    setTimeout(() => {
-      setBpm(56 + Math.floor(Math.random() * 7))
-      setSteps(s => s + 180)
-      setMeasuring(false)
-    }, 1100)
-  }
-
-  const runEvaHealthAnalysis = () => {
-    setAnalyzingHealth(true)
-    setTimeout(() => {
-      setAnalyzingHealth(false)
-      setEvaHealthAnalysis(
-        `Analyse croisée (${steps.toLocaleString('fr-FR')} pas · ${bpm} bpm au repos · variabilité VFC 68 ms) : récupération parasympathique optimale (+11% vs S-1). Votre fenêtre idéale pour le travail profond est 09h30–12h00 ; privilégiez une décompression respiratoire à 19h00.`
-      )
-    }, 900)
-  }
-
   /* le radar ne garde que les domaines travaillés avec les coachs (équipe + coachs suivis) */
   const teamCoaches = COACH_TEAM.map(t => COACHES.find(c => c.id === t.coachId)).filter((c): c is Coach => !!c)
   const myCoaches = [...teamCoaches, ...COACHES.filter(c => followedCoachIds.includes(c.id))]
@@ -2755,7 +2725,6 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
   })
   const radarScores = teamRadar.length > 0 ? teamRadar : RADAR
   const liveRadar = useMemo(() => buildLiveRadar(entries), [entries])
-  const activeAxis = radarScores[0]
 
   useEffect(() => {
     try { window.localStorage.setItem('evol-v1-sources', JSON.stringify(connectedSources)) } catch { /* stockage indisponible */ }
@@ -3033,128 +3002,6 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
       </>
       )}
 
-      {/* ÉCOSYSTÈME CLASSIQUE — bulles de coach, reliées au radar de vie */}
-      {!program && (
-        <section className="card" data-zone="objectifs">
-          <div className="row between" style={{ marginTop: 0, marginBottom: 4 }}>
-            <h2 style={{ margin: 0 }}>Vos coachs</h2>
-            <span className="tag mini">{COACH_TEAM.length} accompagnants</span>
-          </div>
-          <div className="goal-bubbles">
-            {COACH_TEAM.map(t => {
-              const c = COACHES.find(x => x.id === t.coachId)!
-              const on = goalCoach === c.id
-              return (
-                <button
-                  key={c.id}
-                  className={'goal-bubble' + (on ? ' on' : '')}
-                  onClick={() => setGoalCoach(on ? null : c.id)}
-                  aria-pressed={on}
-                >
-                  <span className="goal-bubble-photo">
-                    <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={64} ring={on} />
-                  </span>
-                  <strong>{c.name.split(' ')[0]}</strong>
-                  <span>{c.domains[0]}</span>
-                </button>
-              )
-            })}
-          </div>
-
-          {(() => {
-            const c = COACHES.find(x => x.id === goalCoach)
-            if (!c) return <p className="goal-hint">Choisissez un coach pour voir ce qu’il travaille avec vous.</p>
-            const goal = HORIZON_GOALS.find(g => g.coachId === c.id)
-            const rep = LAST_SESSIONS[c.id] ?? LAST_SESSION_DEFAULT
-            const next = goal?.steps.find(st => !st.done)
-            const axis = radarScores.find(r => (c.domains as string[]).includes(r.axis)) ?? activeAxis
-            return (
-              <div className="goal-detail" key={c.id}>
-                <div className="goal-detail-head">
-                  <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={28} />
-                  <div className="session-info">
-                    <strong>{c.name}</strong>
-                    <span>{c.role}</span>
-                  </div>
-                  {goal && <span className="tag mini">{goal.horizon}</span>}
-                </div>
-
-                <div className="eco-coach-radar glass-lite">
-                  <div className="eco-coach-radar-head">
-                    <span><Icon name="activity" size={12} /> Sur votre radar de vie</span>
-                    <strong>{axis.axis} · {axis.v}/100</strong>
-                  </div>
-                  <div className="group-meter"><span style={{ width: `${axis.v}%` }} /></div>
-                </div>
-
-                {goal && (
-                  <div className="eco-coach-goal">
-                    <div className="eco-coach-goal-top">
-                      <span>{goal.horizon} · {goal.due}</span>
-                      <strong>{goal.progress}%</strong>
-                    </div>
-                    <div className="eco-coach-goal-title">{goal.title}</div>
-                    <div className="group-meter"><span style={{ width: `${goal.progress}%` }} /></div>
-                    {next && (
-                      <div className="eco-coach-next">
-                        <Icon name="arrow-right" size={11} />
-                        <span>Prochaine étape : <strong>{next.label}</strong></span>
-                      </div>
-                    )}
-                    <div className="hg-steps">
-                      {goal.steps.map(st => (
-                        <span className={'hg-step' + (st.done ? ' done' : '')} key={st.label}>
-                          <Icon name={st.done ? 'check' : 'plus'} size={10} />{st.label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="coach-report glass-lite">
-                  <div className="card-kicker" style={{ margin: 0 }}><Icon name="file" size={12} /> DERNIÈRE SÉANCE</div>
-                  <div className="report-meta">{rep.date} · {rep.title} · {rep.duration}</div>
-                  <p>{rep.summary}</p>
-                </div>
-
-                <div className="goal-share">
-                  <div className="card-kicker" style={{ margin: 0 }}><Icon name="file" size={12} /> ESPACE DE PARTAGE</div>
-                  <div className="doc-share-bar" style={{ marginTop: 8, marginBottom: 8 }}>
-                    <input
-                      className="eco-input glass-lite"
-                      placeholder={`Partager un document avec ${c.name.split(' ')[0]}…`}
-                      value={docTitle}
-                      onChange={e => setDocTitle(e.target.value)}
-                    />
-                    <button className="btn btn-soft sm" onClick={() => shareDoc(c.id)}>
-                      <Icon name="share" size={13} /><span>Partager</span>
-                    </button>
-                  </div>
-                  {docs.filter(d => d.coachId === c.id).map(d => (
-                    <div className="team-report" key={d.id}>
-                      <Icon name="file" size={13} />
-                      <div className="session-info">
-                        <strong>{d.title}</strong>
-                        <span>{d.byMe ? 'Partagé par vous' : 'Reçu de votre coach'} · {d.date} · {d.size}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="row" style={{ marginTop: 10 }}>
-                  <button className="btn btn-soft sm" onClick={() => onOpenCoach(c)}>
-                    <Icon name="user" size={13} /><span>Fiche du coach</span>
-                  </button>
-                  <button className="btn btn-ghost sm" onClick={() => onOpenChat(c.id)}>
-                    <Icon name="chat" size={13} /><span>Écrire à {c.name.split(' ')[0]}</span>
-                  </button>
-                </div>
-              </div>
-            )
-          })()}
-        </section>
-      )}
-
       <input
         ref={shotInput}
         type="file"
@@ -3178,59 +3025,6 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
           </div>
         </div>
       )}
-
-      <section className="card" data-zone="health">
-        <div className="radar-health glass-lite">
-          <div className="row between" style={{ marginTop: 0, marginBottom: 10 }}>
-            <div className="card-kicker" style={{ margin: 0 }}><Icon name="heart" size={13} /> SANTÉ & BIOMÉTRIE</div>
-            <span className="tag mini"><i className="dot" /> Capteurs synchronisés</span>
-          </div>
-
-          <div className="health-bento">
-            <div className="health-tile">
-              <div className="ht-head">
-                <span>PAS QUOTIDIENS</span>
-                <span className="delta up">+14%</span>
-              </div>
-              <strong className="ht-val">{steps.toLocaleString('fr-FR')}</strong>
-              <span className="ht-sub">Objectif 10 000 pas · {Math.min(100, Math.round((steps / 10000) * 100))}%</span>
-              <div className="group-meter" style={{ marginTop: 8 }}>
-                <span style={{ width: `${Math.min(100, Math.round((steps / 10000) * 100))}%` }} />
-              </div>
-            </div>
-
-            <div className="health-tile">
-              <div className="ht-head">
-                <span>PRISE DE POULS</span>
-                <span className="pulse-dot" />
-              </div>
-              <strong className="ht-val">{measuring ? '…' : `${bpm} bpm`}</strong>
-              <span className="ht-sub">Repos · VFC 68 ms (stable)</span>
-              <button className="btn btn-soft sm" style={{ marginTop: 8, width: '100%', padding: '7px 10px' }} onClick={triggerPulseMeasure}>
-                <Icon name="heart" size={13} filled />
-                <span>{measuring ? 'Mesure optique…' : 'Prendre le pouls'}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="eva-health-box">
-            <div className="row between" style={{ marginTop: 0, marginBottom: 6 }}>
-              <div className="transcript-head" style={{ margin: 0 }}>
-                <EvaAvatar size={13} /> ANALYSE IA EVA · TEMPS RÉEL
-              </div>
-              <button className="link-btn" style={{ fontSize: 11.5 }} onClick={runEvaHealthAnalysis}>
-                {analyzingHealth ? 'Calcul…' : 'Actualiser'}
-              </button>
-            </div>
-            <p className="eva-health-txt">{evaHealthAnalysis}</p>
-            <div className="row" style={{ marginTop: 10 }}>
-              <button className="btn btn-soft sm" onClick={() => onOpenEva(`Analyse mes ${steps} pas et mon pouls de ${bpm} bpm`)}>
-                <Icon name="sparkle" size={13} /><span>Approfondir avec EVA</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
 
     </div>
 
