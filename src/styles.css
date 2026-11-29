@@ -10091,7 +10091,7 @@ html.dark .v1-radar-coach.is-active em { color: #FFFFFF !important; }
 /* Les salutations reprennent le dégradé signature de la tagline. */
 html .tab-page h1.hub-greeting,
 html.dark .tab-page h1.hub-greeting,
-html .eva-screen .eva-greet h2,
+html:not(.dark) .eva-screen .eva-greet h2,
 html.dark .eva-screen .eva-greet h2,
 html .v2-greeting,
 html.dark .v2-greeting {
