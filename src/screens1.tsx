@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { Avatar, EvaAvatar } from './bits'
 import { useStore, type Personalization } from './store'
-import { QuickEntrySheet, RadarChart as RadarChartV2, CoachAvatar as CoachAvatarV2, StatePill as StatePillV2 } from './v2/EvolV2'
+import { QuickEntrySheet, RadarChart as RadarChartV2, CoachAvatar as CoachAvatarV2, StatePill as StatePillV2, Field } from './v2/EvolV2'
 import { DOMAINS, metricsForDomain, primaryMetricsForDomain } from './config/metrics'
 import { MOCK_COACHES_BY_DOMAIN, MOCK_GOALS } from './data/mock'
 import { buildRadarScores, localDayKey, type RadarDatum } from './lib/radar'
@@ -26,7 +26,7 @@ function greeting() {
   return 'Bonsoir'
 }
 
-const EVA_GRADIENT = 'linear-gradient(100deg, #FF5B4D 0%, #C98AF2 46%, #5B6BFF 100%)'
+const EVA_GRADIENT = 'linear-gradient(135deg, #1E3A5F 0%, #272B40 100%)'
 
 /* Les composants V2 gardent leur structure et leurs états ; seuls les tokens
    de couleur sont ramenés sur la palette V1 d'origine. */
@@ -38,10 +38,10 @@ const V2_SCOPE_STYLE = {
   '--color-text-primary': 'var(--ink)',
   '--color-text-secondary': 'var(--ink-2)',
   '--color-text-muted': 'var(--ink-3)',
-  '--color-text-inverse': 'var(--bg)',
+  '--color-text-inverse': '#FFFFFF',
   '--color-border-subtle': 'var(--line)',
   '--color-border-strong': 'var(--line-strong)',
-  '--color-accent-mint': '#5B6BFF',
+  '--color-accent-mint': '#334155',
   '--gradient-brand': EVA_GRADIENT,
   '--font-sans': 'var(--sans)',
   '--font-display': 'var(--disp)',
@@ -282,116 +282,268 @@ function SourceSheet({ domainId, connected, onClose, onConnect, onManual }: {
   )
 }
 
-function LiveRadarPanel({ radar, entries, openDomains, connectedSources, checkinDone, onToggleDomain, onEntry, onConnect, onOpenCoach, onCheckin }: {
+const RADAR_COACH_STATES: Record<string, string> = {
+  active: 'Actif',
+  calm: 'Calme',
+  paused: 'En pause',
+  resume: 'Reprise',
+}
+
+function initialDomainValues(domainId: DomainId, entries: EntryRecord[]): Record<string, MetricValue> {
+  const values: Record<string, MetricValue> = {}
+  for (const metric of primaryMetricsForDomain(domainId)) {
+    values[metric.id] = latestMetricRecord(entries, metric.id)?.value ?? metric.defaultValue
+  }
+  return values
+}
+
+function DomainCheckIn({ domainId, entries, onSave, onFullEntry }: {
+  domainId: DomainId
+  entries: EntryRecord[]
+  onSave: (domainId: DomainId, values: Record<string, MetricValue>) => void
+  onFullEntry: () => void
+}) {
+  const domain = DOMAINS.find(item => item.id === domainId)!
+  const coach = MOCK_COACHES_BY_DOMAIN[domainId]
+  const [values, setValues] = useState<Record<string, MetricValue>>(() => initialDomainValues(domainId, entries))
+  const today = localDayKey()
+  const sessionDone = domainId === 'sport' && entries.some(entry =>
+    entry.metricId === 'sport_sessions' && entry.date === today && Number(entry.value) > 0,
+  )
+  const fields = primaryMetricsForDomain(domainId).filter(metric => domainId !== 'sport' || metric.id !== 'sport_sessions')
+
+  const save = (nextValues: Record<string, MetricValue>) => {
+    setValues(nextValues)
+    onSave(domainId, nextValues)
+  }
+
+  const markSessionDone = () => {
+    if (sessionDone) return
+    save({
+      ...values,
+      sport_sessions: 1,
+      sport_duration: 45,
+      sport_rpe: 6,
+    })
+  }
+
+  return (
+    <div className="v1-radar-checkin">
+      <div className="v1-radar-checkin-head">
+        <div>
+          <span className="v1-radar-checkin-kicker"><Icon name="check" size={11} /> CHECK-IN RAPIDE</span>
+          <strong>{domain.label}</strong>
+        </div>
+        <span className="v1-radar-checkin-day">Aujourd’hui</span>
+      </div>
+
+      {domainId === 'sport' && (
+        <div className="v1-radar-session">
+          <div className="v1-radar-session-copy">
+            <span className="v1-radar-session-kicker">SÉANCE DU JOUR</span>
+            <strong>Séance dos</strong>
+            <small>Mobilité & renforcement · avec {coach.name.split(' ')[0]}</small>
+          </div>
+          <button
+            type="button"
+            className={'v1-radar-session-action' + (sessionDone ? ' is-done' : '')}
+            onClick={markSessionDone}
+            disabled={sessionDone}
+          >
+            {sessionDone ? <><Icon name="check" size={12} /> Fait</> : 'Marquer fait'}
+          </button>
+        </div>
+      )}
+
+      <div className="v1-radar-fields">
+        {fields.map(metric => (
+          <div className="v1-radar-field" key={metric.id}>
+            <div className="v1-radar-field-head">
+              <span>{metric.label}</span>
+            </div>
+            <Field
+              metric={metric}
+              value={values[metric.id]}
+              onChange={value => setValues(current => ({ ...current, [metric.id]: value }))}
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="v1-radar-checkin-actions">
+        <button type="button" className="v1-radar-detail" onClick={onFullEntry}>
+          <Icon name="edit" size={12} /> Saisie complète
+        </button>
+        <button type="button" className="btn btn-primary sm v1-radar-validate" onClick={() => save(values)}>
+          <Icon name="check" size={13} /> Valider
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function LiveRadarPanel({ radar, entries, selectedDomain, connectedSources, analyzingMeal, mealAnalysis, onSelectDomain, onSaveDomain, onFullEntry, onConnect, onOpenCoach, onPhotoMeal }: {
   radar: RadarDatum[]
   entries: EntryRecord[]
-  openDomains: DomainId[]
+  selectedDomain: DomainId | null
   connectedSources: Record<string, string>
-  checkinDone: boolean
-  onToggleDomain: (domainId: DomainId) => void
-  onEntry: (domainId: DomainId, metricIds?: string[]) => void
+  analyzingMeal: boolean
+  mealAnalysis: string | null
+  onSelectDomain: (domainId: DomainId | null) => void
+  onSaveDomain: (domainId: DomainId, values: Record<string, MetricValue>) => void
+  onFullEntry: (domainId: DomainId) => void
   onConnect: (domainId: DomainId) => void
   onOpenCoach: (coach: Coach) => void
-  onCheckin: () => void
+  onPhotoMeal: () => void
 }) {
+  const coachStripRef = useRef<HTMLDivElement>(null)
+  const selectedDatum = selectedDomain ? radar.find(item => item.domain.id === selectedDomain) : undefined
+  const selectedCoach = selectedDomain ? MOCK_COACHES_BY_DOMAIN[selectedDomain] : undefined
+  const selectedSource = selectedDomain ? connectedSources[selectedDomain] : undefined
+  const v1Coach = selectedCoach ? COACHES.find(item => item.id === selectedCoach.id) : undefined
+
+  useEffect(() => {
+    if (!selectedDomain) return
+    const strip = coachStripRef.current
+    const card = strip?.querySelector<HTMLElement>(`[data-domain="${selectedDomain}"]`)
+    if (!strip || !card) return
+    const left = card.offsetLeft - strip.clientWidth / 2 + card.clientWidth / 2
+    strip.scrollTo({ left: Math.max(0, left), behavior: 'smooth' })
+  }, [selectedDomain])
+
+  const selectDomain = (domainId: DomainId) => {
+    onSelectDomain(selectedDomain === domainId ? null : domainId)
+  }
+
   return (
     <section className="card v1-live-radar" data-zone="radar">
       <div className="v1-live-radar-head">
         <div className="card-kicker"><Icon name="activity" size={13} /> RADAR DE VIE</div>
         <h2>Votre écosystème grandit avec vous.</h2>
-        <p>Chaque saisie déplace votre radar, sans note ni verdict. Cinq domaines, une lecture vivante de votre équilibre.</p>
-        <button type="button" className="btn btn-primary sm v1-live-checkin" onClick={onCheckin}>
-          <span><Icon name="sparkle" size={14} /> {checkinDone ? 'Check-in fait · ajuster' : 'Check-in du jour'}</span>
-          <small>{checkinDone ? 'Ajuster' : 'Moins de 45 secondes'}</small>
-        </button>
+      </div>
+
+      <div className="v1-radar-coaches-head">
+        <span className="card-kicker">VOS COACHS ACTIFS</span>
+        <span>{radar.length} accompagnants</span>
+      </div>
+      <div className="v1-radar-coach-strip" ref={coachStripRef} role="group" aria-label="Choisir un coach">
+        {radar.map(datum => {
+          const coach = MOCK_COACHES_BY_DOMAIN[datum.domain.id]
+          const active = selectedDomain === datum.domain.id
+          return (
+            <button
+              type="button"
+              key={datum.domain.id}
+              data-domain={datum.domain.id}
+              className={'v1-radar-coach' + (active ? ' is-active' : '')}
+              onClick={() => selectDomain(datum.domain.id)}
+              aria-pressed={active}
+              title={`${coach.name} · ${coach.specialty}`}
+            >
+              <span className="v1-radar-coach-photo">
+                <CoachAvatarV2 coach={coach} size={54} />
+                <i className={'v1-radar-coach-dot ' + datum.state} aria-hidden />
+              </span>
+              <strong>{coach.name.split(' ')[0]}</strong>
+              <span>{datum.domain.shortLabel}</span>
+              <em><i className={'v1-radar-coach-state-dot ' + datum.state} aria-hidden /> {RADAR_COACH_STATES[datum.state]}</em>
+            </button>
+          )
+        })}
       </div>
 
       <div className="v1-v2-scope v1-live-radar-scope" style={V2_SCOPE_STYLE}>
-        <RadarChartV2 data={radar} onSelect={domainId => onToggleDomain(domainId)} />
+        <RadarChartV2 data={radar} selectedDomainId={selectedDomain} onSelect={selectDomain} />
         <div className="v1-live-legend">
           <span><i className="acquired" /> Acquis</span>
           <span><i className="momentum" /> Élan</span>
           <span className="v1-live-legend-note">Mis à jour à chaque saisie</span>
         </div>
-
-        <div className="v1-live-domains-head">
-          <div><span className="card-kicker">VOS DOMAINES</span><strong>Une équipe, cinq lectures.</strong></div>
-        </div>
-
-        <div className="v1-live-domain-list">
-          {radar.map(datum => {
-            const coach = MOCK_COACHES_BY_DOMAIN[datum.domain.id]
-            const v1Coach = COACHES.find(item => item.id === coach.id)
-            const primary = primaryMetricsForDomain(datum.domain.id)
-            const open = openDomains.includes(datum.domain.id)
-            const source = connectedSources[datum.domain.id]
-
-            return (
-              <article className={'v1-live-domain' + (open ? ' is-open' : '')} key={datum.domain.id}>
-                <button
-                  type="button"
-                  className="v1-live-domain-head"
-                  onClick={() => onToggleDomain(datum.domain.id)}
-                  aria-expanded={open}
-                  aria-controls={`v1-live-domain-${datum.domain.id}`}
-                >
-                  <CoachAvatarV2 coach={coach} size={46} />
-                  <span className="v1-live-domain-main">
-                    <span className="v1-live-domain-title">
-                      <strong>{datum.domain.label}</strong>
-                      <StatePillV2 state={datum.state} />
-                    </span>
-                    <span className="v1-live-domain-coach">{coach.name.split(' ')[0]} · {coach.nextSession}</span>
-                    <span className="v1-live-domain-preview">
-                      {primary.slice(0, 2).map(metric => {
-                        const value = latestMetricRecord(entries, metric.id)?.value
-                        return <span key={metric.id}><small>{metric.label}</small><b>{value === undefined ? '—' : displayMetricValue(metric, value)}</b></span>
-                      })}
-                    </span>
-                    {source && <span className="v1-live-source"><Icon name="activity" size={10} /> {source}</span>}
-                  </span>
-                  <span className="v1-live-chev"><Icon name="chevron-right" size={16} /></span>
-                </button>
-
-                {open && (
-                  <div className="v1-live-domain-body" id={`v1-live-domain-${datum.domain.id}`}>
-                    <div className="v1-live-domain-actions">
-                      <button type="button" className="btn btn-primary sm" onClick={() => onEntry(datum.domain.id)}>
-                        <Icon name="plus" size={13} /><span>Saisir</span>
-                      </button>
-                      <button type="button" className="btn btn-soft sm" onClick={() => onConnect(datum.domain.id)}>
-                        <Icon name="activity" size={13} /><span>{source ? 'Gérer la source' : 'Connecter'}</span>
-                      </button>
-                      {v1Coach && (
-                        <button type="button" className="btn btn-ghost sm" onClick={() => onOpenCoach(v1Coach)}>
-                          <Icon name="user" size={13} /><span>Espace coach</span>
-                        </button>
-                      )}
-                    </div>
-                    <div className="v1-live-metrics">
-                      {metricsForDomain(datum.domain.id).map(metric => {
-                        const value = latestMetricRecord(entries, metric.id)?.value
-                        return (
-                          <button type="button" className="v1-live-metric" key={metric.id} onClick={() => onEntry(datum.domain.id, [metric.id])} aria-label={`Saisir ${metric.label}`}>
-                            <span className="v1-live-metric-label">
-                              <small>{metric.isPrimary ? 'PRIORITAIRE' : 'SUIVI'}</small>
-                              <strong>{metric.label}</strong>
-                            </span>
-                            <span className="v1-live-metric-value">{displayMetricValue(metric, value)}</span>
-                            <span className="v1-live-metric-add"><Icon name="plus" size={13} /></span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-              </article>
-            )
-          })}
-        </div>
       </div>
 
-      <p className="v1-live-phrase">Le radar ne juge pas. Il montre ce qui bouge, et ce qui mérite votre attention cette semaine.</p>
+      {selectedDatum && selectedCoach ? (
+        <div className="v1-v2-scope v1-radar-context-scope" style={V2_SCOPE_STYLE}>
+          <article className="v1-radar-context" key={selectedDatum.domain.id}>
+            <div className="v1-radar-context-head">
+              <CoachAvatarV2 coach={selectedCoach} size={50} />
+              <div className="v1-radar-context-who">
+                <span className="v1-radar-context-kicker">COACH {selectedDatum.domain.shortLabel.toUpperCase()}</span>
+                <h3>{selectedCoach.name}</h3>
+                <p>{selectedCoach.specialty}</p>
+                <small><Icon name="calendar" size={11} /> {selectedCoach.nextSession}</small>
+              </div>
+              <div className="v1-radar-context-side">
+                <StatePillV2 state={selectedDatum.state} />
+                <button type="button" className="v1-radar-collapse" onClick={() => onSelectDomain(null)} aria-label="Replier le panneau">
+                  <Icon name="close" size={15} />
+                </button>
+              </div>
+            </div>
+
+            <div className="v1-radar-metrics">
+              {metricsForDomain(selectedDatum.domain.id).map(metric => {
+                const value = latestMetricRecord(entries, metric.id)?.value
+                return (
+                  <div className={'v1-radar-metric' + (metric.isPrimary ? ' is-primary' : '')} key={metric.id}>
+                    <span>{metric.label}</span>
+                    <strong>{displayMetricValue(metric, value)}</strong>
+                  </div>
+                )
+              })}
+            </div>
+
+            {selectedDatum.domain.id === 'nutrition' && (
+              <div className="v1-radar-nutrition">
+                <button type="button" className="v1-radar-photo-btn" onClick={onPhotoMeal} disabled={analyzingMeal}>
+                  <Icon name="camera" size={16} />
+                  <span>
+                    <strong>{analyzingMeal ? 'EVA analyse votre plat…' : 'Prendre un plat en photo (Analyse IA)'}</strong>
+                    <small>{analyzingMeal ? 'Quelques secondes' : 'Calories et apports estimés automatiquement'}</small>
+                  </span>
+                </button>
+                {mealAnalysis && !analyzingMeal && (
+                  <p className="v1-radar-meal-note"><Icon name="sparkle" size={11} /> Repas analysé : 520 kcal et apports ajoutés à votre suivi.</p>
+                )}
+                <div className="v1-radar-balance">
+                  <span className="v1-radar-balance-ico"><Icon name="check" size={12} /></span>
+                  <div>
+                    <strong>Balance connectée</strong>
+                    <span>72,4 kg · dernière pesée aujourd’hui à 07:42</span>
+                  </div>
+                  <em>Synchronisée</em>
+                </div>
+              </div>
+            )}
+
+            <DomainCheckIn
+              key={selectedDatum.domain.id}
+              domainId={selectedDatum.domain.id}
+              entries={entries}
+              onSave={onSaveDomain}
+              onFullEntry={() => onFullEntry(selectedDatum.domain.id)}
+            />
+
+            <div className="v1-radar-context-actions">
+              <button type="button" className="btn btn-soft sm" onClick={() => onConnect(selectedDatum.domain.id)}>
+                <Icon name="activity" size={13} /><span>{selectedSource ?? 'Connecter une source'}</span>
+              </button>
+              {v1Coach && (
+                <button type="button" className="btn btn-ghost sm" onClick={() => onOpenCoach(v1Coach)}>
+                  <Icon name="user" size={13} /><span>Espace coach</span>
+                </button>
+              )}
+            </div>
+          </article>
+        </div>
+      ) : (
+        <div className="v1-radar-empty">
+          <span className="v1-radar-empty-ico"><Icon name="sparkle" size={16} /></span>
+          <div>
+            <strong>Ouvrez un coach ou un axe.</strong>
+            <p>Touchez un profil ou un domaine du radar pour afficher son check-in ici.</p>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -513,9 +665,9 @@ export function RadarChart({
       <svg viewBox="0 0 300 280" className="radar-svg" role="group" aria-label="Radar de vie interactif">
         <defs>
           <linearGradient id="radarFill" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" className="radar-fill-start" stopOpacity="0.20" />
-            <stop offset="46%" className="radar-fill-mid" stopOpacity="0.16" />
-            <stop offset="100%" className="radar-fill-end" stopOpacity="0.10" />
+            <stop offset="0%" className="radar-fill-start" stopOpacity="0.16" />
+            <stop offset="50%" className="radar-fill-mid" stopOpacity="0.12" />
+            <stop offset="100%" className="radar-fill-end" stopOpacity="0.08" />
           </linearGradient>
           <linearGradient id="radarStroke" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" className="radar-stroke-start" />
@@ -2496,16 +2648,35 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
   onOpenChat: (coachId: string) => void
   onOpenEva: (prefill?: string) => void
 }) {
-  const { program, followedCoachIds, quizDomains, threads, entries, checkinDate } = useStore()
+  const { program, followedCoachIds, quizDomains, threads, entries, addEntries } = useStore()
   const [goalCoach, setGoalCoach] = useState<string | null>(null)
   const [docs, setDocs] = useState<SharedDocument[]>(INITIAL_SHARED_DOCS)
   const [docTitle, setDocTitle] = useState('')
-  const [openLiveDomains, setOpenLiveDomains] = useState<DomainId[]>([])
+  const [selectedRadarDomain, setSelectedRadarDomain] = useState<DomainId | null>(null)
   const [liveSheet, setLiveSheet] = useState<{ domainId: DomainId; metricIds?: string[] } | null>(null)
   const [sourceDomain, setSourceDomain] = useState<DomainId | null>(null)
   const [connectedSources, setConnectedSources] = useState<Record<string, string>>(readConnectedSources)
-  const [checkinOpen, setCheckinOpen] = useState(false)
   const [ecoToast, setEcoToast] = useState<string | null>(null)
+
+  const recordLiveValues = (domainId: DomainId, values: Record<string, MetricValue>) => {
+    const coach = MOCK_COACHES_BY_DOMAIN[domainId]
+    const records: EntryRecord[] = Object.entries(values).map(([metricId, value], position) => ({
+      id: `live-${Date.now()}-${domainId}-${position}`,
+      metricId,
+      coachId: coach.id,
+      value,
+      date: localDayKey(),
+      createdAt: new Date().toISOString(),
+      source: 'manual',
+    }))
+    addEntries(records)
+  }
+
+  const saveRadarCheckIn = (domainId: DomainId, values: Record<string, MetricValue>) => {
+    recordLiveValues(domainId, values)
+    const label = DOMAINS.find(item => item.id === domainId)?.shortLabel ?? 'Domaine'
+    setEcoToast(`Check-in ${label} enregistré. Votre radar s’ajuste.`)
+  }
   const shareDoc = (coachId: string) => {
     const title = docTitle.trim() || `Note_Suivi_${new Date().toLocaleDateString('fr-FR')}.pdf`
     setDocs(ds => [
@@ -2526,6 +2697,13 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
     setTimeout(() => {
       setAnalyzingMeal(false)
       setMealAnalysis('Repas détecté : bowl de lentilles, avocat et œuf mollet — environ 520 kcal, 26 g de protéines, 48 g de glucides, 22 g de lipides. Équilibre fibres/protéines solide ; ajoutez un fruit pour la vitamine C.')
+      recordLiveValues('nutrition', {
+        nutrition_calories: 520,
+        nutrition_protein: 26,
+        nutrition_carbs: 48,
+        nutrition_fats: 22,
+      })
+      setEcoToast('Repas analysé : calories et apports ajoutés à votre radar.')
     }, 1100)
   }
 
@@ -2589,12 +2767,6 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
     return () => window.clearTimeout(timer)
   }, [ecoToast])
 
-  const toggleLiveDomain = (domainId: DomainId) => {
-    setOpenLiveDomains(current => current.includes(domainId)
-      ? current.filter(id => id !== domainId)
-      : [...current, domainId])
-  }
-
   /* priorité du profil : quiz d'entrée, sinon les deux axes du programme EVOLIA */
   const priorities = [...new Set(quizDomains.length > 0 ? quizDomains : ['Sommeil', 'Stress'])].slice(0, 3)
   const capInfo = DOMAIN_CAPS[priorities[0]] ?? DOMAIN_CAPS.Sommeil
@@ -2640,14 +2812,16 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
       <LiveRadarPanel
         radar={liveRadar}
         entries={entries}
-        openDomains={openLiveDomains}
+        selectedDomain={selectedRadarDomain}
         connectedSources={connectedSources}
-        checkinDone={checkinDate === localDayKey()}
-        onToggleDomain={toggleLiveDomain}
-        onEntry={(domainId, metricIds) => setLiveSheet({ domainId, metricIds })}
+        analyzingMeal={analyzingMeal}
+        mealAnalysis={mealAnalysis}
+        onSelectDomain={setSelectedRadarDomain}
+        onSaveDomain={saveRadarCheckIn}
+        onFullEntry={domainId => setLiveSheet({ domainId })}
         onConnect={setSourceDomain}
         onOpenCoach={onOpenCoach}
-        onCheckin={() => setCheckinOpen(true)}
+        onPhotoMeal={() => shotInput.current?.click()}
       />
 
       {program && (
@@ -3087,12 +3261,6 @@ export function Ecosystem({ onOpenCoach, onOpenChat, onOpenEva }: {
           }}
         />
       )}
-
-      <CheckInFlow
-        open={checkinOpen}
-        onClose={() => setCheckinOpen(false)}
-        onComplete={() => setEcoToast('Check-in enregistré. Votre radar s’ajuste.')}
-      />
 
       {ecoToast && createPortal(
         <div className="v1-checkin-toast" role="status">

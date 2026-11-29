@@ -210,9 +210,11 @@ export function EmptyState({
 export function RadarChart({
   data,
   onSelect,
+  selectedDomainId,
 }: {
   data: RadarDatum[]
   onSelect?: (domainId: DomainId) => void
+  selectedDomainId?: DomainId | null
 }) {
   const cx = 150
   const cy = 132
@@ -230,15 +232,23 @@ export function RadarChart({
       <svg viewBox="0 0 300 275" className="v2-radar" role="img" aria-label="Radar de vie à cinq domaines">
         <defs>
           <linearGradient id="v2RadarFill" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={tokens.color.accent.warm} stopOpacity=".24" />
-            <stop offset="48%" stopColor={tokens.color.accent.violet} stopOpacity=".18" />
-            <stop offset="100%" stopColor={tokens.color.accent.cool} stopOpacity=".16" />
+            <stop offset="0%" stopColor="#1E3A5F" stopOpacity=".16" />
+            <stop offset="100%" stopColor="#374151" stopOpacity=".08" />
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75, 1].map(fraction => <polygon key={fraction} points={ring(fraction)} className="v2-radar-ring" />)}
         {data.map((datum, index) => {
           const [x, y] = point(index, radius)
-          return <line key={datum.domain.id} x1={cx} y1={cy} x2={x} y2={y} className="v2-radar-axis" />
+          return (
+            <line
+              key={datum.domain.id}
+              x1={cx}
+              y1={cy}
+              x2={x}
+              y2={y}
+              className={'v2-radar-axis' + (selectedDomainId === datum.domain.id ? ' is-selected' : '')}
+            />
+          )
         })}
         <polygon points={polygon('acquired')} className="v2-radar-acquired" />
         <polygon points={polygon('momentum')} className="v2-radar-momentum" />
@@ -249,7 +259,7 @@ export function RadarChart({
           return (
             <g
               key={datum.domain.id}
-              className="v2-radar-node"
+              className={'v2-radar-node' + (selectedDomainId === datum.domain.id ? ' is-selected' : '')}
               onClick={() => onSelect?.(datum.domain.id)}
               onKeyDown={event => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -261,6 +271,7 @@ export function RadarChart({
               role="button"
               aria-label={`Ouvrir ${datum.domain.label}`}
             >
+              <circle cx={x} cy={y} r="15" className="v2-radar-hit" />
               <circle cx={x} cy={y} r="4" className="v2-radar-dot" />
               <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" className="v2-radar-label">
                 {datum.domain.shortLabel}
@@ -413,7 +424,7 @@ type EntryState = {
   metricIds?: string[]
 }
 
-function Field({
+export function Field({
   metric,
   value,
   onChange,
