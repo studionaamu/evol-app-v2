@@ -10121,3 +10121,103 @@ html.dark .v1-live-radar-scope .v2-radar-node.is-selected .v2-radar-dot {
   fill: var(--color-radar-violet) !important;
   stroke: var(--bg) !important;
 }
+
+/* ============================================================
+   V1 — LIGHT PASTEL & DARK INITIAL
+   Rétablit les fonds et les surfaces historiques de la V1.
+   Les CTA noirs et le dégradé signature restent en place.
+   ============================================================ */
+
+html:not(.dark) {
+  --bg: #F1EFF7;
+  --bg-elev: #FBF9FD;
+  --bg-soft: #E9E6F2;
+  --ink: #17151E;
+  --ink-2: #565163;
+  --ink-3: #817B90;
+  --line: rgba(23, 21, 30, 0.07);
+  --line-strong: rgba(23, 21, 30, 0.13);
+  --page-grad:
+    radial-gradient(72% 46% at 2% -4%, rgba(186, 172, 246, 0.62), transparent 72%),
+    radial-gradient(66% 40% at 102% 2%, rgba(250, 190, 214, 0.55), transparent 74%),
+    radial-gradient(58% 34% at 46% 42%, rgba(214, 198, 246, 0.34), transparent 76%),
+    radial-gradient(80% 48% at 0% 104%, rgba(170, 204, 240, 0.48), transparent 78%),
+    radial-gradient(64% 40% at 100% 100%, rgba(198, 214, 245, 0.42), transparent 76%),
+    linear-gradient(176deg, #F4F1FA 0%, #F5EEF4 48%, #EEF1F9 100%);
+  --surface-grad: linear-gradient(165deg, rgba(255,255,255,0.62) 0%, rgba(246,242,251,0.38) 100%);
+  --accent-grad: linear-gradient(135deg, #17151E 0%, #0B0B0D 100%);
+  --secondary-grad: linear-gradient(135deg, #272B40 0%, #17151E 100%);
+  --radar-fill-grad: linear-gradient(135deg, rgba(255,91,77,0.16), rgba(201,138,242,0.12), rgba(91,107,255,0.10));
+  --eva-grad: linear-gradient(100deg, #FF5B4D 0%, #C98AF2 46%, #5B6BFF 100%);
+  --bubble-grad: linear-gradient(140deg, rgba(109,62,173,0.88), rgba(21,37,255,0.82));
+  --shadow-card: 0 1px 1px rgba(70,56,96,0.03), 0 26px 60px -12px rgba(78,62,108,0.14), inset 0 1px 0 rgba(255,255,255,0.72);
+  --shadow-float: 0 18px 48px -12px rgba(78,62,108,0.28);
+  --grad: var(--accent-grad);
+}
+
+html.dark {
+  --bg: #101013;
+  --bg-elev: #17171B;
+  --bg-soft: #1F1F24;
+  --ink: #F2F1EC;
+  --ink-2: #CBC4BE;
+  --ink-3: #A9A19B;
+  --line: rgba(242,241,236,0.08);
+  --line-strong: rgba(242,241,236,0.16);
+  --page-grad: linear-gradient(180deg, #101013 0%, #17171B 100%);
+  --surface-grad: linear-gradient(145deg, #1F1F24 0%, #17171B 100%);
+  --accent-grad: linear-gradient(135deg, #2C2C34 0%, #14141A 100%);
+  --secondary-grad: linear-gradient(135deg, #2C2C34 0%, #14141A 100%);
+  --radar-fill-grad: linear-gradient(135deg, rgba(255,91,77,0.20), rgba(201,138,242,0.16), rgba(91,107,255,0.16));
+  --eva-grad: linear-gradient(100deg, #FF5B4D 0%, #C98AF2 46%, #5B6BFF 100%);
+  --bubble-grad: linear-gradient(140deg, rgba(109,62,173,0.88), rgba(21,37,255,0.82));
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.30), 0 16px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.07);
+  --shadow-float: 0 18px 48px rgba(0,0,0,0.42);
+  --grad: var(--accent-grad);
+}
+
+/* Lumière : verre lavé, liseré blanc et ombre lavande. */
+html:not(.dark) .phone .card:not(.card-quote):not(.card-grad):not(.alert-crit) {
+  border-color: rgba(255,255,255,0.72) !important;
+  box-shadow: var(--shadow-card) !important;
+  backdrop-filter: blur(32px) saturate(1.22) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(1.22) !important;
+}
+html:not(.dark) .phone .tabbar {
+  background: rgba(255,255,255,0.52) !important;
+  border-color: rgba(255,255,255,0.80) !important;
+  box-shadow: 0 20px 50px -14px rgba(78,62,108,0.26), inset 0 1px 0 rgba(255,255,255,0.85) !important;
+  backdrop-filter: blur(34px) saturate(1.5) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(1.5) !important;
+}
+html:not(.dark) .phone :is(.glass-lite, .search, .session, .chat-input, .date-box, .mood) {
+  backdrop-filter: blur(26px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(1.35) !important;
+}
+
+/* Sombre : fond et surfaces d'origine, texte ivoire. */
+html.dark .phone .tabbar {
+  background: linear-gradient(180deg, rgba(24,24,29,0.72), rgba(16,16,19,0.90)) !important;
+  border-color: transparent !important;
+  box-shadow: 0 14px 34px -18px rgba(0,0,0,0.55) !important;
+  backdrop-filter: blur(30px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(1.4) !important;
+}
+html.dark .phone .card:not(.card-quote):not(.card-grad):not(.alert-crit) {
+  backdrop-filter: blur(20px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.35) !important;
+}
+
+/* L'onglet actif redevient une encre, pas une pastille pleine. */
+html .phone .tabbar .tab.on,
+html.dark .phone .tabbar .tab.on {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+html .phone .tabbar .tab.on svg,
+html .phone .tabbar .tab.on .tab-label,
+html.dark .phone .tabbar .tab.on svg,
+html.dark .phone .tabbar .tab.on .tab-label { color: var(--ink) !important; }

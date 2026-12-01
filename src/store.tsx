@@ -148,7 +148,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     root.dataset.theme = theme
     root.style.colorScheme = theme
     const meta = document.querySelector('meta[name=theme-color]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0D1015' : '#F8F9FA')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#101013' : '#F1EFF7')
     try { window.localStorage.setItem('evol-theme', theme) } catch { /* stockage indisponible */ }
   }, [theme])
 
