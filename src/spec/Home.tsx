@@ -142,6 +142,38 @@ export function Testimonials({ title = 'Témoignages' }: { title?: string }) {
   )
 }
 
+/* ---- liste de notifications directement sur l’accueil ---- */
+export function HomeNotifications({ onAction, onOpenAll, empty = false }: {
+  onAction: (item: SpecNotification) => void
+  onOpenAll: () => void
+  empty?: boolean
+}) {
+  if (empty) return null
+  return (
+    <section className="home-notifs" aria-label="Notifications récentes">
+      <div className="home-section-head">
+        <h2>Notifications</h2>
+        <button className="home-notif-all" onClick={onOpenAll}>
+          Tout voir <Icon name="arrow-right" size={12} />
+        </button>
+      </div>
+      <div className="home-notif-list home-notif-inline">
+        {SPEC_NOTIFICATIONS.map(item => (
+          <button
+            className={'home-notif' + (item.fresh ? ' new' : '')}
+            key={item.id}
+            onClick={() => onAction(item)}
+          >
+            <span className="home-notif-ico"><Icon name={item.icon} size={16} /></span>
+            <div><strong>{item.title}</strong><span>{item.text}</span></div>
+            {item.fresh ? <i className="home-notif-dot" /> : <Icon name="chevron-right" size={14} />}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 /* ---- notifications actionnables ---- */
 export function NotificationsSheet({ open, onClose, onAction }: {
   open: boolean
@@ -183,6 +215,7 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
   const [domain, setDomain] = useState<SpecDomainId>('sport')
   const [saved, setSaved] = useState(false)
   const [composing, setComposing] = useState(false)
+  const [open, setOpen] = useState(false)
   const today = new Date().toISOString().slice(0, 10)
   const sortedNotes = useMemo(() => empty ? [] : [...notes].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3), [notes, empty])
   const showEmpty = (empty || notes.length === 0) && !composing
@@ -207,15 +240,17 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
   }
 
   return (
-    <section className="home-journal">
-      <div className="home-section-head">
-        <h2>Carnet d’évolution</h2>
-        <div className="home-section-actions">
-          <span>{empty || notes.length === 0 ? 0 : notes.length} entrées</span>
-          {onQuick && !showEmpty && <button className="home-journal-quick" onClick={onQuick}><Icon name="plus" size={12} /> Saisir</button>}
-        </div>
+    <section className={'home-journal' + (open ? ' open' : '')}>
+      <div className="home-section-head home-journal-head">
+        <button className="home-journal-toggle" onClick={() => setOpen(value => !value)} aria-expanded={open} aria-controls="home-journal-body">
+          <span className="home-journal-title">Carnet d’évolution</span>
+          <span className="home-journal-count">{empty || notes.length === 0 ? 0 : notes.length} entrées</span>
+          <Icon name="chevron-right" size={14} />
+        </button>
+        {onQuick && !showEmpty && <button className="home-journal-quick" onClick={onQuick}><Icon name="plus" size={12} /> Saisir</button>}
       </div>
 
+      {open && <div id="home-journal-body">
       <div className="home-journal-list">
         {!showEmpty && sortedNotes.map(note => (
           <article className="home-note" key={note.id}>
@@ -260,6 +295,7 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
         <button className="btn btn-primary home-note-save" disabled={!draft.trim()} onClick={addNote}>
           <Icon name="plus" size={15} /><span>Ajouter au carnet</span>
         </button>
+      </div>}
       </div>}
 
       {saved && createPortal(
@@ -314,8 +350,10 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
           </div>
         </header>
 
-        <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
         <QuoteCard />
+        <HomeNotifications empty={emptyPreview} onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
+        <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
+        <Testimonials title="Témoignages inspirants" />
         <JournalBlock empty={emptyPreview} onQuick={() => setQuickOpen(true)} />
       </div>
 

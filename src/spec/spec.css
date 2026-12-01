@@ -2959,3 +2959,150 @@ html.dark .quick-photo-ico, html.dark .quick-meal-badge { background: #FAFAFA; c
 html.dark .quick-loader { border-color: rgba(255,255,255,.2); border-top-color: #FAFAFA; }
 html.dark .quick-water { background: #101013; border-color: rgba(255,255,255,.08); }
 html.dark .quick-empty { border-color: rgba(255,255,255,.2); }
+
+/* ============================================================
+   Accueil : notifications inline + carnet dépliable
+   ============================================================ */
+
+.home-notifs { margin-bottom: 24px; }
+
+.home-notif-inline {
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+  border-radius: 18px;
+  background: var(--bg-elev);
+}
+
+.home-notif-inline .home-notif {
+  width: 100%;
+  text-align: left;
+  border-bottom-color: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.home-notif-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 9.5px;
+  cursor: pointer;
+}
+
+.home-journal-head { align-items: center; margin-bottom: 0; }
+
+.home-journal-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-journal-title {
+  font-family: var(--disp);
+  font-size: 16.5px;
+  font-weight: 500;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+
+.home-journal-count {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.home-journal-toggle > svg {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform .22s ease;
+}
+
+.home-journal.open .home-journal-toggle > svg { transform: rotate(90deg); }
+.home-journal #home-journal-body { padding-top: 13px; }
+.home-journal-head .home-journal-quick { flex: none; margin-left: 2px; }
+
+html.dark .home-notif-inline { border-color: rgba(255,255,255,.08); }
+
+/* ============================================================
+   Écosystème : radar ancré + détail du suivi déplié
+   ============================================================ */
+
+.life-radar-card.docked {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  box-shadow: 0 14px 38px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.life-radar-card.docked .life-radar { animation: radarDock .46s cubic-bezier(.22,1,.36,1) both; }
+
+@keyframes radarDock {
+  from { opacity: .82; transform: scale(.975); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+html.dark .life-radar-card.docked { box-shadow: 0 14px 38px rgba(0,0,0,.38); }
+
+.eco-detail {
+  margin-top: 16px;
+  padding-bottom: 20px;
+  scroll-margin-top: 330px;
+  animation: ecoDetailIn .32s cubic-bezier(.22,1,.36,1) both;
+}
+
+@keyframes ecoDetailIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.eco-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+
+.eco-detail-head > div { flex: 1; min-width: 0; }
+.eco-detail-head .kicker { margin-bottom: 4px; }
+.eco-detail-head h2 { font-family: var(--disp); font-size: 20px; font-weight: 500; letter-spacing: -.04em; line-height: 1.1; }
+.eco-detail .life-inspect { margin: 0 0 12px; }
+
+.spec-domain-page.embedded {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  overflow: visible;
+  padding-bottom: 0;
+  background: transparent;
+  animation: none;
+}
+
+.spec-domain-page.embedded .domain-body { padding: 0; gap: 12px; }
+.spec-domain-page.embedded .domain-goal { display: none; }
+
+.domain-step-list { display: flex; flex-direction: column; list-style: none; }
+.domain-step-list li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid #F0F0F1; }
+.domain-step-list li:first-child { padding-top: 0; border-top: 0; }
+.domain-step-list li:last-child { padding-bottom: 0; }
+.domain-step-index { flex: none; padding-top: 1px; color: #A1A1AA; font-family: var(--disp); font-size: 10px; letter-spacing: .02em; }
+.domain-step-list li > div { display: flex; flex-direction: column; gap: 2px; }
+.domain-step-list strong { font-size: 11px; font-weight: 600; }
+.domain-step-list p { color: var(--ink-3); font-size: 9.5px; line-height: 1.45; }
+html.dark .domain-step-list li { border-top-color: rgba(255,255,255,.08); }

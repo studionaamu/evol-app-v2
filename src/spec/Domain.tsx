@@ -126,13 +126,14 @@ function CoachCard({ coach, secondary, followed, onToggle, onContact }: {
   )
 }
 
-export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onContact, onToggleFollow }: {
+export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onContact, onToggleFollow, embedded = false }: {
   domainId: SpecDomainId
   followedIds: string[]
   focusCoachId?: string
   onBack: () => void
   onContact: (coachId: string) => void
   onToggleFollow: (coachId: string) => void
+  embedded?: boolean
 }) {
   const { goalProgress, advanceGoal, quick, updateQuick, addWater, devices } = useStore()
   const domain = dom(domainId)
@@ -159,6 +160,7 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
     return `${h} h ${String(m).padStart(2, '0')}`
   })()
   const tasksDone = quick.tasks.filter(task => task.done).length
+  const nextSession = SPEC_NEXT_SESSIONS[goalCoach.id]
 
   const [manual, setManual] = useState(false)
   const [mealOpen, setMealOpen] = useState(false)
@@ -179,15 +181,15 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
   }
 
   const body = (
-    <div className="spec-domain-page">
-      <header className="domain-top">
+    <div className={'spec-domain-page' + (embedded ? ' embedded' : '')}>
+      {!embedded && <header className="domain-top">
         <button className="icon-btn" onClick={onBack} aria-label="Retour"><Icon name="chevron-left" size={20} /></button>
         <div>
           <span className="domain-kicker">DOMAINE</span>
           <h1>{domain.label}</h1>
         </div>
         <span className="domain-top-ico"><Icon name={domainIcon(domainId)} size={18} /></span>
-      </header>
+      </header>}
 
       <div className="domain-body">
         <section className="domain-section domain-goal">
@@ -212,6 +214,27 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
                 : <>Enregistrer une avancée <Icon name="arrow-right" size={12} /></>}
             </button>
           </div>
+        </section>
+
+        <section className="domain-section domain-steps">
+          <div className="domain-section-head">
+            <h2>Prochaines étapes</h2>
+            <span>Avec {goalCoach.firstName}</span>
+          </div>
+          <ol className="domain-step-list">
+            <li>
+              <span className="domain-step-index">01</span>
+              <div><strong>Cette semaine</strong><p>{goalDef.objective} · {goalDone}/{goalDef.total} {goalDef.unit}.</p></div>
+            </li>
+            <li>
+              <span className="domain-step-index">02</span>
+              <div><strong>Prochain palier</strong><p>{goalDef.next}</p></div>
+            </li>
+            <li>
+              <span className="domain-step-index">03</span>
+              <div><strong>Prochain rendez-vous</strong><p>{nextSession ? `${nextSession.date} · ${nextSession.time} · ${nextSession.format}` : 'À planifier avec votre coach.'}</p></div>
+            </li>
+          </ol>
         </section>
 
         <section className="domain-section">
@@ -343,5 +366,5 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
     </div>
   )
 
-  return createPortal(body, document.body)
+  return embedded ? body : createPortal(body, document.body)
 }

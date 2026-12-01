@@ -4,7 +4,7 @@ import { Icon } from '../Icon'
 import { useStore } from '../store'
 import {
   SPEC_GOALS, dom, specActiveCoaches,
-  type SpecActiveCoach, type SpecCoach, type SpecDomainId,
+  type SpecActiveCoach, type SpecCoach,
 } from './data'
 import { DomainPage } from './Domain'
 
@@ -419,9 +419,8 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
   onExplore?: () => void
 }) {
   const { goals, extraCoachIds, setExtraCoachIds, goalProgress, advanceGoal, emptyPreview } = useStore()
-  const [openDomain, setOpenDomain] = useState<SpecDomainId | null>(null)
-  const [focusCoachId, setFocusCoachId] = useState<string | undefined>(undefined)
-  const [selected, setSelected] = useState<number | null>(0)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
 
   const active = useMemo<Active[]>(
     () => emptyPreview ? [] : specActiveCoaches(goals, extraCoachIds, program),
@@ -437,9 +436,14 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
   useEffect(() => {
     setSelected(current => {
       if (active.length === 0) return null
-      return current === null || current >= active.length ? 0 : current
+      return current === null || current >= active.length ? null : current
     })
+    if (active.length === 0) setDetailOpen(false)
   }, [active.length])
+
+  useEffect(() => {
+    if (selected === null) setDetailOpen(false)
+  }, [selected])
 
   const followedIds = active.map(item => item.coach.id)
   const selectedActive = selected !== null ? active[selected] : null
@@ -448,9 +452,9 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
     setExtraCoachIds(current => current.includes(coachId) ? current.filter(id => id !== coachId) : [...current, coachId])
   }
 
-  const openCoachPage = (coach: SpecCoach) => {
-    setFocusCoachId(coach.id)
-    setOpenDomain(coach.domainId)
+  const openCoachDetail = (index: number) => {
+    setSelected(index)
+    setDetailOpen(true)
   }
 
   return (
@@ -469,7 +473,9 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
             <button
               key={coach.id}
               className={'spec-coach' + (selected === index ? ' sel' : '')}
-              onClick={() => openCoachPage(coach)}
+              onClick={() => openCoachDetail(index)}
+              aria-expanded={detailOpen && selected === index}
+              aria-controls="eco-detail"
               aria-label={`${dom(coach.domainId).label} avec ${coach.firstName}`}
             >
               <span className="spec-coach-photo">
@@ -495,7 +501,7 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
           </div>
         )}
 
-        <section className="life-radar-card">
+        <section className={'life-radar-card' + (detailOpen ? ' docked' : '')}>
           <div className="life-radar-top">
             <span className="kicker">RADAR DE VIE</span>
             <span className="life-radar-count">{active.length} axe{active.length > 1 ? 's' : ''}</span>
@@ -505,34 +511,47 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
             scores={scores}
             progress={goalProgress}
             selected={selected}
-            onSelect={index => setSelected(index)}
+            onSelect={openCoachDetail}
             onExplore={onExplore}
           />
           {active.length === 0 ? (
             <p className="life-radar-hint">Un coach suffit pour dessiner votre premier axe.</p>
-          ) : selectedActive ? (
+          ) : detailOpen && selectedActive ? (
+            <p className="life-radar-hint">Détail du suivi ouvert ci-dessous · le radar reste votre vue d’ensemble.</p>
+          ) : (
+            <p className="life-radar-hint">Touchez un coach ou un sommet pour dérouler son suivi.</p>
+          )}
+        </section>
+
+        {detailOpen && selectedActive && (
+          <section className="eco-detail" id="eco-detail" aria-label={`Détail du suivi ${dom(selectedActive.coach.domainId).label} avec ${selectedActive.coach.firstName}`}>
+            <div className="eco-detail-head">
+              <div>
+                <span className="kicker">DÉTAIL DU SUIVI</span>
+                <h2>{dom(selectedActive.coach.domainId).label} · {selectedActive.coach.firstName}</h2>
+              </div>
+              <button className="icon-btn" onClick={() => { setDetailOpen(false); setSelected(null) }} aria-label="Fermer le détail">
+                <Icon name="close" size={16} />
+              </button>
+            </div>
             <GoalInspector
               active={selectedActive}
               progress={goalProgress}
               onAdvance={() => advanceGoal(selectedActive.coach.id)}
               onNext={() => onContactCoach?.(selectedActive.coach.id)}
             />
-          ) : (
-            <p className="life-radar-hint">Touchez un sommet pour afficher son objectif clé.</p>
-          )}
-        </section>
+            <DomainPage
+              embedded
+              domainId={selectedActive.coach.domainId}
+              focusCoachId={selectedActive.coach.id}
+              followedIds={followedIds}
+              onBack={() => { setDetailOpen(false); setSelected(null) }}
+              onContact={(coachId) => { setDetailOpen(false); onContactCoach?.(coachId) }}
+              onToggleFollow={toggleExtra}
+            />
+          </section>
+        )}
       </div>
-
-      {openDomain && (
-        <DomainPage
-          domainId={openDomain}
-          focusCoachId={focusCoachId}
-          followedIds={followedIds}
-          onBack={() => { setOpenDomain(null); setFocusCoachId(undefined) }}
-          onContact={(coachId) => { setOpenDomain(null); onContactCoach?.(coachId) }}
-          onToggleFollow={toggleExtra}
-        />
-      )}
     </>
   )
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { useStore } from '../store'
-import { QuoteCard, SessionCard, Testimonials } from './Home'
+import { JournalBlock, QuoteCard, SessionCard, Testimonials } from './Home'
 import { SPEC_EVOLIA_EVENTS, SPEC_NOTIFICATIONS, SPEC_NEXT_SESSION, type SpecEvent, type SpecNotification } from './data'
 import { QuickEntrySheet } from './QuickEntry'
 
@@ -124,6 +124,8 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
       </section>
 
       <Testimonials title="Ils ont suivi leur parcours" />
+
+      <JournalBlock empty={emptyPreview} onQuick={() => setQuickOpen(true)} />
 
       <QuickEntrySheet open={quickOpen} onClose={() => setQuickOpen(false)} onSaved={() => setQuickSaved(true)} program />
       {quickSaved && createPortal(
