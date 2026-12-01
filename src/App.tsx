@@ -106,7 +106,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     <CoachScreen
       coach={coachView}
       onBack={() => setCoachView(null)}
-      onBooked={() => { setCoachView(null); setPhase('app'); setTab('ecosystem') }}
+      onBooked={() => { setCoachView(null); setPhase('app'); setTab('hub') }}
       onChat={() => openChat(coachView.id)}
     />
   )
@@ -244,7 +244,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
             onClearPreset={() => setExplorerPreset(null)}
           />
         )}
-        {tab === 'synergy' && <Synergy onOpenChat={openChat} />}
+        {tab === 'synergy' && <Synergy onOpenChat={openChat} onExplore={() => setTab(program ? 'ecosystem' : 'explorer')} />}
         {tab === 'profile' && <Profile onGoCoach={() => setRole('coach')} onLogout={() => setPhase('welcome')} />}
       </main>
 

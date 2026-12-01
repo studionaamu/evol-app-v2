@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { Avatar } from './bits'
 import { useStore } from './store'
 import { COACHES, type Coach, type Message, type Thread } from './data'
-import { readCarnetNotes, specDomainLabel } from './spec/data'
+import { readCarnetNotes, specDomainLabel, type SpecSession } from './spec/data'
 
 const NEXT_BY_COACH: Record<string, string> = {
   camille: 'jeu. 4 déc. · 09:30',
@@ -97,40 +98,25 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
   onBooked: () => void
   onChat: () => void
 }) {
-  const { guest, program } = useStore()
-  const [needAccount, setNeedAccount] = useState(false)
+  const { program, bookSession } = useStore()
   const [slot, setSlot] = useState<string | null>(null)
-  const [paying, setPaying] = useState(false)
-  const [paid, setPaid] = useState(false)
   const [days, setDays] = useState<number | null>(null)
+  const [bookingOpen, setBookingOpen] = useState(false)
 
   const dayList = useMemo(() => {
-    const out: { d: number; wd: string }[] = []
+    const out: { d: number; wd: string; full: string }[] = []
     const base = new Date()
     for (let i = 1; i <= 7; i++) {
       const d = new Date(base); d.setDate(base.getDate() + i)
-      out.push({ d: d.getDate(), wd: d.toLocaleDateString('fr-FR', { weekday: 'narrow' }) })
+      out.push({
+        d: d.getDate(),
+        wd: d.toLocaleDateString('fr-FR', { weekday: 'narrow' }),
+        full: d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }),
+      })
     }
     return out
   }, [])
-
-  const startPay = () => {
-    if (guest) { setNeedAccount(true); return }
-    setPaying(true)
-  }
-
-  if (paid) {
-    return (
-      <div className="booked">
-        <div className="booked-card">
-          <div className="booked-ring"><Icon name="check" size={30} strokeWidth={2.2} /></div>
-          <h2>C'est réservé.</h2>
-          <p>{coach.name} · {slot ?? ''}<br />Un e-mail de confirmation vient de partir.</p>
-          <button className="btn btn-primary" onClick={onBooked}><span>Retour à l'app</span></button>
-        </div>
-      </div>
-    )
-  }
+  const chosenDay = dayList.find(item => item.d === days) ?? dayList[0]
 
   return (
     <div className="coach-screen">
@@ -225,14 +211,14 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
           <div className="card-kicker"><Icon name="calendar" size={13} /> RÉSERVER</div>
           <div className="days-row">
             {dayList.map(d => (
-              <button key={d.d} className={'day' + (days === d.d ? ' on' : '')} onClick={() => { setDays(d.d); setSlot(null) }}>
+              <button key={d.d} className={'day' + ((days ?? chosenDay.d) === d.d ? ' on' : '')} onClick={() => { setDays(d.d); setSlot(null) }}>
                 <span>{d.wd}</span><strong>{d.d}</strong>
               </button>
             ))}
           </div>
           <div className="slots">
             {coach.slots.map(s => (
-              <button key={s} className={'slot' + (slot === s ? ' on' : '')} onClick={() => setSlot(s)}>{s}</button>
+              <button key={s} className={'slot' + (slot === s ? ' on' : '')} onClick={() => { setSlot(s); setBookingOpen(true) }}>{s}</button>
             ))}
           </div>
           <div className="price-line">
@@ -245,10 +231,8 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
 
       {/* barre d'action flottante en verre, au-dessus du défilement */}
       <div className="coach-ctabar glass-lite">
-        <button className="btn btn-glass solid" disabled={!slot || paying} onClick={startPay}>
-          {paying
-            ? <><i className="dot pulsing" /><span>Paiement sécurisé…</span></>
-            : <><span>{slot ? `Réserver · ${slot}` : 'Choisissez un créneau'}</span><Icon name="lock" size={15} /></>}
+        <button className="btn btn-glass solid" disabled={!slot} onClick={() => setBookingOpen(true)}>
+          <span>{slot ? `Réserver · ${slot}` : 'Choisissez un créneau'}</span><Icon name="lock" size={15} />
         </button>
         <button className="btn btn-glass round-cta" onClick={onChat} aria-label="Envoyer un message">
           <Icon name="chat" size={18} />
@@ -256,58 +240,184 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
       </div>
       <div className="stripe-note"><Icon name="lock" size={12} /> Paiement via Stripe Checkout · 3D Secure</div>
 
-      {paying && (
-        <div className="pay-layer" onClick={() => {}}>
-          <div className="pay-sheet" onClick={e => e.stopPropagation()}>
-            <div className="pay-head">
-              <strong>Stripe Checkout</strong>
-              <span className="dim">Démo</span>
-            </div>
-            <div className="pay-line"><span>Séance découverte · {coach.name}</span><strong>{coach.price} €</strong></div>
-            <div className="pay-line dim"><span>Frais de service</span><span>0 €</span></div>
-            <div className="pay-line total"><span>Total</span><strong>{coach.price} €</strong></div>
-            <div className="pay-card">
-              <span className="pay-num">•••• •••• •••• 4242</span>
-              <span className="pay-brand">VISA</span>
-            </div>
-            <button className="btn btn-primary" onClick={() => { setPaying(false); setPaid(true) }}>
-              <Icon name="lock" size={15} /><span>Payer {coach.price} €</span>
-            </button>
-            <button className="btn btn-ghost" onClick={() => setPaying(false)}>Annuler</button>
-          </div>
-        </div>
-      )}
-
-      {needAccount && (
-        <div className="pay-layer" onClick={() => setNeedAccount(false)}>
-          <div className="pay-sheet" onClick={e => e.stopPropagation()}>
-            <div className="booked-ring slim"><Icon name="lock" size={22} /></div>
-            <h2 style={{ textAlign: 'center', marginBottom: 8 }}>Un compte pour réserver.</h2>
-            <p style={{ textAlign: 'center', color: 'var(--ink-2)', fontSize: 13.5, marginBottom: 16 }}>
-              La création de compte (et le consentement) n'est demandée qu'au moment de réserver — c'est maintenant.
-            </p>
-            <button className="btn btn-primary" onClick={() => { setNeedAccount(false); onBooked() }}><span>Créer mon compte</span></button>
-            <button className="btn btn-ghost" onClick={() => setNeedAccount(false)}>Plus tard</button>
-          </div>
-        </div>
+      {bookingOpen && slot && chosenDay && (
+        <BookingTunnel
+          coach={coach}
+          day={chosenDay.full}
+          slot={slot}
+          included={program}
+          onClose={() => setBookingOpen(false)}
+          onConfirmed={session => bookSession(session)}
+          onChat={() => { setBookingOpen(false); onChat() }}
+          onHome={() => { setBookingOpen(false); onBooked() }}
+        />
       )}
     </div>
   )
 }
 
 /* =====================================================
+   TUNNEL DE RÉSERVATION — 3 étapes depuis Explorer
+   ===================================================== */
+
+function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onChat, onHome }: {
+  coach: Coach
+  day: string
+  slot: string
+  included: boolean
+  onClose: () => void
+  onConfirmed: (session: SpecSession) => void
+  onChat: () => void
+  onHome: () => void
+}) {
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [mode, setMode] = useState<'Distanciel' | 'Présentiel'>('Distanciel')
+  const [consent, setConsent] = useState(false)
+  const [calendarAdded, setCalendarAdded] = useState(false)
+  const time = slot.match(/\d{2}:\d{2}/)?.[0] ?? slot
+  const domain = coach.domains[0] ?? 'votre suivi'
+  const service = coach.tags[0] ? `${coach.tags[0]} · séance découverte` : 'Séance découverte'
+  const session: SpecSession = {
+    coachId: coach.id,
+    coach: coach.name.split(' ')[0],
+    title: service,
+    date: day,
+    time,
+    format: mode,
+    place: mode === 'Distanciel' ? 'Visio sécurisée Evol' : `${coach.city} · zone à 800 m`,
+  }
+
+  const confirm = () => {
+    if (!consent) return
+    onConfirmed(session)
+    setStep(3)
+  }
+
+  return createPortal((
+    <div className="booking-flow" role="dialog" aria-modal="true" aria-label="Réservation d’une séance">
+      <header className="booking-flow-head">
+        <button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="close" size={18} /></button>
+        <div className="booking-steps" aria-label={`Étape ${step} sur 3`}>
+          {[1, 2, 3].map(item => <i key={item} className={item <= step ? 'on' : ''} />)}
+        </div>
+        <span className="booking-step-label">{step}/3</span>
+      </header>
+
+      <div className="booking-flow-body">
+        {step === 1 && (
+          <>
+            <div className="prog-kicker">VOTRE RÉSERVATION</div>
+            <h1>Un créneau,<br />tout est clair.</h1>
+            <p className="booking-lede">Vérifiez les informations avant de confirmer.</p>
+
+            <section className="booking-summary">
+              <div className="booking-summary-top">
+                <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={48} ring />
+                <div className="booking-summary-copy"><strong>{coach.name}</strong><span>{coach.role}</span></div>
+                <strong className="booking-price">{included ? 'Inclus' : `${coach.price} €`}</strong>
+              </div>
+              <div className="booking-summary-row"><Icon name="sparkle" size={14} /><span>{service}</span></div>
+              <div className="booking-summary-row"><Icon name="calendar" size={14} /><span>{day} · {time}</span></div>
+              <div className="booking-summary-row"><Icon name={mode === 'Distanciel' ? 'video' : 'location'} size={14} /><span>{mode === 'Distanciel' ? 'Distanciel · visio sécurisée' : 'Présentiel · zone à 800 m'}</span></div>
+            </section>
+
+            <div className="booking-mode" role="group" aria-label="Modalité de la séance">
+              {(['Distanciel', 'Présentiel'] as const).map(item => (
+                <button key={item} className={mode === item ? 'on' : ''} onClick={() => setMode(item)} aria-pressed={mode === item}>
+                  <Icon name={item === 'Distanciel' ? 'video' : 'location'} size={15} />{item}
+                </button>
+              ))}
+            </div>
+
+            {mode === 'Présentiel' ? (
+              <div className="booking-zone">
+                <div className="booking-zone-map" aria-hidden>
+                  <span /><span /><span />
+                  <i><Icon name="location" size={14} /></i>
+                </div>
+                <p><strong>Zone approximative · 800 m</strong><span>{coach.city} · l’adresse exacte est partagée après confirmation.</span></p>
+              </div>
+            ) : (
+              <p className="booking-safety"><Icon name="shield" size={12} /> Lien de visio envoyé après confirmation. Aucun numéro partagé.</p>
+            )}
+
+            <button className="btn btn-primary booking-main" onClick={() => setStep(2)}>
+              <span>Continuer</span><Icon name="arrow-right" size={16} />
+            </button>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <div className="prog-kicker">CONSENTEMENT & VALIDATION</div>
+            <h1>Vous gardez<br />la main.</h1>
+            <p className="booking-lede">Ce partage concerne uniquement votre suivi {domain.toLowerCase()} avec {coach.name.split(' ')[0]}.</p>
+
+            <label className="booking-consent">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={event => setConsent(event.target.checked)}
+              />
+              <span className="booking-consent-box">{consent && <Icon name="check" size={12} strokeWidth={2.5} />}</span>
+              <span>J’autorise {coach.name.split(' ')[0]} à consulter uniquement mes données <strong>{domain}</strong> (séances, ressenti et objectifs partagés). Mes autres données restent privées.</span>
+            </label>
+
+            <p className="booking-legal">
+              Je reconnais que cette prestation commence immédiatement et renonce expressément à mon droit de rétractation de 14 jours, conformément à l’article L221-28 du Code de la consommation.
+            </p>
+
+            <div className="booking-total">
+              <span>{service}<em>{day} · {time} · {mode}</em></span>
+              <strong>{included ? 'Inclus' : `${coach.price} €`}</strong>
+            </div>
+
+            <button className="btn btn-primary booking-main" disabled={!consent} onClick={confirm}>
+              <Icon name="lock" size={15} /><span>Confirmer et payer</span>
+            </button>
+            <button className="booking-back-link" onClick={() => setStep(1)}>Revenir au récapitulatif</button>
+          </>
+        )}
+
+        {step === 3 && (
+          <div className="booking-confirmed">
+            <span className="booking-confirmed-ico"><Icon name="check" size={28} strokeWidth={2.2} /></span>
+            <div className="prog-kicker">SÉANCE CONFIRMÉE</div>
+            <h1>C’est réservé.</h1>
+            <p className="booking-lede">Votre séance est ajoutée à l’accueil et le fil de discussion avec {coach.name.split(' ')[0]} est prêt dans Messages.</p>
+            <section className="booking-summary compact">
+              <div className="booking-summary-row"><Icon name="calendar" size={14} /><span>{day} · {time}</span></div>
+              <div className="booking-summary-row"><Icon name="sparkle" size={14} /><span>{service}</span></div>
+              <div className="booking-summary-row"><Icon name={mode === 'Distanciel' ? 'video' : 'location'} size={14} /><span>{session.place}</span></div>
+            </section>
+            <button className={'btn btn-soft booking-calendar' + (calendarAdded ? ' added' : '')} onClick={() => setCalendarAdded(true)}>
+              <Icon name={calendarAdded ? 'check' : 'calendar'} size={15} />
+              <span>{calendarAdded ? 'Ajouté à votre calendrier' : 'Ajouter à mon calendrier'}</span>
+            </button>
+            <button className="btn btn-primary booking-main" onClick={onChat}>
+              <Icon name="chat" size={15} /><span>Ouvrir la conversation</span>
+            </button>
+            <button className="booking-back-link" onClick={onHome}>Retour à mon accueil</button>
+          </div>
+        )}
+      </div>
+    </div>
+  ), document.body)
+}
+
+/* =====================================================
    SYNERGY — liste + création multi-coachs + gestion participants
    ===================================================== */
 
-export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void }) {
-  const { threads, setThreads } = useStore()
+export function Synergy({ onOpenChat, onExplore }: { onOpenChat: (coachId: string) => void; onExplore?: () => void }) {
+  const { threads, setThreads, program, emptyPreview } = useStore()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<'all' | 'coach' | 'group'>('all')
 
   /* Tous les fils existants : 1:1 coachs et groupes de séance */
   const shown = useMemo(() => {
     const ql = q.trim().toLowerCase()
-    return threads
+    return (emptyPreview ? [] : threads)
       .filter(t => (filter === 'all' ? true : filter === 'group' ? Boolean(t.group) : !t.group))
       .filter(t => {
         if (!ql) return true
@@ -316,11 +426,11 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
         const last = (t.messages[t.messages.length - 1]?.text ?? '').toLowerCase()
         return title.includes(ql) || last.includes(ql)
       })
-  }, [threads, q, filter])
+  }, [threads, q, filter, emptyPreview])
 
   const unread = shown.reduce((n, t) => n + t.unread, 0)
-  const totalUnread = threads.reduce((n, t) => n + t.unread, 0)
-  const count = threads.filter(t => !t.group).length
+  const totalUnread = (emptyPreview ? [] : threads).reduce((n, t) => n + t.unread, 0)
+  const count = (emptyPreview ? [] : threads).filter(t => !t.group).length
   const markAll = () => setThreads(ts => ts.map(t => ({ ...t, unread: 0 })))
 
   const threadRow = (t: Thread) => {
@@ -406,10 +516,21 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
         </section>
       ))}
       {shown.length === 0 && (
-        <div className="empty">
-          <Icon name="chat" size={26} />
-          <p>Aucune conversation ne correspond.</p>
-        </div>
+        (emptyPreview || threads.length === 0) ? (
+          <div className="empty msg-empty-state">
+            <span className="msg-empty-ico"><Icon name="chat" size={22} /></span>
+            <p>Aucun échange en cours.</p>
+            <button className="btn btn-soft sm" onClick={onExplore}>
+              <Icon name="compass" size={14} />
+              <span>{program ? 'Voir l’équipe EVOLIA' : 'Explorer les coachs'}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="empty">
+            <Icon name="chat" size={26} />
+            <p>Aucune conversation ne correspond.</p>
+          </div>
+        )
       )}
 
       <footer className="tab-footer">Messages privés · échanges chiffrés de bout en bout</footer>

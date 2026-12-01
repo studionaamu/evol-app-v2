@@ -48,8 +48,15 @@ export function QuickEntrySheet({ open, onClose, onSaved, program = false }: {
   const [energy, setEnergy] = useState<number | null>(quick.energy)
   const [sleepHours, setSleepHours] = useState(quick.sleepHours)
   const [sleepQuality, setSleepQuality] = useState(quick.sleepQuality)
+  const [selectedCoach, setSelectedCoach] = useState<Record<string, string>>({})
   const [touched, setTouched] = useState<Partial<Record<SpecDomainId, boolean>>>({})
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const coachesByDomain = useMemo(() => {
+    const out: Record<string, typeof active> = {}
+    for (const item of active) (out[item.domainId] ??= []).push(item)
+    return out
+  }, [active])
 
   useEffect(() => {
     if (!open) return
@@ -63,6 +70,11 @@ export function QuickEntrySheet({ open, onClose, onSaved, program = false }: {
     setEnergy(quick.energy)
     setSleepHours(quick.sleepHours)
     setSleepQuality(quick.sleepQuality)
+    setSelectedCoach(Object.fromEntries(
+      Object.entries(coachesByDomain)
+        .map(([domain, coaches]) => [domain, coaches[0]?.coach.id])
+        .filter((entry): entry is [string, string] => Boolean(entry[1])),
+    ))
     setTouched({})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -74,6 +86,25 @@ export function QuickEntrySheet({ open, onClose, onSaved, program = false }: {
   const touch = (domain: SpecDomainId) => setTouched(current => ({ ...current, [domain]: true }))
   const namesFor = (domain: SpecDomainId) =>
     active.filter(item => item.domainId === domain).map(item => item.coach.firstName).join(' · ')
+
+  const picker = (domain: SpecDomainId) => {
+    const coaches = coachesByDomain[domain] ?? []
+    if (coaches.length < 2) return null
+    return (
+      <div className="quick-coach-pick" role="group" aria-label="Attribuer la saisie à un coach">
+        {coaches.map(({ coach }) => (
+          <button
+            key={coach.id}
+            className={'quick-coach-chip' + (selectedCoach[domain] === coach.id ? ' on' : '')}
+            onClick={() => setSelectedCoach(current => ({ ...current, [domain]: coach.id }))}
+            aria-pressed={selectedCoach[domain] === coach.id}
+          >
+            {coach.firstName}
+          </button>
+        ))}
+      </div>
+    )
+  }
 
   const estimatedKcal = Math.round(300 + portions.plat * 1.2 + portions.proteine * 0.8 + portions.sauce * 2)
 
@@ -103,7 +134,10 @@ export function QuickEntrySheet({ open, onClose, onSaved, program = false }: {
       if (!touched[domain]) continue
       const coaches = active.filter(item => item.domainId === domain)
       const amount = domain === 'organisation' ? Math.max(1, tasksDone) : 1
-      for (const item of coaches) advanceGoal(item.coach.id, amount)
+      const target = selectedCoach[domain] ?? coaches[0]?.coach.id
+      for (const item of coaches) {
+        if (coaches.length === 1 || item.coach.id === target) advanceGoal(item.coach.id, amount)
+      }
     }
     onSaved?.()
     onClose()
@@ -141,6 +175,7 @@ export function QuickEntrySheet({ open, onClose, onSaved, program = false }: {
                 <div><strong>Sport</strong><em>{coachNames('sport')}</em></div>
                 <span className="quick-elapsed">~ 10 s</span>
               </header>
+              {picker('sport')}
               <div className="quick-label">Votre séance</div>
               <div className="quick-chips">
                 {SESSIONS.map(item => (
@@ -195,6 +230,7 @@ export function QuickEntrySheet({ open, onClose, onSaved, program = false }: {
                 <div><strong>Nutrition</strong><em>{coachNames('nutrition')}</em></div>
                 <span className="quick-elapsed">1 tap</span>
               </header>
+              {picker('nutrition')}
 
               <div className="quick-water">
                 <div>
@@ -282,6 +318,7 @@ export function QuickEntrySheet({ open, onClose, onSaved, program = false }: {
                 <div><strong>Mental</strong><em>{coachNames('mental')}</em></div>
                 <span className="quick-elapsed">1 tap</span>
               </header>
+              {picker('mental')}
 
               <div className="quick-label">Humeur</div>
               <div className="quick-moods" role="group" aria-label="Humeur">
@@ -350,6 +387,7 @@ export function QuickEntrySheet({ open, onClose, onSaved, program = false }: {
                 <div><strong>Organisation</strong><em>{coachNames('organisation')}</em></div>
                 <span className="quick-elapsed">1 tap</span>
               </header>
+              {picker('organisation')}
               <div className="quick-label">Tâches clés du jour</div>
               <div className="quick-tasks">
                 {quick.tasks.map(task => (

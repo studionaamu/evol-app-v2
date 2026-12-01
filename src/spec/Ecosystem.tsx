@@ -20,6 +20,7 @@ const scoreFor = (coach: SpecCoach, secondary: boolean, progress: Record<string,
   if (!goal) return 42
   const done = Math.min(goal.total, progress[coach.id] ?? goal.done)
   const ratio = done / Math.max(1, goal.total)
+  if (done >= goal.total) return 100
   return Math.max(24, Math.min(100, Math.round(22 + ratio * 74 - (secondary ? 4 : 0))))
 }
 
@@ -33,6 +34,8 @@ const fallbackGoal = (coach: SpecCoach) => SPEC_GOALS[coach.id] ?? {
   done: 0,
   total: 3,
   unit: 'étapes',
+  milestone: '3 étapes sur 3 semaines',
+  next: '4 étapes sur 4 semaines',
 }
 
 /* interpolation douce de la progression du polygone */
@@ -75,7 +78,7 @@ function EmptyRadar({ onExplore }: { onExplore?: () => void }) {
       </svg>
       <div className="life-empty-center">
         <span className="life-empty-orb"><Icon name="compass" size={23} /></span>
-        <strong>Votre radar<br />est encore vierge.</strong>
+        <strong>Votre équipe<br />est encore vide.</strong>
         <button className="life-empty-cta" onClick={onExplore}>
           Choisir mon premier coach <Icon name="arrow-right" size={13} />
         </button>
@@ -317,6 +320,11 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
         const anchor = Math.cos(angle) > 0.35 ? 'start' : Math.cos(angle) < -0.35 ? 'end' : 'middle'
         const above = Math.sin(angle) < -0.4
         const [domainLabel, firstName] = splitLabel(coach)
+        const sameDomain = coaches.filter(item => item.coach.domainId === coach.domainId).length
+        const shortLabel = sameDomain > 1 ? firstName : domainLabel
+        const labelY = ly + (above ? -10 : 11)
+        const dotY = labelY - 15
+        const dotX = anchor === 'start' ? lx + 12 : anchor === 'end' ? lx - 12 : lx
         return (
           <g
             key={'label-' + coach.id}
@@ -327,10 +335,11 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
             onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') onSelect(index) }}
             aria-label={`Inspecter ${domainLabel} · ${firstName}`}
           >
-            <text x={lx} y={ly + (above ? -15 : 9)} textAnchor={anchor} className="life-radar-label">
-              <tspan x={lx}>{domainLabel}</tspan>
-              <tspan x={lx} dy="11">· {firstName}</tspan>
-            </text>
+            <g className="life-radar-pastille" aria-hidden>
+              <circle cx={dotX} cy={dotY} r="5.2" />
+              <text x={dotX} y={dotY + 2.1} textAnchor="middle">{domainLabel.charAt(0)}</text>
+            </g>
+            <text x={lx} y={labelY} textAnchor={anchor} className="life-radar-label">{shortLabel}</text>
           </g>
         )
       })}
@@ -365,10 +374,11 @@ function LifeRadar({ coaches, scores, progress, selected, onSelect, onExplore }:
 }
 
 /* ---- inspecteur compact : objectif clé du domaine ---- */
-function GoalInspector({ active, progress, onAdvance }: {
+function GoalInspector({ active, progress, onAdvance, onNext }: {
   active: Active
   progress: Record<string, number>
   onAdvance: () => void
+  onNext: () => void
 }) {
   const goal = fallbackGoal(active.coach)
   const done = Math.min(goal.total, progress[active.coach.id] ?? goal.done)
@@ -392,6 +402,13 @@ function GoalInspector({ active, progress, onAdvance }: {
         </button>
       </div>
       {complete && <p className="life-inspect-note"><Icon name="edit" size={11} /> Entrée datée ajoutée au Carnet d’évolution.</p>}
+      {complete && (
+        <div className="life-next">
+          <span className="life-next-kicker">PALIER SUIVANT</span>
+          <strong>{goal.next}</strong>
+          <button className="life-next-btn" onClick={onNext}>En parler à {firstName} <Icon name="arrow-right" size={12} /></button>
+        </div>
+      )}
     </div>
   )
 }
@@ -401,14 +418,14 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
   onContactCoach?: (coachId: string) => void
   onExplore?: () => void
 }) {
-  const { goals, extraCoachIds, setExtraCoachIds, goalProgress, advanceGoal } = useStore()
+  const { goals, extraCoachIds, setExtraCoachIds, goalProgress, advanceGoal, emptyPreview } = useStore()
   const [openDomain, setOpenDomain] = useState<SpecDomainId | null>(null)
   const [focusCoachId, setFocusCoachId] = useState<string | undefined>(undefined)
   const [selected, setSelected] = useState<number | null>(0)
 
   const active = useMemo<Active[]>(
-    () => specActiveCoaches(goals, extraCoachIds, program),
-    [goals, extraCoachIds, program],
+    () => emptyPreview ? [] : specActiveCoaches(goals, extraCoachIds, program),
+    [goals, extraCoachIds, program, emptyPreview],
   )
 
   const scores = useMemo(() => {
@@ -498,6 +515,7 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
               active={selectedActive}
               progress={goalProgress}
               onAdvance={() => advanceGoal(selectedActive.coach.id)}
+              onNext={() => onContactCoach?.(selectedActive.coach.id)}
             />
           ) : (
             <p className="life-radar-hint">Touchez un sommet pour afficher son objectif clé.</p>

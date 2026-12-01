@@ -20,10 +20,11 @@ export type VitrineSub = 'business' | 'programmes' | 'creneaux' | 'galerie'
    ===================================================== */
 
 export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogout: () => void }) {
-  const { name, avatar, setAvatar, guest, reset, role, theme, setTheme, program, devices, disconnectDevice } = useStore()
+  const { name, avatar, setAvatar, guest, reset, role, theme, setTheme, program, devices, disconnectDevice, emptyPreview, setEmptyPreview } = useStore()
   const [openInfo, setOpenInfo] = useState<keyof Consent | null>(null)
   const [deviceId, setDeviceId] = useState<string | null>(null)
   const avatarInput = useRef<HTMLInputElement>(null)
+  const visibleDevices = emptyPreview ? [] : devices
   const changeAvatar = (file?: File) => {
     if (!file || !file.type.startsWith('image/')) return
     const reader = new FileReader()
@@ -71,7 +72,7 @@ export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogo
         <div className="card-kicker"><Icon name="watch" size={13} /> OBJETS CONNECTÉS</div>
         <p>Les appareils associés à votre suivi. Vous pouvez les déconnecter à tout moment.</p>
 
-        {devices.map(device => (
+        {visibleDevices.map(device => (
           <div
             className={'settings-object' + (device.connected ? '' : ' clickable')}
             key={device.id}
@@ -99,9 +100,19 @@ export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogo
           </div>
         ))}
 
-        <button className="settings-add-device" onClick={() => setDeviceId('new')}>
-          <Icon name="plus" size={14} /><span>Ajouter un appareil</span>
-        </button>
+        {visibleDevices.length === 0 ? (
+          <div className="settings-device-empty">
+            <span className="settings-device-empty-ico"><Icon name="watch" size={18} /></span>
+            <p>Aucun appareil synchronisé.</p>
+            <button className="settings-add-device" onClick={() => setDeviceId('new')}>
+              <Icon name="plus" size={14} /><span>Ajouter un appareil</span>
+            </button>
+          </div>
+        ) : (
+          <button className="settings-add-device" onClick={() => setDeviceId('new')}>
+            <Icon name="plus" size={14} /><span>Ajouter un appareil</span>
+          </button>
+        )}
       </section>
 
       {program && (
@@ -160,6 +171,22 @@ export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogo
           <button className="setting wide" onClick={onGoCoach}><Icon name="user" size={17} />Espace coach (démo)<Icon name="chevron-right" size={14} /></button>
         )}
         <button className="setting wide"><Icon name="sparkle" size={17} />À propos d'Evol<Icon name="chevron-right" size={14} /></button>
+      </section>
+
+      <section className="card mock-preview">
+        <div className="card-kicker"><Icon name="grid" size={13} /> APERÇU MAQUETTE</div>
+        <div className="mock-preview-row">
+          <div>
+            <strong>{emptyPreview ? 'États vides' : 'Données de démonstration'}</strong>
+            <span>Basculez les vues clés pour préparer les captures Figma.</span>
+          </div>
+          <button
+            className={'switch' + (emptyPreview ? ' on' : '')}
+            onClick={() => setEmptyPreview(!emptyPreview)}
+            aria-pressed={emptyPreview}
+            aria-label="Basculer entre données de démonstration et états vides"
+          ><i /></button>
+        </div>
       </section>
 
       <button className="logout" onClick={() => { reset(); onLogout() }}>
@@ -311,13 +338,12 @@ function TrendBars({ data, invert = false }: { data: number[]; invert?: boolean 
   )
 }
 
-function ClientCard({ c, onMessage }: { c: CoachClient; onMessage: (id: string) => void }) {
-  const [open, setOpen] = useState(false)
+function ClientCard({ c, onOpen }: { c: CoachClient; onOpen: (client: CoachClient) => void }) {
   const hasAlert = c.flags.some(f => f.type === 'alert')
   const hasWatch = c.flags.some(f => f.type === 'watch')
   return (
-    <section className={'card client-card' + (open ? ' open' : '') + (c.encadre ? ' prog-client' : '')}>
-      <button className="client-row wide" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+    <section className={'card client-card' + (c.encadre ? ' prog-client' : '')}>
+      <button className="client-row wide" onClick={() => onOpen(c)} aria-label={`Ouvrir le dossier de ${c.name}`}>
         <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={44} ring />
         <div className="session-info">
           <strong>
@@ -328,49 +354,12 @@ function ClientCard({ c, onMessage }: { c: CoachClient; onMessage: (id: string) 
           </strong>
           <span>{c.program}</span>
         </div>
-        <span className={'chev drop' + (open ? ' on' : '')}><Icon name="chevron-right" size={15} /></span>
+        <span className="chev"><Icon name="chevron-right" size={15} /></span>
       </button>
-
-      {open && (
-        <div className="client-detail">
-          <div className="metric-grid">
-            {c.metrics.map(m => (
-              <div className="metric" key={m.label}>
-                <div className="metric-top"><span>{m.label}</span>{m.delta && <span className={'delta' + (m.up ? ' up' : m.delta.startsWith('-') ? ' down' : '')}>{m.delta}</span>}</div>
-                <div className="metric-val sm">{m.value}</div>
-              </div>
-            ))}
-          </div>
-          <TrendBars data={c.trend} invert />
-          <div className="axis"><span>S-6</span><span>Auj.</span></div>
-
-          <div className="client-lines">
-            <div className="client-line"><Icon name="activity" size={14} /><span>Énergie {c.energy}/100 · sommeil {c.sleep}</span></div>
-            <div className="client-line"><Icon name="check" size={14} /><span>Assiduité {c.adherence}% · {c.startedAgo}</span></div>
-            <div className="client-line"><Icon name="calendar" size={14} /><span>Prochaine séance : {c.nextSession}</span></div>
-          </div>
-
-          {c.flags.map((f, k) => (
-            <div key={k} className={'client-flag ' + f.type}>
-              <Icon name={f.type === 'alert' ? 'alert' : f.type === 'watch' ? 'clock' : 'check'} size={14} />
-              <span>{f.text}</span>
-            </div>
-          ))}
-
-          {c.journal && (
-            <div className="transcript">
-              <div className="transcript-head"><Icon name="sparkle" size={12} /> Journal partagé (extrait)</div>
-              <p>{c.journal}</p>
-            </div>
-          )}
-          <div className="row" style={{ marginTop: 12 }}>
-            <button className="btn btn-soft sm" onClick={() => onMessage(c.id)}>
-              <Icon name="chat" size={14} /><span>Message</span>
-            </button>
-          </div>
-          <div className="privacy"><Icon name="shield" size={13} /> Partage autorisé par {c.name.split(' ')[0]}.</div>
-        </div>
-      )}
+      <div className="client-card-foot">
+        <span className="privacy"><Icon name="shield" size={12} /> Partage autorisé par {c.name.split(' ')[0]}</span>
+        <span className="client-open-hint">Ouvrir le dossier <Icon name="arrow-right" size={12} /></span>
+      </div>
     </section>
   )
 }
@@ -441,6 +430,104 @@ function CallRow({ call, onStartVisio }: { call: CoachCall; onStartVisio?: (who:
   )
 }
 
+function ClientDossier({ client, onBack, onMessage }: {
+  client: CoachClient
+  onBack: () => void
+  onMessage: () => void
+}) {
+  const [tab, setTab] = useState<'fiche' | 'notes'>('fiche')
+  const [privateNote, setPrivateNote] = useState(client.journal ?? '')
+  const [report, setReport] = useState(
+    `Séance du ${client.nextSession}\n\nRésumé : ${client.program}. ${client.flags[0]?.text ?? 'Le rythme est stable.'}\n\nActions recommandées :\n· Une séance courte cette semaine\n· Un point de 10 minutes avant la prochaine échéance`,
+  )
+  const [published, setPublished] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const firstName = client.name.split(' ')[0]
+  const sessions = client.metrics.find(metric => metric.label.toLowerCase().includes('séance'))?.value ?? `${client.adherence}%`
+  const weight = client.id === 'alex' ? '68,4 kg' : client.id === 'sofia' ? '62,8 kg' : client.id === 'sabrina' ? '71,2 kg' : '—'
+  const calories = client.id === 'alex' ? '1 860 kcal · estimation' : 'Non activé'
+
+  return (
+    <div className="client-dossier-screen">
+      <header className="client-dossier-head">
+        <button className="icon-btn" onClick={onBack} aria-label="Retour au suivi"><Icon name="chevron-left" size={19} /></button>
+        <div className="client-dossier-title">
+          <span className="date-line">DOSSIER COACHÉ</span>
+          <h1>{client.name}</h1>
+          <span>{client.program} · {client.startedAgo}</span>
+        </div>
+        <button className="icon-btn" onClick={onMessage} aria-label={`Écrire à ${firstName}`}><Icon name="chat" size={17} /></button>
+      </header>
+
+      <div className="client-dossier-id">
+        <Avatar hue={client.hue} initials={client.initials} photo={client.photo} size={56} ring />
+        <div className="client-dossier-id-copy">
+          <strong>{firstName} {client.name.split(' ').slice(1).join(' ')}</strong>
+          <span><Icon name="calendar" size={12} /> Prochaine séance · {client.nextSession}</span>
+        </div>
+        {client.evolia ? <span className="evol-tag">EVOLIA · 6 mois</span> : client.encadre ? <span className="prog-tag">Programme</span> : null}
+      </div>
+
+      <div className="dossier-tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'fiche'} className={tab === 'fiche' ? 'on' : ''} onClick={() => setTab('fiche')}>Fiche J-24h & Données</button>
+        <button role="tab" aria-selected={tab === 'notes'} className={tab === 'notes' ? 'on' : ''} onClick={() => setTab('notes')}>Notes & Compte-rendu</button>
+      </div>
+
+      {tab === 'fiche' ? (
+        <div className="dossier-body">
+          <section className="dossier-card">
+            <div className="dossier-card-head"><span className="dossier-card-kicker">QUESTIONS À ABORDER</span><span className="dossier-badge">Rédigées par {firstName}</span></div>
+            <div className="dossier-questions">
+              <p>« {client.journal?.replace(/[«»]/g, '') ?? 'Je veux faire le point sur mon rythme cette semaine.'} »</p>
+              <p>« Qu’est-ce qui m’a aidé à tenir mes rendez-vous ? »</p>
+              <p>« De quoi aurais-je besoin pour la suite ? »</p>
+            </div>
+          </section>
+
+          <section className="dossier-card">
+            <div className="dossier-card-head"><span className="dossier-card-kicker">DONNÉES CONSENTIES · CETTE SEMAINE</span><span className="dossier-badge"><Icon name="shield" size={10} /> Partagé</span></div>
+            <div className="dossier-metrics">
+              <div className="dossier-metric"><span className="dossier-metric-ico"><Icon name="watch" size={15} /></span><span>Séances réalisées<strong>{sessions}</strong><em>montre · consentement actif</em></span></div>
+              <div className="dossier-metric"><span className="dossier-metric-ico"><Icon name="scale" size={15} /></span><span>Pesées balance<strong>{weight}</strong><em>balance · consentement actif</em></span></div>
+              <div className="dossier-metric"><span className="dossier-metric-ico"><Icon name="hand" size={15} /></span><span>Estimation calorique<strong>{calories}</strong><em>saisie manuelle</em></span></div>
+              <div className="dossier-metric"><span className="dossier-metric-ico"><Icon name="sparkle" size={15} /></span><span>Humeur & sommeil<strong>{client.sleep}</strong><em>check-in · cette semaine</em></span></div>
+            </div>
+            <p className="dossier-source-note"><Icon name="shield" size={11} /> Seules les données autorisées par {firstName} sont visibles.</p>
+          </section>
+
+          <section className="dossier-card">
+            <div className="dossier-card-head"><span className="dossier-card-kicker">OBJECTIFS & JALONS</span><span className="dossier-badge">{client.adherence}%</span></div>
+            <div className="dossier-goal">
+              <div className="dossier-goal-top"><strong>{client.program}</strong><span>{client.adherence}%</span></div>
+              <div className="domain-goal-bar"><i style={{ width: `${client.adherence}%` }} /></div>
+              <p><Icon name="check" size={12} /> Prochain jalon : maintenir le rythme jusqu’à {client.nextSession}.</p>
+            </div>
+            <div className="dossier-flag"><Icon name={client.flags[0]?.type === 'alert' ? 'alert' : 'clock'} size={13} /><span>{client.flags[0]?.text ?? 'Aucun signal d’alerte cette semaine.'}</span></div>
+          </section>
+        </div>
+      ) : (
+        <div className="dossier-body">
+          <section className="dossier-card">
+            <div className="dossier-card-head"><span className="dossier-card-kicker">NOTES PRIVÉES</span><span className="dossier-badge secure"><Icon name="lock" size={10} /> Chiffrées · Visibles uniquement par vous</span></div>
+            <textarea className="dossier-textarea" value={privateNote} onChange={event => { setPrivateNote(event.target.value); setSaved(false) }} placeholder="Vos observations, hypothèses et points de vigilance…" rows={5} />
+            <div className="dossier-actions"><button className="btn btn-soft sm" onClick={() => setSaved(true)}><Icon name={saved ? 'check' : 'edit'} size={13} /><span>{saved ? 'Note enregistrée' : 'Enregistrer la note'}</span></button></div>
+          </section>
+
+          <section className="dossier-card">
+            <div className="dossier-card-head"><span className="dossier-card-kicker">COMPTE-RENDU PARTAGÉ</span><span className="dossier-badge">Visible par {firstName}</span></div>
+            <p className="dossier-copy">Résumé de séance et actions recommandées. {firstName} reçoit uniquement ce texte, jamais vos notes privées.</p>
+            <textarea className="dossier-textarea" value={report} onChange={event => { setReport(event.target.value); setPublished(false) }} rows={6} />
+            <button className="btn btn-primary dossier-publish" onClick={() => setPublished(true)}>
+              <Icon name={published ? 'check' : 'send'} size={14} /><span>{published ? 'Publié au coaché' : 'Publier au coaché'}</span>
+            </button>
+            {published && <p className="dossier-publish-note"><Icon name="check" size={11} /> Le compte-rendu apparaît dans l’espace de {firstName}.</p>}
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function addMinutesToTime(hhmm: string, mins: number): string {
   const [hStr, mStr] = hhmm.split(':')
   const total = (parseInt(hStr, 10) || 0) * 60 + (parseInt(mStr, 10) || 0) + mins
@@ -461,6 +548,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
 }) {
   const { coachSync, setCoachSync } = useStore()
   const [mTab, setMTab] = useState<'messages' | 'appels' | 'visio'>('messages')
+  const [openClientId, setOpenClientId] = useState<string | null>(null)
   const [month, setMonth] = useState(0) // 0 = mois courant
   const base = new Date()
   const viewMonth = new Date(base.getFullYear(), base.getMonth() + month, 1)
@@ -849,6 +937,17 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
 
   const toggleMediaPublished = (id: string) => {
     setMediaPublished(pub => ({ ...pub, [id]: pub[id] === false }))
+  }
+
+  if (openClientId) {
+    const dossierClient = clientById(openClientId)
+    return (
+      <ClientDossier
+        client={dossierClient}
+        onBack={() => setOpenClientId(null)}
+        onMessage={() => { setOpenClientId(null); openCoachThread(dossierClient.id) }}
+      />
+    )
   }
 
   if (liveVisio) {
@@ -2005,7 +2104,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
           </section>
 
           <div className="count-line">{COACH_CLIENTS.length} élèves · {COACH_GROUPS.length} groupes</div>
-          {COACH_CLIENTS.map(c => <ClientCard key={c.id} c={c} onMessage={openCoachThread} />)}
+          {COACH_CLIENTS.map(c => <ClientCard key={c.id} c={c} onOpen={client => setOpenClientId(client.id)} />)}
           <div className="block-title">Groupes</div>
           {COACH_GROUPS.map(g => <GroupCard key={g.id} g={g} onMessage={openCoachThread} />)}
         </>

@@ -5,7 +5,7 @@ import { localDayKey } from './lib/radar'
 import type { EntryRecord } from './types/evol'
 import {
   CARNET_KEY, CARNET_SEED, SPEC_COACHES, SPEC_EVOLIA_REFERENT, SPEC_EXTRA_COACHES, SPEC_GOALS,
-  readCarnetNotes, type CarnetNote, type DeviceMetric, type SpecDomainId,
+  SPEC_NEXT_SESSION, readCarnetNotes, type CarnetNote, type DeviceMetric, type SpecDomainId, type SpecSession,
 } from './spec/data'
 
 type Role = 'coache' | 'coach'
@@ -62,6 +62,10 @@ type Store = {
   setHideExplorer: (h: boolean) => void
   program: boolean
   setProgram: (p: boolean) => void
+  nextSession: SpecSession
+  bookSession: (session: SpecSession) => void
+  emptyPreview: boolean
+  setEmptyPreview: (value: boolean) => void
   coachSync: CoachSync
   setCoachSync: React.Dispatch<React.SetStateAction<CoachSync>>
   personalization: Personalization
@@ -147,6 +151,8 @@ const EXTRA_COACH_KEY = 'evol-v1-extra-coaches'
 const GOAL_PROGRESS_KEY = 'evol-v1-goal-progress'
 const QUICK_KEY = 'evol-v1-quick'
 const DEVICES_KEY = 'evol-v1-devices'
+const NEXT_SESSION_KEY = 'evol-v1-next-session'
+const EMPTY_PREVIEW_KEY = 'evol-v1-empty-preview'
 
 const DEFAULT_QUICK: SpecQuickState = {
   session: null,
@@ -173,6 +179,25 @@ const DEFAULT_DEVICES: SpecDevice[] = [
   { id: 'scale', name: 'Balance Withings Body+', detail: 'Balance connectée · Nutrition', domainId: 'nutrition', icon: 'scale', connected: false },
   { id: 'ring', name: 'Bague Oura', detail: 'Bague connectée · Mental', domainId: 'mental', icon: 'watch', connected: false },
 ]
+
+function initialNextSession(): SpecSession {
+  if (typeof window === 'undefined') return SPEC_NEXT_SESSION
+  try {
+    const raw = window.localStorage.getItem(NEXT_SESSION_KEY)
+    if (!raw) return SPEC_NEXT_SESSION
+    const saved = JSON.parse(raw) as Partial<SpecSession>
+    return saved && typeof saved.title === 'string' && typeof saved.date === 'string' && typeof saved.time === 'string'
+      ? { ...SPEC_NEXT_SESSION, ...saved } as SpecSession
+      : SPEC_NEXT_SESSION
+  } catch {
+    return SPEC_NEXT_SESSION
+  }
+}
+
+function initialEmptyPreview(): boolean {
+  if (typeof window === 'undefined') return false
+  try { return window.localStorage.getItem(EMPTY_PREVIEW_KEY) === '1' } catch { return false }
+}
 
 function initialExtraCoachIds(): string[] {
   if (typeof window === 'undefined') return []
@@ -289,6 +314,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [guest, setGuest] = useState(false)
   const [hideExplorer, setHideExplorer] = useState(false)
   const [program, setProgram] = useState(false)
+  const [nextSession, setNextSession] = useState<SpecSession>(initialNextSession)
+  const [emptyPreview, setEmptyPreview] = useState(initialEmptyPreview)
   const [coachSync, setCoachSync] = useState<CoachSync>({ agenda: true, signaux: true })
   const [personalization, setPersonalization] = useState<Personalization>(initialPersonalization)
   const [goals, setGoals] = useState<string[]>(initialGoals)
@@ -332,10 +359,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         id: `palier-${coachId}-${goal.total}`,
         date: localDayKey(),
         domain: specCoachDomain(coachId),
-        text: `Palier atteint : ${goal.total} ${goal.unit} · ${goal.objective}.`,
+        text: `Palier atteint : ${goal.milestone}.`,
       })
     }
   }, [addCarnetNote])
+
+  const bookSession = useCallback((session: SpecSession) => {
+    setNextSession(session)
+    setThreads(current => {
+      const confirmation = {
+        from: 'coach' as const,
+        text: `Votre séance « ${session.title} » est confirmée ${session.date} à ${session.time}. À très vite !`,
+        time: 'maintenant',
+      }
+      const existing = current.find(thread => !thread.group && thread.coachId === session.coachId)
+      if (existing) {
+        return current.map(thread => thread.id === existing.id
+          ? { ...thread, unread: 1, messages: [...thread.messages, confirmation] }
+          : thread)
+      }
+      return [{ id: 't-' + session.coachId, coachId: session.coachId, unread: 1, messages: [confirmation] }, ...current]
+    })
+  }, [])
 
   const updateQuick = useCallback((patch: Partial<SpecQuickState>) => {
     setQuick(current => ({ ...current, ...patch }))
@@ -393,6 +438,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [devices])
 
   useEffect(() => {
+    try { window.localStorage.setItem(NEXT_SESSION_KEY, JSON.stringify(nextSession)) } catch { /* stockage indisponible */ }
+  }, [nextSession])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(EMPTY_PREVIEW_KEY, emptyPreview ? '1' : '0') } catch { /* stockage indisponible */ }
+  }, [emptyPreview])
+
+  useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', theme === 'dark')
     root.dataset.theme = theme
@@ -441,6 +494,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<Store>(() => ({
     role, setRole, name, setName, avatar, setAvatar, guest, setGuest, tab, setTab,
     hideExplorer, setHideExplorer, coachSync, setCoachSync, program, setProgram,
+    nextSession, bookSession, emptyPreview, setEmptyPreview,
     personalization, setPersonalization,
     goals, setGoals,
     theme, setTheme, toggleTheme: () => setTheme(t => (t === 'dark' ? 'light' : 'dark')),
@@ -455,6 +509,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     reset: () => {
       setRole('coache'); setTab('hub'); setGuest(false); setName('Alex'); setAvatar(null)
       setHideExplorer(false); setProgram(false); setCoachSync({ agenda: true, signaux: true })
+      setNextSession(SPEC_NEXT_SESSION); setEmptyPreview(false)
       setPersonalization(DEFAULT_PERSONALIZATION)
       setGoals([])
       setThreads(THREADS); setFollowedCoachIds(['camille', 'nora'])
@@ -463,7 +518,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setQuick(DEFAULT_QUICK); setDevices(DEFAULT_DEVICES)
       setConsent(DEFAULT_CONSENT); setQuizDomains([])
     },
-  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, goals, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program, extraCoachIds, goalProgress, advanceGoal, carnetNotes, addCarnetNote, quick, updateQuick, addWater, toggleTask, devices, connectDevice, disconnectDevice])
+  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, goals, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program, nextSession, bookSession, emptyPreview, extraCoachIds, goalProgress, advanceGoal, carnetNotes, addCarnetNote, quick, updateQuick, addWater, toggleTask, devices, connectDevice, disconnectDevice])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

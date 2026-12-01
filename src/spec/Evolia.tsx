@@ -15,7 +15,7 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
   onOpenEcosystem?: () => void
   months?: 6 | 12
 }) {
-  const { name } = useStore()
+  const { name, emptyPreview } = useStore()
   const [events, setEvents] = useState<SpecEvent[]>(SPEC_EVOLIA_EVENTS)
   const [quickOpen, setQuickOpen] = useState(false)
   const [quickSaved, setQuickSaved] = useState(false)
@@ -81,7 +81,10 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
         </div>
       </section>
 
-      <SessionCard session={{ ...SPEC_NEXT_SESSION, coachId: 'camille', coach: 'Camille', title: 'Point de parcours', format: 'Distanciel', place: 'Visio sécurisée Evolia' }} />
+      <SessionCard
+        session={emptyPreview ? null : { ...SPEC_NEXT_SESSION, coachId: 'camille', coach: 'Camille', title: 'Point de parcours', format: 'Distanciel', place: 'Visio sécurisée Evolia' }}
+        onExplore={onOpenEcosystem}
+      />
 
       <section className="home-section" id="evol-events">
         <div className="home-section-head">

@@ -148,7 +148,7 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
     ? [focusCoach, ...baseCoaches]
     : baseCoaches
   const goalCoach = focusCoach?.coach ?? coachFor(domainId)
-  const goalDef = SPEC_GOALS[goalCoach.id] ?? { objective: 'Avancer à votre rythme', done: 0, total: 3, unit: 'étapes' }
+  const goalDef = SPEC_GOALS[goalCoach.id] ?? { objective: 'Avancer à votre rythme', done: 0, total: 3, unit: 'étapes', milestone: '3 étapes sur 3 semaines', next: '4 étapes sur 4 semaines' }
   const goalDone = Math.min(goalDef.total, goalProgress[goalCoach.id] ?? goalDef.done)
   const goalPct = Math.round((goalDone / Math.max(1, goalDef.total)) * 100)
   const connectedDevice = devices.find(device => device.domainId === domainId && device.connected)

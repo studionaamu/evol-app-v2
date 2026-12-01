@@ -55,10 +55,10 @@ export function SessionCard({ session = SPEC_NEXT_SESSION, onExplore }: {
         <span className="home-session-ico"><Icon name="calendar" size={16} /></span>
         <div className="home-session-copy">
           <span>PROCHAINE SÉANCE</span>
-          <strong>Aucune séance planifiée</strong>
+          <strong>Aucune séance planifiée pour le moment.</strong>
           <em>Choisissez le rythme qui vous convient.</em>
         </div>
-        <button className="home-session-empty-link" onClick={onExplore}>Explorer <Icon name="arrow-right" size={13} /></button>
+        <button className="home-session-empty-link" onClick={onExplore}>Explorer les coachs <Icon name="arrow-right" size={13} /></button>
       </section>
     )
   }
@@ -177,13 +177,19 @@ export function NotificationsSheet({ open, onClose, onAction }: {
 }
 
 /* ---- carnet d’évolution (bloc d’accueil) ---- */
-export function JournalBlock({ onQuick }: { onQuick?: () => void }) {
-  const { carnetNotes: notes, addCarnetNote } = useStore()
+export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void; empty?: boolean }) {
+  const { carnetNotes: notes, addCarnetNote, setEmptyPreview } = useStore()
   const [draft, setDraft] = useState('')
   const [domain, setDomain] = useState<SpecDomainId>('sport')
   const [saved, setSaved] = useState(false)
+  const [composing, setComposing] = useState(false)
   const today = new Date().toISOString().slice(0, 10)
-  const sortedNotes = useMemo(() => [...notes].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3), [notes])
+  const sortedNotes = useMemo(() => empty ? [] : [...notes].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3), [notes, empty])
+  const showEmpty = (empty || notes.length === 0) && !composing
+
+  useEffect(() => {
+    if (composing) document.querySelector<HTMLTextAreaElement>('.home-note-form textarea')?.focus()
+  }, [composing])
 
   useEffect(() => {
     if (!saved) return
@@ -194,6 +200,7 @@ export function JournalBlock({ onQuick }: { onQuick?: () => void }) {
   const addNote = () => {
     const text = draft.trim()
     if (!text) return
+    if (empty) setEmptyPreview(false)
     addCarnetNote({ date: today, domain, text })
     setDraft('')
     setSaved(true)
@@ -204,13 +211,13 @@ export function JournalBlock({ onQuick }: { onQuick?: () => void }) {
       <div className="home-section-head">
         <h2>Carnet d’évolution</h2>
         <div className="home-section-actions">
-          <span>{notes.length} entrées</span>
-          {onQuick && <button className="home-journal-quick" onClick={onQuick}><Icon name="plus" size={12} /> Saisir</button>}
+          <span>{empty || notes.length === 0 ? 0 : notes.length} entrées</span>
+          {onQuick && !showEmpty && <button className="home-journal-quick" onClick={onQuick}><Icon name="plus" size={12} /> Saisir</button>}
         </div>
       </div>
 
       <div className="home-journal-list">
-        {sortedNotes.map(note => (
+        {!showEmpty && sortedNotes.map(note => (
           <article className="home-note" key={note.id}>
             <div className="home-note-meta">
               <span className="home-note-domain"><Icon name={domainIcon(note.domain)} size={11} /> {SPEC_DOMAINS.find(d => d.id === note.domain)?.label}</span>
@@ -219,10 +226,18 @@ export function JournalBlock({ onQuick }: { onQuick?: () => void }) {
             <p>{note.text}</p>
           </article>
         ))}
-        {sortedNotes.length === 0 && <p className="home-empty">Votre carnet est prêt. Une phrase suffit pour commencer.</p>}
+        {showEmpty && (
+          <div className="home-empty home-empty-action">
+            <span className="home-empty-ico"><Icon name="edit" size={18} /></span>
+            <p>Votre carnet est prêt pour vos premières notes.</p>
+            <button className="btn btn-soft sm" onClick={() => setComposing(true)}>
+              <Icon name="edit" size={13} /><span>Écrire une note</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="home-note-form">
+      {!showEmpty && <div className="home-note-form">
         <textarea
           value={draft}
           onChange={e => setDraft(e.target.value)}
@@ -245,7 +260,7 @@ export function JournalBlock({ onQuick }: { onQuick?: () => void }) {
         <button className="btn btn-primary home-note-save" disabled={!draft.trim()} onClick={addNote}>
           <Icon name="plus" size={15} /><span>Ajouter au carnet</span>
         </button>
-      </div>
+      </div>}
 
       {saved && createPortal(
         <div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>Note ajoutée à votre carnet.</span></div>,
@@ -260,7 +275,7 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
   onOpenEcosystem?: () => void
   onOpenExplorer?: () => void
 }) {
-  const { name } = useStore()
+  const { name, nextSession, emptyPreview } = useStore()
   const [notifOpen, setNotifOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
   const [quickSaved, setQuickSaved] = useState(false)
@@ -299,9 +314,9 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
           </div>
         </header>
 
-        <SessionCard onExplore={onOpenExplorer} />
+        <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
         <QuoteCard />
-        <JournalBlock onQuick={() => setQuickOpen(true)} />
+        <JournalBlock empty={emptyPreview} onQuick={() => setQuickOpen(true)} />
       </div>
 
       <NotificationsSheet open={notifOpen} onClose={() => setNotifOpen(false)} onAction={onAction} />
