@@ -522,12 +522,14 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
           : <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={38} />}
         <div className="chat-who">
           <strong>{group?.name ?? c.name}</strong>
-          <span>
-            <i className="dot" />{' '}
-            {students.length > 0
-              ? `${students.length + 1} élèves · groupe de séance`
-              : group ? `${group.memberIds.length} intervenants` : 'En ligne'}
-          </span>
+          {students.length > 0 || group ? (
+            <span>
+              <i className="dot" />{' '}
+              {students.length > 0 ? `${students.length + 1} élèves · groupe de séance` : `${group!.memberIds.length} intervenants`}
+            </span>
+          ) : (
+            <span className="chat-sla">Répond habituellement sous 24h · Hors urgence</span>
+          )}
         </div>
         <button className="icon-btn" onClick={() => setCall('audio')} aria-label="Appel audio"><Icon name="phone" size={17} /></button>
         <button className="icon-btn" onClick={() => setCall('video')} aria-label="Appel visio"><Icon name="video" size={17} /></button>

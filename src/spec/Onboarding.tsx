@@ -4,6 +4,7 @@ import logoUrl from '../assets/evol-logo.png'
 import { ThemeToggle } from '../bits'
 import { useStore } from '../store'
 import { SPEC_DOMAINS, type SpecDomainId } from './data'
+import { Testimonials } from './Home'
 
 /* ============================================================
    CONNEXION — équilibre vertical, 3 SSO, une seule mention légale
@@ -70,6 +71,10 @@ export function WelcomeScreen({ onAccount, onCoach, onProgramme }: {
       <div className="login-links">
         <button onClick={onCoach}><Icon name="user" size={14} /> Vous êtes coach ?</button>
         <button onClick={onProgramme}><Icon name="lock" size={14} /> Le programme EVOLIA</button>
+      </div>
+
+      <div className="login-testimonials">
+        <Testimonials title="Ils avancent avec Evol" />
       </div>
     </div>
   )

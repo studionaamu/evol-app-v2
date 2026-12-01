@@ -1596,26 +1596,6 @@ html.dark .quiz-opt { box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
   box-shadow: 0 0 0 1px rgba(255,255,255,0.18), 0 8px 22px rgba(8,12,24,0.35);
 }
 .eva-avatar svg { display: block; }
-.eva-fab {
-  position: fixed;
-  right: max(16px, calc(50vw - 198px));
-  bottom: calc(86px + env(safe-area-inset-bottom));
-  z-index: 95;
-  width: 46px; height: 46px;
-  padding: 0;
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  background: transparent;
-  border: 1px solid rgba(255,255,255,0.16);
-  box-shadow: 0 10px 24px rgba(8,12,24,0.34), 0 0 20px rgba(109,62,173,0.32);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
-}
-.eva-fab:hover {
-  transform: scale(1.06);
-  box-shadow: 0 12px 28px rgba(8,12,24,0.42), 0 0 26px rgba(109,62,173,0.48);
-}
-.eva-fab:active { transform: scale(0.94); }
-
 /* ============ RADAR INTERACTIF FLUIDE & DÉVELOPPABLE ============ */
 .radar-expand-link {
   display: inline-flex; align-items: center; gap: 5px;
@@ -2082,11 +2062,6 @@ html.dark .eva-gain-badge { color: #4CC38A; background: rgba(76,195,138,0.16); }
     0 10px 26px rgba(24, 12, 64, 0.45),
     0 0 26px rgba(124, 92, 255, 0.42);
 }
-.eva-fab {
-  border-color: rgba(255,255,255,0.20);
-  box-shadow: 0 12px 28px rgba(8,12,24,0.4), 0 0 26px rgba(124, 92, 255, 0.34);
-}
-.eva-fab:hover { box-shadow: 0 14px 32px rgba(8,12,24,0.46), 0 0 34px rgba(124, 92, 255, 0.5); }
 
 /* ============ LIGHT MODE — pastel aéré, verre teinté, zéro surface blanche ============ */
 html:not(.dark) {
@@ -3863,10 +3838,6 @@ html:not(.dark) .tabbar {
 }
 .session:active, .thread:active { transform: scale(.995); }
 
-/* lueur EVA discrète */
-.eva-fab { border-color: rgba(255, 255, 255, 0.16); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.30); }
-.eva-fab .eva-avatar { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
-
 /* en clair, les surfaces restent claires et sans liseré */
 html:not(.dark) .glass-lite,
 html:not(.dark) .thread-list,
@@ -4378,26 +4349,6 @@ html.dark .eva-screen .eva-shot { background: rgba(126, 163, 255, 0.12); border-
     0 0 24px rgba(51, 65, 85, 0.32),
     0 0 44px rgba(55, 65, 81, 0.18);
 }
-.eva-fab {
-  border-color: rgba(176, 202, 255, 0.24);
-  box-shadow:
-    0 12px 28px rgba(3, 7, 18, 0.46),
-    0 0 22px rgba(51, 65, 85, 0.32),
-    0 0 42px rgba(55, 65, 81, 0.18);
-}
-.eva-fab:hover {
-  box-shadow:
-    0 14px 32px rgba(3, 7, 18, 0.52),
-    0 0 28px rgba(51, 65, 85, 0.44),
-    0 0 52px rgba(55, 65, 81, 0.22);
-}
-.eva-fab .eva-avatar {
-  box-shadow:
-    0 0 0 1px rgba(197, 216, 255, 0.24),
-    0 6px 16px rgba(3, 7, 18, 0.36),
-    0 0 20px rgba(51, 65, 85, 0.34);
-}
-
 /* ============================================================
    CHARTE EVOL — Power Grotesk / Poppins, palette de marque
    ============================================================ */
@@ -6202,14 +6153,6 @@ html:not(.dark) .eva-avatar {
     0 10px 24px -10px rgba(30, 58, 95, 0.35),
     0 0 26px rgba(55, 65, 81, 0.20);
 }
-html:not(.dark) .eva-fab {
-  border-color: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 16px 34px -18px rgba(30, 58, 95, 0.38), 0 0 24px rgba(55, 65, 81, 0.16);
-}
-html:not(.dark) .eva-fab .eva-avatar {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45), 0 6px 16px -8px rgba(30, 58, 95, 0.35);
-}
-
 /* --- fondu lumineux en haut des pages --- */
 html:not(.dark) .tab-page::before {
   background:
@@ -6376,11 +6319,6 @@ html:not(.dark) .group-meter span,
 html:not(.dark) .group-meter.good span,
 html:not(.dark) .group-meter.bad span { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 html:not(.dark) .eva-avatar { box-shadow: 0 2px 8px rgba(17, 24, 39, 0.12); }
-html:not(.dark) .eva-fab {
-  border-color: rgba(255, 255, 255, 0.6);
-  box-shadow: 0 8px 20px -12px rgba(17, 24, 39, 0.28);
-}
-html:not(.dark) .eva-fab .eva-avatar { box-shadow: 0 1px 4px rgba(17, 24, 39, 0.10); }
 html:not(.dark) .eva-screen .eva-composer { box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04); }
 html:not(.dark) .eva-screen .eva-cardmsg { box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03); }
 html:not(.dark) .card-balance .balance-wash { opacity: 0.7; }
@@ -6760,8 +6698,7 @@ html:not(.dark) .radar-data,
 html:not(.dark) .radar-axis-beam { filter: none; }
 html:not(.dark) .hello-name,
 html:not(.dark) .auth-head h1.auth-slogan,
-html:not(.dark) .eva-avatar,
-html:not(.dark) .eva-fab { filter: none; }
+html:not(.dark) .eva-avatar { filter: none; }
 
 /* ---------- messagerie ---------- */
 html:not(.dark) .coach-chat-full { background: transparent; color: var(--ink); }
@@ -8029,13 +7966,6 @@ html:not(.dark) .eva-blob-a { fill:#E4E4E7; }
 html:not(.dark) .eva-blob-b { fill:#A1A1AA; }
 html:not(.dark) .eva-blob-c { fill:#71717A; }
 html:not(.dark) .eva-blob-d { fill:#3F3F46; }
-html:not(.dark) .eva-fab {
-  border-color:#E4E4E7 !important;
-  box-shadow:0 4px 14px rgba(9,9,11,.16) !important;
-}
-html:not(.dark) .eva-fab:hover { box-shadow:0 6px 18px rgba(9,9,11,.22) !important; }
-html:not(.dark) .eva-fab .eva-avatar { box-shadow:0 0 0 1px #E4E4E7, 0 4px 12px rgba(9,9,11,.10); }
-
 html:not(.dark) .appearance-copy strong,
 html:not(.dark) .setting-txt strong { color:#09090B !important; }
 html:not(.dark) .appearance-copy span,

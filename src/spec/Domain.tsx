@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { Avatar } from '../bits'
+import { useStore } from '../store'
 import {
-  SPEC_EXTRA_COACHES, SPEC_NEXT_SESSIONS, coachFor, dom,
+  SPEC_EVOLIA_REFERENT, SPEC_EXTRA_COACHES, SPEC_GOALS, SPEC_NEXT_SESSIONS, coachFor, dom,
   type SpecCoach, type SpecDomainId,
 } from './data'
 
@@ -125,22 +126,41 @@ function CoachCard({ coach, secondary, followed, onToggle, onContact }: {
   )
 }
 
-export function DomainPage({ domainId, followedIds, onBack, onContact, onToggleFollow }: {
+export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onContact, onToggleFollow }: {
   domainId: SpecDomainId
   followedIds: string[]
+  focusCoachId?: string
   onBack: () => void
   onContact: (coachId: string) => void
   onToggleFollow: (coachId: string) => void
 }) {
+  const { goalProgress, advanceGoal, quick, updateQuick, addWater, devices } = useStore()
   const domain = dom(domainId)
   const extras = SPEC_EXTRA_COACHES.filter(coach => coach.domainId === domainId)
-  const coaches: { coach: SpecCoach; secondary: boolean }[] = [
+  const baseCoaches: { coach: SpecCoach; secondary: boolean }[] = [
     { coach: coachFor(domainId), secondary: false },
     ...extras.map(coach => ({ coach, secondary: true })),
   ]
+  const focusCoach = focusCoachId
+    ? [...baseCoaches, { coach: SPEC_EVOLIA_REFERENT, secondary: true }].find(item => item.coach.id === focusCoachId)
+    : undefined
+  const coaches = focusCoach && focusCoach.coach.id !== coachFor(domainId).id
+    ? [focusCoach, ...baseCoaches]
+    : baseCoaches
+  const goalCoach = focusCoach?.coach ?? coachFor(domainId)
+  const goalDef = SPEC_GOALS[goalCoach.id] ?? { objective: 'Avancer à votre rythme', done: 0, total: 3, unit: 'étapes' }
+  const goalDone = Math.min(goalDef.total, goalProgress[goalCoach.id] ?? goalDef.done)
+  const goalPct = Math.round((goalDone / Math.max(1, goalDef.total)) * 100)
+  const connectedDevice = devices.find(device => device.domainId === domainId && device.connected)
+  const domainDevice = connectedDevice ?? devices.find(device => device.domainId === domainId)
+  const sleepLabel = (() => {
+    const h = Math.floor(quick.sleepHours)
+    const m = Math.round((quick.sleepHours - h) * 60)
+    return `${h} h ${String(m).padStart(2, '0')}`
+  })()
+  const tasksDone = quick.tasks.filter(task => task.done).length
 
   const [manual, setManual] = useState(false)
-  const [calories, setCalories] = useState(false)
   const [mealOpen, setMealOpen] = useState(false)
   const [checkinOpen, setCheckinOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -170,6 +190,30 @@ export function DomainPage({ domainId, followedIds, onBack, onContact, onToggleF
       </header>
 
       <div className="domain-body">
+        <section className="domain-section domain-goal">
+          <div className="domain-section-head">
+            <h2>Objectif clé</h2>
+            <span>{goalCoach.firstName} · {goalDef.unit}</span>
+          </div>
+          <div className="domain-goal-objective">
+            <strong>{goalDef.objective}</strong>
+            <span>{goalDone}/{goalDef.total}</span>
+          </div>
+          <div className="domain-goal-bar"><i style={{ width: `${goalPct}%` }} /></div>
+          <div className="domain-goal-foot">
+            <span>{goalPct}% de la cible</span>
+            <button
+              className={'domain-goal-btn' + (goalDone >= goalDef.total ? ' done' : '')}
+              disabled={goalDone >= goalDef.total}
+              onClick={() => advanceGoal(goalCoach.id)}
+            >
+              {goalDone >= goalDef.total
+                ? <><Icon name="check" size={12} /> Palier atteint</>
+                : <>Enregistrer une avancée <Icon name="arrow-right" size={12} /></>}
+            </button>
+          </div>
+        </section>
+
         <section className="domain-section">
           <div className="domain-section-head">
             <h2>{coaches.length > 1 ? 'Vos coachs' : 'Votre coach'}</h2>
@@ -190,24 +234,24 @@ export function DomainPage({ domainId, followedIds, onBack, onContact, onToggleF
         <section className="domain-section">
           <div className="domain-section-head">
             <h2>Objets connectés</h2>
-            <span className={'domain-badge' + (domainId === 'organisation' ? '' : ' connected')}>
-              <i /> {domainId === 'organisation' ? 'Manuel' : 'Connecté'}
+            <span className={'domain-badge' + (connectedDevice ? ' connected' : '')}>
+              <i /> {domainId === 'organisation' ? 'Manuel' : connectedDevice ? 'Connecté' : 'Non connecté'}
             </span>
           </div>
 
           <article className="domain-device">
             <span className="domain-device-ico"><Icon name={domainId === 'nutrition' ? 'scale' : domainId === 'organisation' ? 'hand' : 'watch'} size={20} /></span>
             <div>
-              <strong>{FORMATS[domainId].label}</strong>
-              <em>{FORMATS[domainId].note}</em>
+              <strong>{domainId === 'organisation' ? 'Aucun objet requis' : domainDevice?.name ?? 'Aucun appareil associé'}</strong>
+              <em>{domainId === 'organisation' ? FORMATS[domainId].note : connectedDevice ? connectedDevice.detail : 'Connectez un appareil depuis Réglages'}</em>
             </div>
-            <span className="domain-device-state">{domainId === 'organisation' ? 'Manuel' : 'Synchronisé'}</span>
+            <span className={'domain-device-state' + (connectedDevice ? '' : ' off')}>{domainId === 'organisation' ? 'Manuel' : connectedDevice ? 'Synchronisé' : 'À connecter'}</span>
           </article>
 
           {domainId === 'sport' && (
             <div className="domain-metric-grid">
               <div><span>Pas aujourd’hui</span><strong>8 420</strong><small>Objectif libre</small></div>
-              <div><span>Séances synchronisées</span><strong>2 <em>/ 3</em></strong><small>Cette semaine</small></div>
+              <div><span>Séances synchronisées</span><strong>{goalDone} <em>/ {goalDef.total}</em></strong><small>Cette semaine</small></div>
               <div><span>Fréquence cardiaque</span><strong>58 <em>bpm</em></strong><small>Au repos</small></div>
             </div>
           )}
@@ -218,13 +262,14 @@ export function DomainPage({ domainId, followedIds, onBack, onContact, onToggleF
                 <div><span>Poids</span><strong>68,4 <em>kg</em></strong><small>Ce matin · balance</small></div>
                 <div><span>Masse grasse</span><strong>21 <em>%</em></strong><small>Composition corporelle</small></div>
                 <div><span>Masse musculaire</span><strong>31,8 <em>kg</em></strong><small>Évolution douce</small></div>
-                <div><span>Hydratation</span><strong>55 <em>%</em></strong><small>Donnée balance</small></div>
+                <div><span>Hydratation</span><strong>{quick.hydration} <em>/ 8 verres</em></strong><small>Aujourd’hui · saisie rapide</small></div>
               </div>
+              <button className="domain-water" onClick={addWater}><Icon name="plus" size={13} /> 1 verre d’eau</button>
               <div className="domain-toggle-line">
                 <span><Icon name="heart" size={13} /> Suivi calorique <small>Sans couleur ni verdict</small></span>
-                <button className={'switch' + (calories ? ' on' : '')} onClick={() => setCalories(!calories)} aria-pressed={calories} aria-label="Afficher le suivi calorique"><i /></button>
+                <button className={'switch' + (quick.caloriesEnabled ? ' on' : '')} onClick={() => updateQuick({ caloriesEnabled: !quick.caloriesEnabled })} aria-pressed={quick.caloriesEnabled} aria-label="Afficher le suivi calorique"><i /></button>
               </div>
-              {calories && <div className="domain-calorie"><strong>1 860 <em>kcal</em></strong><span>Estimation du jour · modifiable</span></div>}
+              {quick.caloriesEnabled && <div className="domain-calorie"><strong>{quick.calories.toLocaleString('fr-FR')} <em>kcal</em></strong><span>Estimation du jour · modifiable</span></div>}
               <button className="btn btn-soft spec-photo-btn" onClick={() => setMealOpen(true)}>
                 <Icon name="camera" size={16} /><span>Analyser un plat en photo (IA)</span>
               </button>
@@ -234,17 +279,17 @@ export function DomainPage({ domainId, followedIds, onBack, onContact, onToggleF
 
           {domainId === 'mental' && (
             <div className="domain-metric-grid two">
-              <div><span>Sommeil</span><strong>7 h 20</strong><small>Qualité 4 / 5</small></div>
-              <div><span>Humeur</span><strong>4 <em>/ 5</em></strong><small>Journée stable</small></div>
+              <div><span>Sommeil</span><strong>{sleepLabel}</strong><small>Qualité {quick.sleepQuality} / 5</small></div>
+              <div><span>Humeur</span><strong>{quick.mood ?? '—'} <em>/ 5</em></strong><small>Saisie rapide du jour</small></div>
               <div><span>Variabilité cardiaque</span><strong>62 <em>ms</em></strong><small>Récupération correcte</small></div>
-              <div><span>Énergie</span><strong>3 <em>/ 5</em></strong><small>Dernier check-in</small></div>
+              <div><span>Énergie</span><strong>{quick.energy ?? '—'} <em>/ 5</em></strong><small>Dernier check-in</small></div>
             </div>
           )}
 
           {domainId === 'organisation' && (
             <div className="domain-task-summary">
-              <div><span>Tâches tenues</span><strong>2 <em>/ 3</em></strong></div>
-              <div className="domain-task-bar"><i style={{ width: '66%' }} /></div>
+              <div><span>Tâches tenues</span><strong>{tasksDone} <em>/ {quick.tasks.length}</em></strong></div>
+              <div className="domain-task-bar"><i style={{ width: `${(tasksDone / Math.max(1, quick.tasks.length)) * 100}%` }} /></div>
               <p>Une seule priorité par jour. Le reste peut attendre.</p>
             </div>
           )}
@@ -284,8 +329,16 @@ export function DomainPage({ domainId, followedIds, onBack, onContact, onToggleF
         </section>
       </div>
 
-      <MealSheet open={mealOpen} onClose={() => setMealOpen(false)} onSave={() => { setCalories(true); notify('Repas ajouté · estimation conservée.') }} />
-      <CheckinSheet open={checkinOpen} domain={domainId} onClose={() => setCheckinOpen(false)} onSave={() => { setCheckinOpen(false); notify('Check-in enregistré.') }} />
+      <MealSheet open={mealOpen} onClose={() => setMealOpen(false)} onSave={() => {
+        updateQuick({ caloriesEnabled: true, meal: { title: 'Bowl lentilles, avocat & œuf mollet', kcal: 520 } })
+        advanceGoal('nora')
+        notify('Repas ajouté · estimation conservée.')
+      }} />
+      <CheckinSheet open={checkinOpen} domain={domainId} onClose={() => setCheckinOpen(false)} onSave={() => {
+        setCheckinOpen(false)
+        advanceGoal(goalCoach.id)
+        notify('Check-in enregistré.')
+      }} />
       {toast && createPortal(<div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>{toast}</span></div>, document.body)}
     </div>
   )

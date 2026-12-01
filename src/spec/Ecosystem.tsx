@@ -3,36 +3,37 @@ import { Avatar } from '../bits'
 import { Icon } from '../Icon'
 import { useStore } from '../store'
 import {
-  SPEC_DOMAINS, SPEC_EVOLIA_TEAM, SPEC_EXTRA_COACHES, SPEC_GOALS, coachFor, dom,
-  type SpecCoach, type SpecDomainId,
+  SPEC_GOALS, dom, specActiveCoaches,
+  type SpecActiveCoach, type SpecCoach, type SpecDomainId,
 } from './data'
 import { DomainPage } from './Domain'
 
 /* ============================================================
    ÉCOSYSTÈME — coachs actifs, radar adaptatif et inspecteur
-   d’objectifs. Le radar ne navigue plus : il sélectionne un axe.
+   d’objectifs. Le radar ne navigue pas : il sélectionne un axe.
    ============================================================ */
 
-type Active = { coach: SpecCoach; secondary: boolean }
+type Active = SpecActiveCoach
 
-const EXTRA_KEY = 'evol-v1-extra-coaches'
-const scoreFor = (coach: SpecCoach, secondary: boolean) => {
-  const base = dom(coach.domainId).acquired
-  return Math.max(28, Math.min(96, secondary ? base - 7 : base))
+const scoreFor = (coach: SpecCoach, secondary: boolean, progress: Record<string, number>) => {
+  const goal = SPEC_GOALS[coach.id]
+  if (!goal) return 42
+  const done = Math.min(goal.total, progress[coach.id] ?? goal.done)
+  const ratio = done / Math.max(1, goal.total)
+  return Math.max(24, Math.min(100, Math.round(22 + ratio * 74 - (secondary ? 4 : 0))))
 }
 
-function initialExtras(): string[] {
-  if (typeof window === 'undefined') return []
-  try {
-    const raw = window.localStorage.getItem(EXTRA_KEY)
-    const parsed = raw ? JSON.parse(raw) : null
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
-  } catch {
-    return []
-  }
-}
+const splitLabel = (coach: SpecCoach) => [
+  coach.id === 'camille' ? 'Parcours' : dom(coach.domainId).shortLabel,
+  coach.firstName,
+]
 
-const splitLabel = (coach: SpecCoach) => [coach.id === 'camille' ? 'Parcours' : dom(coach.domainId).shortLabel, coach.firstName]
+const fallbackGoal = (coach: SpecCoach) => SPEC_GOALS[coach.id] ?? {
+  objective: 'Avancer à votre rythme',
+  done: 0,
+  total: 3,
+  unit: 'étapes',
+}
 
 /* interpolation douce de la progression du polygone */
 function useTween(targets: Record<string, number>) {
@@ -45,7 +46,7 @@ function useTween(targets: Record<string, number>) {
     const start = performance.now()
     let raf = 0
     const tick = (now: number) => {
-      const k = Math.min(1, (now - start) / 520)
+      const k = Math.min(1, (now - start) / 560)
       const ease = 1 - Math.pow(1 - k, 3)
       const next: Record<string, number> = {}
       for (const id of Object.keys(targets)) {
@@ -55,20 +56,49 @@ function useTween(targets: Record<string, number>) {
       if (k < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    /* repli si l’onglet est en arrière-plan (requestAnimationFrame suspendu) */
-    const fallback = setTimeout(() => setValues(targets), 560)
+    const fallback = setTimeout(() => setValues(targets), 600)
     return () => { cancelAnimationFrame(raf); clearTimeout(fallback) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   return values
 }
 
-/* ---- 1 suivi : anneau dédié ---- */
-function SingleGauge({ coach, selected, onSelect }: { coach: SpecCoach; selected: boolean; onSelect: () => void }) {
-  const score = scoreFor(coach, false)
+/* ---- 0 suivi : cercle pointillé et premier coach ---- */
+function EmptyRadar({ onExplore }: { onExplore?: () => void }) {
+  return (
+    <div className="life-empty">
+      <svg viewBox="0 0 300 300" aria-hidden>
+        <circle cx="150" cy="150" r="106" className="life-empty-ring" />
+        <circle cx="150" cy="150" r="79" className="life-empty-ring inner" />
+        <circle cx="150" cy="150" r="52" className="life-empty-ring inner" />
+        <path d="M150 24v18M150 258v18M24 150h18M258 150h18" className="life-empty-tick" />
+      </svg>
+      <div className="life-empty-center">
+        <span className="life-empty-orb"><Icon name="compass" size={23} /></span>
+        <strong>Votre radar<br />est encore vierge.</strong>
+        <button className="life-empty-cta" onClick={onExplore}>
+          Choisir mon premier coach <Icon name="arrow-right" size={13} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/* ---- 1 suivi : jauge circulaire graduée à 360° ---- */
+function SingleGauge({ active, score, selected, onSelect, progress }: {
+  active: Active
+  score: number
+  selected: boolean
+  onSelect: () => void
+  progress: Record<string, number>
+}) {
   const radius = 84
   const circumference = 2 * Math.PI * radius
-  const [domainLabel, firstName] = splitLabel(coach)
+  const [domainLabel, firstName] = splitLabel(active.coach)
+  const goal = fallbackGoal(active.coach)
+  const done = Math.min(goal.total, progress[active.coach.id] ?? goal.done)
+  const ticks = Array.from({ length: 36 }, (_, index) => index * 10)
+
   return (
     <button className={'life-gauge' + (selected ? ' sel' : '')} onClick={onSelect} aria-label={`Inspecter l’objectif ${domainLabel} de ${firstName}`}>
       <svg viewBox="0 0 220 220" role="img" aria-hidden>
@@ -79,6 +109,16 @@ function SingleGauge({ coach, selected, onSelect }: { coach: SpecCoach; selected
             <stop offset="100%" stopColor="#5B6BFF" />
           </linearGradient>
         </defs>
+        <g className="life-gauge-ticks">
+          {ticks.map(angle => (
+            <line
+              key={angle}
+              x1="110" y1={angle % 30 === 0 ? 15 : 18}
+              x2="110" y2={angle % 30 === 0 ? 24 : 22}
+              transform={`rotate(${angle} 110 110)`}
+            />
+          ))}
+        </g>
         <circle cx="110" cy="110" r={radius} className="life-gauge-track" />
         <circle
           cx="110" cy="110" r={radius}
@@ -86,70 +126,130 @@ function SingleGauge({ coach, selected, onSelect }: { coach: SpecCoach; selected
           strokeDasharray={`${(circumference * score) / 100} ${circumference}`}
           transform="rotate(-90 110 110)"
         />
-        <text x="110" y="108" textAnchor="middle" className="life-gauge-score">{score}</text>
-        <text x="110" y="130" textAnchor="middle" className="life-gauge-unit">sur 100</text>
+        <text x="110" y="108" textAnchor="middle" className="life-gauge-score">{done}/{goal.total}</text>
+        <text x="110" y="130" textAnchor="middle" className="life-gauge-unit">{goal.unit}</text>
       </svg>
       <span className="life-gauge-label">{domainLabel} · {firstName}</span>
+      <span className="life-gauge-objective">{goal.objective}</span>
     </button>
   )
 }
 
-/* ---- 2 suivis : axe bipolaire ---- */
-function BipolarAxis({ coaches, selected, onSelect }: {
+/* ---- 2 suivis : double demi-cercle symétrique ---- */
+function DoubleGauge({ coaches, scores, selected, onSelect }: {
   coaches: Active[]
+  scores: Record<string, number>
   selected: number | null
   onSelect: (index: number) => void
 }) {
+  const size = 340
+  const cx = 170
+  const cy = 124
+  const radius = 92
+  const point = (angle: number, r: number) => {
+    const rad = (angle * Math.PI) / 180
+    return { x: cx + Math.cos(rad) * r, y: cy + Math.sin(rad) * r }
+  }
+  const leftPath = `M ${cx} ${cy - radius} A ${radius} ${radius} 0 0 0 ${cx} ${cy + radius}`
+  const rightPath = `M ${cx} ${cy - radius} A ${radius} ${radius} 0 0 1 ${cx} ${cy + radius}`
+  const leftTicks = Array.from({ length: 13 }, (_, index) => 270 + index * 15)
+  const rightTicks = Array.from({ length: 13 }, (_, index) => -90 + index * 15)
+
   return (
-    <div className="life-bipolar">
-      {coaches.map(({ coach, secondary }, index) => {
-        const score = scoreFor(coach, secondary)
+    <svg className="life-double" viewBox={`0 0 ${size} 272`} role="img" aria-label="Radar de vie sur 2 suivis">
+      <defs>
+        <linearGradient id="doubleGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FF5B4D" />
+          <stop offset="50%" stopColor="#C98AF2" />
+          <stop offset="100%" stopColor="#5B6BFF" />
+        </linearGradient>
+      </defs>
+
+      {coaches.map(({ coach }, index) => {
+        const isRight = index === 1
+        const score = scores[coach.id] ?? 0
         const [domainLabel, firstName] = splitLabel(coach)
+        const ticks = isRight ? rightTicks : leftTicks
+        const path = isRight ? rightPath : leftPath
         return (
-          <button
+          <g
             key={coach.id}
-            className={'life-pole' + (index === 1 ? ' right' : '') + (selected === index ? ' sel' : '')}
-            onClick={() => onSelect(index)}
+            className={'life-half' + (selected === index ? ' sel' : '')}
+            role="button"
+            tabIndex={0}
             aria-label={`Inspecter l’objectif ${domainLabel} de ${firstName}`}
+            onClick={() => onSelect(index)}
+            onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') onSelect(index) }}
           >
-            <span className="life-pole-score">{score}</span>
-            <span className="life-pole-name">{domainLabel} · {firstName}</span>
-          </button>
+            {ticks.map(angle => {
+              const inner = point(angle, radius - 10)
+              const outer = point(angle, radius + 1)
+              return <line key={angle} x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} className="life-half-tick" />
+            })}
+            <path d={path} className="life-half-track" />
+            <path d={path} pathLength={100} className="life-half-arc" style={{ strokeDasharray: `${score} 100` }} />
+            <path d={path} className="life-half-hit" />
+            <text
+              x={isRight ? 334 : 6}
+              y={242}
+              textAnchor={isRight ? 'end' : 'start'}
+              className="life-half-name"
+            >
+              {domainLabel} · {firstName}
+            </text>
+            <text
+              x={isRight ? 334 : 6}
+              y={256}
+              textAnchor={isRight ? 'end' : 'start'}
+              className="life-half-objective"
+            >
+              {fallbackGoal(coach).objective}
+            </text>
+            <text
+              x={isRight ? 330 : 10}
+              y={108}
+              textAnchor={isRight ? 'end' : 'start'}
+              className="life-half-score"
+            >
+              {score}
+            </text>
+          </g>
         )
       })}
-      <span className="life-axis" aria-hidden>
-        <i style={{ left: `${scoreFor(coaches[0].coach, coaches[0].secondary)}%` }} />
-        <i style={{ left: `${scoreFor(coaches[1].coach, coaches[1].secondary)}%` }} />
-      </span>
-    </div>
+
+      <circle cx={cx} cy={cy} r="4" className="life-double-center" />
+    </svg>
   )
 }
 
 /* ---- 3 suivis et plus : polygone à N sommets ---- */
-function PolygonRadar({ coaches, selected, onSelect, bump }: {
+function PolygonRadar({ coaches, scores, selected, onSelect }: {
   coaches: Active[]
+  scores: Record<string, number>
   selected: number | null
   onSelect: (index: number) => void
-  bump: Record<string, number>
 }) {
-  const size = 340
+  const size = 420
   const cx = size / 2
-  const cy = size / 2
-  const radius = 98
+  const cy = 196
+  const radius = 108
   const count = coaches.length
   const angles = coaches.map((_, index) => (-90 + (index * 360) / count) * Math.PI / 180)
-  const animated = useTween(bump)
+  const animated = useTween(scores)
   const point = (index: number, percent: number) => ({
     x: cx + Math.cos(angles[index]) * (radius * Math.min(100, percent)) / 100,
     y: cy + Math.sin(angles[index]) * (radius * Math.min(100, percent)) / 100,
   })
   const scoreAt = (index: number) => {
-    const { coach, secondary } = coaches[index]
-    return scoreFor(coach, secondary) + (animated[coach.id] ?? 0)
+    const { coach } = coaches[index]
+    return Math.max(0, animated[coach.id] ?? scores[coach.id] ?? 0)
   }
+  const viewBoxHeight = Math.max(300, Math.round(
+    Math.max(...coaches.map((_, index) => cy + Math.sin(angles[index]) * (radius + 30) + 21)) + 15,
+  ))
 
   return (
-    <svg className="life-radar" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Radar de vie sur ${count} suivis`}>
+    <svg className="life-radar" viewBox={`0 0 ${size} ${viewBoxHeight}`} role="img" aria-label={`Radar de vie sur ${count} suivis`}>
       <defs>
         <linearGradient id="lifeRadarStroke" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#FF5B4D" />
@@ -183,7 +283,6 @@ function PolygonRadar({ coaches, selected, onSelect, bump }: {
               x1={cx} y1={cy} x2={end.x} y2={end.y}
               className="life-radar-hit"
               onClick={() => onSelect(index)}
-              aria-label={`Inspecter l’axe ${dom(coach.domainId).label}`}
             />
           </g>
         )
@@ -213,8 +312,8 @@ function PolygonRadar({ coaches, selected, onSelect, bump }: {
 
       {coaches.map(({ coach }, index) => {
         const angle = angles[index]
-        const lx = cx + Math.cos(angle) * (radius + 27)
-        const ly = cy + Math.sin(angle) * (radius + 27)
+        const lx = cx + Math.cos(angle) * (radius + 30)
+        const ly = cy + Math.sin(angle) * (radius + 30)
         const anchor = Math.cos(angle) > 0.35 ? 'start' : Math.cos(angle) < -0.35 ? 'end' : 'middle'
         const above = Math.sin(angle) < -0.4
         const [domainLabel, firstName] = splitLabel(coach)
@@ -224,11 +323,13 @@ function PolygonRadar({ coaches, selected, onSelect, bump }: {
             className={'life-radar-label-group' + (selected === index ? ' sel' : '')}
             onClick={() => onSelect(index)}
             role="button"
+            tabIndex={0}
+            onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') onSelect(index) }}
             aria-label={`Inspecter ${domainLabel} · ${firstName}`}
           >
-            <text x={lx} y={ly + (above ? -6 : 0)} textAnchor={anchor} className="life-radar-label">
+            <text x={lx} y={ly + (above ? -15 : 9)} textAnchor={anchor} className="life-radar-label">
               <tspan x={lx}>{domainLabel}</tspan>
-              <tspan x={lx} dy="11" className="life-radar-sublabel">{firstName}</tspan>
+              <tspan x={lx} dy="11">· {firstName}</tspan>
             </text>
           </g>
         )
@@ -237,28 +338,41 @@ function PolygonRadar({ coaches, selected, onSelect, bump }: {
   )
 }
 
-function LifeRadar({ coaches, selected, onSelect, bump }: {
+function LifeRadar({ coaches, scores, progress, selected, onSelect, onExplore }: {
   coaches: Active[]
+  scores: Record<string, number>
+  progress: Record<string, number>
   selected: number | null
   onSelect: (index: number) => void
-  bump: Record<string, number>
+  onExplore?: () => void
 }) {
+  if (coaches.length === 0) return <EmptyRadar onExplore={onExplore} />
   if (coaches.length === 1) {
-    return <SingleGauge coach={coaches[0].coach} selected={selected === 0} onSelect={() => onSelect(0)} />
+    return (
+      <SingleGauge
+        active={coaches[0]}
+        score={scores[coaches[0].coach.id] ?? 0}
+        selected={selected === 0}
+        onSelect={() => onSelect(0)}
+        progress={progress}
+      />
+    )
   }
-  if (coaches.length === 2) return <BipolarAxis coaches={coaches} selected={selected} onSelect={onSelect} />
-  return <PolygonRadar coaches={coaches} selected={selected} onSelect={onSelect} bump={bump} />
+  if (coaches.length === 2) {
+    return <DoubleGauge coaches={coaches} scores={scores} selected={selected} onSelect={onSelect} />
+  }
+  return <PolygonRadar coaches={coaches} scores={scores} selected={selected} onSelect={onSelect} />
 }
 
 /* ---- inspecteur compact : objectif clé du domaine ---- */
-function GoalInspector({ active, checks, onValidate }: {
+function GoalInspector({ active, progress, onAdvance }: {
   active: Active
-  checks: number
-  onValidate: () => void
+  progress: Record<string, number>
+  onAdvance: () => void
 }) {
-  const goal = SPEC_GOALS[active.coach.id] ?? { objective: 'Avancer à votre rythme', done: 1, total: 3, unit: 'étapes' }
-  const done = Math.min(goal.total, goal.done + checks)
-  const pct = Math.round((done / goal.total) * 100)
+  const goal = fallbackGoal(active.coach)
+  const done = Math.min(goal.total, progress[active.coach.id] ?? goal.done)
+  const pct = Math.round((done / Math.max(1, goal.total)) * 100)
   const complete = done >= goal.total
   const [domainLabel, firstName] = splitLabel(active.coach)
   return (
@@ -271,67 +385,54 @@ function GoalInspector({ active, checks, onValidate }: {
       <div className="life-inspect-bar"><i style={{ width: `${pct}%` }} /></div>
       <div className="life-inspect-foot">
         <span>{done}/{goal.total} {goal.unit}</span>
-        <button className={'life-inspect-btn' + (complete ? ' done' : '')} onClick={onValidate} disabled={complete}>
-          {complete ? <><Icon name="check" size={12} /> Objectif atteint</> : <>Valider l’étape <Icon name="arrow-right" size={12} /></>}
+        <button className={'life-inspect-btn' + (complete ? ' done' : '')} onClick={onAdvance} disabled={complete}>
+          {complete
+            ? <><Icon name="check" size={12} /> Palier atteint</>
+            : <>Enregistrer une avancée <Icon name="arrow-right" size={12} /></>}
         </button>
       </div>
+      {complete && <p className="life-inspect-note"><Icon name="edit" size={11} /> Entrée datée ajoutée au Carnet d’évolution.</p>}
     </div>
   )
 }
 
-export function EcosystemSpec({ program = false, onContactCoach }: {
+export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
   program?: boolean
   onContactCoach?: (coachId: string) => void
+  onExplore?: () => void
 }) {
-  const { goals } = useStore()
-  const [extras, setExtras] = useState<string[]>(initialExtras)
+  const { goals, extraCoachIds, setExtraCoachIds, goalProgress, advanceGoal } = useStore()
   const [openDomain, setOpenDomain] = useState<SpecDomainId | null>(null)
+  const [focusCoachId, setFocusCoachId] = useState<string | undefined>(undefined)
   const [selected, setSelected] = useState<number | null>(0)
-  const [checks, setChecks] = useState<Record<string, number>>({})
 
-  useEffect(() => {
-    try { window.localStorage.setItem(EXTRA_KEY, JSON.stringify(extras)) } catch { /* stockage indisponible */ }
-  }, [extras])
+  const active = useMemo<Active[]>(
+    () => specActiveCoaches(goals, extraCoachIds, program),
+    [goals, extraCoachIds, program],
+  )
 
-  const domains = useMemo<SpecDomainId[]>(() => {
-    const valid = goals.filter((goal): goal is SpecDomainId => SPEC_DOMAINS.some(domain => domain.id === goal))
-    return valid.length > 0 ? valid : ['sport', 'mental']
-  }, [goals])
-
-  const active = useMemo<Active[]>(() => {
-    if (program) return SPEC_EVOLIA_TEAM.map(member => ({ coach: member.coach, secondary: !member.referent }))
-    return [
-      ...domains.map(domainId => ({ coach: coachFor(domainId), secondary: false })),
-      ...extras
-        .map(id => SPEC_EXTRA_COACHES.find(coach => coach.id === id))
-        .filter((coach): coach is SpecCoach => Boolean(coach) && domains.includes(coach!.domainId))
-        .map(coach => ({ coach, secondary: true })),
-    ]
-  }, [domains, extras, program])
-
-  const bump = useMemo(() => {
+  const scores = useMemo(() => {
     const out: Record<string, number> = {}
-    for (const { coach } of active) out[coach.id] = (checks[coach.id] ?? 0) * 7
+    for (const { coach, secondary } of active) out[coach.id] = scoreFor(coach, Boolean(secondary), goalProgress)
     return out
-  }, [active, checks])
+  }, [active, goalProgress])
 
   useEffect(() => {
-    setSelected(current => (current === null || current >= active.length ? 0 : current))
+    setSelected(current => {
+      if (active.length === 0) return null
+      return current === null || current >= active.length ? 0 : current
+    })
   }, [active.length])
 
   const followedIds = active.map(item => item.coach.id)
   const selectedActive = selected !== null ? active[selected] : null
 
   const toggleExtra = (coachId: string) => {
-    setExtras(current => current.includes(coachId) ? current.filter(id => id !== coachId) : [...current, coachId])
+    setExtraCoachIds(current => current.includes(coachId) ? current.filter(id => id !== coachId) : [...current, coachId])
   }
 
   const openCoachPage = (coach: SpecCoach) => {
-    if (program) {
-      const index = active.findIndex(item => item.coach.id === coach.id)
-      if (index >= 0) setSelected(index)
-      return
-    }
+    setFocusCoachId(coach.id)
     setOpenDomain(coach.domainId)
   }
 
@@ -365,13 +466,13 @@ export function EcosystemSpec({ program = false, onContactCoach }: {
 
         {program && (
           <div className="evol-team">
-            {SPEC_EVOLIA_TEAM.map(member => (
-              <div className="evol-team-row" key={member.coach.id}>
+            {active.map(({ coach }) => (
+              <div className="evol-team-row" key={coach.id}>
                 <span className="evol-team-name">
-                  <strong>{member.coach.name}</strong>
-                  {member.referent && <span className="evol-team-badge">Référente</span>}
+                  <strong>{coach.name}</strong>
+                  {coach.id === 'camille' && <span className="evol-team-badge">Référente</span>}
                 </span>
-                <span>{member.role}</span>
+                <span>{coach.role}</span>
               </div>
             ))}
           </div>
@@ -384,18 +485,19 @@ export function EcosystemSpec({ program = false, onContactCoach }: {
           </div>
           <LifeRadar
             coaches={active}
+            scores={scores}
+            progress={goalProgress}
             selected={selected}
             onSelect={index => setSelected(index)}
-            bump={bump}
+            onExplore={onExplore}
           />
-          {selectedActive ? (
+          {active.length === 0 ? (
+            <p className="life-radar-hint">Un coach suffit pour dessiner votre premier axe.</p>
+          ) : selectedActive ? (
             <GoalInspector
               active={selectedActive}
-              checks={checks[selectedActive.coach.id] ?? 0}
-              onValidate={() => setChecks(current => ({
-                ...current,
-                [selectedActive.coach.id]: (current[selectedActive.coach.id] ?? 0) + 1,
-              }))}
+              progress={goalProgress}
+              onAdvance={() => advanceGoal(selectedActive.coach.id)}
             />
           ) : (
             <p className="life-radar-hint">Touchez un sommet pour afficher son objectif clé.</p>
@@ -406,8 +508,9 @@ export function EcosystemSpec({ program = false, onContactCoach }: {
       {openDomain && (
         <DomainPage
           domainId={openDomain}
+          focusCoachId={focusCoachId}
           followedIds={followedIds}
-          onBack={() => setOpenDomain(null)}
+          onBack={() => { setOpenDomain(null); setFocusCoachId(undefined) }}
           onContact={(coachId) => { setOpenDomain(null); onContactCoach?.(coachId) }}
           onToggleFollow={toggleExtra}
         />

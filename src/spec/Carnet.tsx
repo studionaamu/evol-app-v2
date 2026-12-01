@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
+import { useStore } from '../store'
 import {
-  CARNET_KEY, SPEC_DOMAINS, readCarnetNotes,
-  type CarnetNote, type SpecDomainId,
+  SPEC_DOMAINS, type SpecDomainId,
 } from './data'
 
 /* ============================================================
@@ -21,7 +21,7 @@ const formatNoteDate = (iso: string) => {
 }
 
 export function CarnetPage({ onBack }: { onBack?: () => void }) {
-  const [notes, setNotes] = useState<CarnetNote[]>(() => readCarnetNotes())
+  const { carnetNotes: notes, addCarnetNote } = useStore()
   const [draft, setDraft] = useState('')
   const [domain, setDomain] = useState<SpecDomainId>('mental')
   const [filter, setFilter] = useState<SpecDomainId | null>(null)
@@ -36,10 +36,6 @@ export function CarnetPage({ onBack }: { onBack?: () => void }) {
   )
 
   useEffect(() => {
-    try { window.localStorage.setItem(CARNET_KEY, JSON.stringify(notes)) } catch { /* stockage indisponible */ }
-  }, [notes])
-
-  useEffect(() => {
     if (!saved) return
     const timer = window.setTimeout(() => setSaved(false), 2600)
     return () => window.clearTimeout(timer)
@@ -48,7 +44,7 @@ export function CarnetPage({ onBack }: { onBack?: () => void }) {
   const addNote = () => {
     const text = draft.trim()
     if (!text) return
-    setNotes(current => [{ id: 'n' + Date.now(), date: today, domain, text }, ...current])
+    addCarnetNote({ date: today, domain, text })
     setDraft('')
     setSaved(true)
   }

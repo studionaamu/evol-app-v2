@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { Avatar, EvaAvatar, ThemeToggle } from './bits'
-import { useStore } from './store'
+import { useStore, type SpecDevice } from './store'
 import {
   COACHES, IMAGES, COACH_CLIENTS, COACH_GROUPS, COACH_CALLS, SESSIONS,
   INITIAL_VITRINE_PROGRAMS, INITIAL_FREEBIES, INITIAL_GALLERY, EVA_SESSION_REPORTS,
   type Consent, type CoachClient, type CoachGroup, type CoachCall,
   type CoachProgram, type CoachMedia,
 } from './data'
+import { DEVICE_METRICS, type DeviceMetric } from './spec/data'
 import { CallScreen } from './screens2'
 
 export type CoachTab = 'bord' | 'vitrine' | 'clients' | 'messagerie' | 'reglages'
@@ -18,10 +20,9 @@ export type VitrineSub = 'business' | 'programmes' | 'creneaux' | 'galerie'
    ===================================================== */
 
 export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogout: () => void }) {
-  const { name, avatar, setAvatar, guest, reset, role, theme, setTheme, program } = useStore()
+  const { name, avatar, setAvatar, guest, reset, role, theme, setTheme, program, devices, disconnectDevice } = useStore()
   const [openInfo, setOpenInfo] = useState<keyof Consent | null>(null)
-  const [watch, setWatch] = useState(true)
-  const [scale, setScale] = useState(true)
+  const [deviceId, setDeviceId] = useState<string | null>(null)
   const avatarInput = useRef<HTMLInputElement>(null)
   const changeAvatar = (file?: File) => {
     if (!file || !file.type.startsWith('image/')) return
@@ -70,25 +71,37 @@ export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogo
         <div className="card-kicker"><Icon name="watch" size={13} /> OBJETS CONNECTÉS</div>
         <p>Les appareils associés à votre suivi. Vous pouvez les déconnecter à tout moment.</p>
 
-        <div className="settings-object">
-          <span className="settings-object-ico"><Icon name="watch" size={18} /></span>
-          <div className="settings-object-copy">
-            <strong>Apple Watch Series 9</strong>
-            <em>Montre connectée · Sport & récupération</em>
+        {devices.map(device => (
+          <div
+            className={'settings-object' + (device.connected ? '' : ' clickable')}
+            key={device.id}
+            role={device.connected ? undefined : 'button'}
+            tabIndex={device.connected ? undefined : 0}
+            onClick={() => { if (!device.connected) setDeviceId(device.id) }}
+            onKeyDown={event => { if (!device.connected && (event.key === 'Enter' || event.key === ' ')) setDeviceId(device.id) }}
+          >
+            <span className="settings-object-ico"><Icon name={device.icon} size={18} /></span>
+            <div className="settings-object-copy">
+              <strong>{device.name}</strong>
+              <em>{device.detail}</em>
+            </div>
+            <span className={'settings-object-badge' + (device.connected ? ' on' : '')}><i /> {device.connected ? 'Connecté' : 'Non connecté'}</span>
+            <button
+              className="settings-object-btn"
+              onClick={event => {
+                event.stopPropagation()
+                if (device.connected) disconnectDevice(device.id)
+                else setDeviceId(device.id)
+              }}
+            >
+              {device.connected ? 'Déconnecter' : 'Connecter'}
+            </button>
           </div>
-          <span className={'settings-object-badge' + (watch ? ' on' : '')}><i /> {watch ? 'Connecté' : 'Non connecté'}</span>
-          <button className="settings-object-btn" onClick={() => setWatch(v => !v)}>{watch ? 'Déconnecter' : 'Connecter'}</button>
-        </div>
+        ))}
 
-        <div className="settings-object">
-          <span className="settings-object-ico"><Icon name="scale" size={18} /></span>
-          <div className="settings-object-copy">
-            <strong>Balance Withings Body+</strong>
-            <em>Balance connectée · Nutrition</em>
-          </div>
-          <span className={'settings-object-badge' + (scale ? ' on' : '')}><i /> {scale ? 'Connecté' : 'Non connecté'}</span>
-          <button className="settings-object-btn" onClick={() => setScale(v => !v)}>{scale ? 'Déconnecter' : 'Connecter'}</button>
-        </div>
+        <button className="settings-add-device" onClick={() => setDeviceId('new')}>
+          <Icon name="plus" size={14} /><span>Ajouter un appareil</span>
+        </button>
       </section>
 
       {program && (
@@ -153,8 +166,109 @@ export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogo
         <Icon name="close" size={15} /> {guest ? 'Quitter le mode invité' : 'Se déconnecter'}
       </button>
       <footer className="tab-footer">Evol v1.0 · © 2026 · hébergé en UE</footer>
+
+      {deviceId && (
+        <DeviceConnectSheet
+          key={deviceId}
+          open
+          device={deviceId !== 'new' ? devices.find(item => item.id === deviceId) : undefined}
+          onClose={() => setDeviceId(null)}
+        />
+      )}
     </div>
   )
+}
+
+/* ---------- connexion guidée d’un objet, en 3 étapes ---------- */
+
+function DeviceConnectSheet({ open, device, onClose }: {
+  open: boolean
+  device?: SpecDevice
+  onClose: () => void
+}) {
+  const { connectDevice } = useStore()
+  const [step, setStep] = useState(1)
+  const [metric, setMetric] = useState<DeviceMetric>(device?.metric ?? 'sessions')
+  if (!open) return null
+  const selectedMetric = DEVICE_METRICS.find(item => item.id === metric) ?? DEVICE_METRICS[0]
+
+  const authorize = () => {
+    connectDevice({
+      id: device?.id ?? `device-${Date.now()}`,
+      name: device?.name ?? 'Nouvel appareil',
+      detail: device?.detail ?? `${selectedMetric.label} · ${selectedMetric.domainId}`,
+      domainId: selectedMetric.domainId,
+      icon: selectedMetric.id === 'weight' ? 'scale' : 'watch',
+      metric: selectedMetric.id,
+    })
+    setStep(3)
+  }
+
+  return createPortal((
+    <div className="spec-sheet-backdrop" onClick={onClose}>
+      <div className="spec-sheet device-sheet" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Connecter un appareil">
+        <div className="spec-sheet-handle" />
+        <div className="spec-sheet-top">
+          <span>OBJET CONNECTÉ · ÉTAPE {step} / 3</span>
+          <button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="close" size={16} /></button>
+        </div>
+
+        {step === 1 && (
+          <>
+            <h2>Quelle métrique<br />voulez-vous suivre ?</h2>
+            <p>{device?.name ?? 'Votre appareil'} alimentera uniquement le domaine choisi.</p>
+            <div className="device-metrics">
+              {DEVICE_METRICS.map(item => (
+                <button
+                  key={item.id}
+                  className={'device-metric' + (metric === item.id ? ' on' : '')}
+                  onClick={() => setMetric(item.id)}
+                  aria-pressed={metric === item.id}
+                >
+                  <span className="device-metric-ico"><Icon name={item.id === 'weight' ? 'scale' : item.id === 'sessions' ? 'activity' : item.id === 'sleep' ? 'moon' : 'heart'} size={17} /></span>
+                  <span><strong>{item.label}</strong><em>{item.detail}</em></span>
+                  <span className={'cbox' + (metric === item.id ? ' on' : '')}>{metric === item.id && <Icon name="check" size={12} strokeWidth={2.5} />}</span>
+                </button>
+              ))}
+            </div>
+            <button className="btn btn-primary" onClick={() => setStep(2)}>
+              <span>Continuer</span><Icon name="arrow-right" size={16} />
+            </button>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <h2>Votre santé,<br />sous votre contrôle.</h2>
+            <p>Evol lit uniquement les mesures nécessaires au suivi choisi.</p>
+            <div className="device-scope">
+              <div>
+                <span className="device-scope-label"><Icon name="check" size={12} /> Ce qui est lu</span>
+                <p>{selectedMetric.detail} Aucune autre donnée de l’appareil n’est importée.</p>
+              </div>
+              <div>
+                <span className="device-scope-label off"><Icon name="lock" size={12} /> Ce qui n’est jamais lu</span>
+                <p>Vos messages, vos notes personnelles de carnet et vos échanges avec votre coach.</p>
+              </div>
+            </div>
+            <p className="device-consent"><Icon name="shield" size={12} /> Votre coach ne voit rien sans votre accord. Vous pouvez déconnecter l’appareil à tout moment.</p>
+            <button className="btn btn-primary" onClick={authorize}><Icon name="check" size={15} /><span>Autoriser</span></button>
+            <button className="spec-skip" onClick={() => setStep(1)}>Revenir au choix de la métrique</button>
+          </>
+        )}
+
+        {step === 3 && (
+          <div className="spec-connected-done">
+            <span className="coach-signup-check"><Icon name="check" size={26} /></span>
+            <div className="prog-kicker">CONNEXION RÉUSSIE</div>
+            <h2>Appareil connecté<br />· Données à jour</h2>
+            <p>{device?.name ?? 'Nouvel appareil'} est relié au suivi {selectedMetric.label.toLowerCase()} de votre écosystème.</p>
+            <button className="btn btn-primary" onClick={onClose}><span>Terminer</span><Icon name="check" size={16} /></button>
+          </div>
+        )}
+      </div>
+    </div>
+  ), document.body)
 }
 
 /* =====================================================

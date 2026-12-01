@@ -190,12 +190,23 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
 ]
 
 export const SPEC_NEXT_SESSIONS: Record<string, { date: string; time: string; format: string }> = {
+  camille: { date: 'Jeudi 10 décembre', time: '10:00', format: 'Visio' },
   marc: { date: 'Jeudi 3 décembre', time: '18:00', format: 'Visio' },
   nora: { date: 'Vendredi 4 décembre', time: '12:30', format: 'Visio' },
   elodie: { date: 'Lundi 7 décembre', time: '17:00', format: 'Visio' },
   karim: { date: 'Mardi 8 décembre', time: '14:00', format: 'Visio' },
   helene: { date: 'Mercredi 9 décembre', time: '11:00', format: 'Visio' },
 }
+
+/* Métriques proposées lors de la connexion guidée d’un objet. */
+export type DeviceMetric = 'sessions' | 'weight' | 'sleep' | 'heart'
+
+export const DEVICE_METRICS: { id: DeviceMetric; label: string; domainId: SpecDomainId; detail: string }[] = [
+  { id: 'sessions', label: 'Séances', domainId: 'sport', detail: 'Durée, activité et récupération.' },
+  { id: 'weight', label: 'Poids', domainId: 'nutrition', detail: 'Poids et composition corporelle.' },
+  { id: 'sleep', label: 'Sommeil', domainId: 'mental', detail: 'Durée et qualité des nuits.' },
+  { id: 'heart', label: 'Fréquence cardiaque', domainId: 'mental', detail: 'FC au repos et variabilité.' },
+]
 
 export type SpecTestimonial = {
   name: string
@@ -360,3 +371,23 @@ export function readCarnetNotes(): CarnetNote[] {
 }
 
 export const specDomainLabel = (id: SpecDomainId) => dom(id).label
+
+/* Coachs réellement actifs : domaines choisis, coachs supplémentaires et
+   équipe EVOLIA lorsque le parcours est activé. Sert au radar comme au tiroir
+   de saisie, afin que les deux surfaces restent synchronisées. */
+export function specActiveCoaches(goals: string[], extraIds: string[], program = false): SpecActiveCoach[] {
+  if (program) {
+    return SPEC_EVOLIA_TEAM.map(member => ({ coach: member.coach, domainId: member.coach.domainId, secondary: !member.referent }))
+  }
+  const domains = goals.filter((goal): goal is SpecDomainId => SPEC_DOMAINS.some(domain => domain.id === goal))
+  const primary: SpecActiveCoach[] = domains.map(domainId => ({ coach: coachFor(domainId), domainId, secondary: false }))
+  const extras: SpecActiveCoach[] = extraIds
+    .map(id => SPEC_EXTRA_COACHES.find(coach => coach.id === id))
+    .filter((coach): coach is SpecCoach => Boolean(coach) && domains.includes(coach!.domainId))
+    .map(coach => ({ coach, domainId: coach.domainId, secondary: true }))
+  return [...primary, ...extras]
+}
+
+export function specActiveDomains(active: SpecActiveCoach[]): SpecDomainId[] {
+  return SPEC_DOMAINS.map(domain => domain.id).filter(id => active.some(item => item.domainId === id))
+}

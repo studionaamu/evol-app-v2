@@ -1,8 +1,12 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { THREADS, DEFAULT_CONSENT, COACHES, CHAT_SEED, type Consent, type QuizMode, type Thread } from './data'
 import { MOCK_ENTRIES } from './data/mock'
 import { localDayKey } from './lib/radar'
 import type { EntryRecord } from './types/evol'
+import {
+  CARNET_KEY, CARNET_SEED, SPEC_COACHES, SPEC_EVOLIA_REFERENT, SPEC_EXTRA_COACHES, SPEC_GOALS,
+  readCarnetNotes, type CarnetNote, type DeviceMetric, type SpecDomainId,
+} from './spec/data'
 
 type Role = 'coache' | 'coach'
 type Tab = 'hub' | 'ecosystem' | 'explorer' | 'carnet' | 'synergy' | 'profile'
@@ -15,6 +19,34 @@ export type Personalization = {
   avoid: string[]
   quizMode: QuizMode | null
   feedback: Record<string, EvaFeedback>
+}
+
+export type SpecQuickTask = { id: string; label: string; done: boolean }
+
+export type SpecQuickState = {
+  session: string | null
+  duration: number
+  feeling: number
+  hydration: number
+  caloriesEnabled: boolean
+  calories: number
+  meal: { title: string; kcal: number } | null
+  mood: number | null
+  energy: number | null
+  sleepHours: number
+  sleepQuality: number
+  tasks: SpecQuickTask[]
+  lastSavedAt: number | null
+}
+
+export type SpecDevice = {
+  id: string
+  name: string
+  detail: string
+  domainId: SpecDomainId
+  icon: 'watch' | 'scale'
+  connected: boolean
+  metric?: DeviceMetric
 }
 
 type Store = {
@@ -51,6 +83,19 @@ type Store = {
   entries: EntryRecord[]
   setEntries: React.Dispatch<React.SetStateAction<EntryRecord[]>>
   addEntries: (records: EntryRecord[]) => void
+  extraCoachIds: string[]
+  setExtraCoachIds: React.Dispatch<React.SetStateAction<string[]>>
+  goalProgress: Record<string, number>
+  advanceGoal: (coachId: string, amount?: number) => void
+  carnetNotes: CarnetNote[]
+  addCarnetNote: (note: Omit<CarnetNote, 'id'> & { id?: string }) => void
+  quick: SpecQuickState
+  updateQuick: (patch: Partial<SpecQuickState>) => void
+  addWater: () => void
+  toggleTask: (id: string) => void
+  devices: SpecDevice[]
+  connectDevice: (device: Omit<SpecDevice, 'connected'>) => void
+  disconnectDevice: (id: string) => void
   checkinDate: string | null
   setCheckinDate: (date: string | null) => void
   consent: Consent
@@ -98,6 +143,109 @@ function initialTheme(): Theme {
 const ENTRIES_KEY = 'evol-v1-entries'
 const CHECKIN_KEY = 'evol-v1-checkin-date'
 const GOALS_KEY = 'evol-v1-goals'
+const EXTRA_COACH_KEY = 'evol-v1-extra-coaches'
+const GOAL_PROGRESS_KEY = 'evol-v1-goal-progress'
+const QUICK_KEY = 'evol-v1-quick'
+const DEVICES_KEY = 'evol-v1-devices'
+
+const DEFAULT_QUICK: SpecQuickState = {
+  session: null,
+  duration: 20,
+  feeling: 7,
+  hydration: 5,
+  caloriesEnabled: true,
+  calories: 1860,
+  meal: null,
+  mood: 4,
+  energy: 3,
+  sleepHours: 7.3,
+  sleepQuality: 4,
+  tasks: [
+    { id: 't1', label: 'Une priorité, pas dix', done: true },
+    { id: 't2', label: '20 min sans notification', done: true },
+    { id: 't3', label: 'Poser la journée le soir', done: false },
+  ],
+  lastSavedAt: null,
+}
+
+const DEFAULT_DEVICES: SpecDevice[] = [
+  { id: 'watch', name: 'Apple Watch Series 9', detail: 'Montre connectée · Sport', domainId: 'sport', icon: 'watch', connected: true, metric: 'sessions' },
+  { id: 'scale', name: 'Balance Withings Body+', detail: 'Balance connectée · Nutrition', domainId: 'nutrition', icon: 'scale', connected: false },
+  { id: 'ring', name: 'Bague Oura', detail: 'Bague connectée · Mental', domainId: 'mental', icon: 'watch', connected: false },
+]
+
+function initialExtraCoachIds(): string[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(EXTRA_COACH_KEY)
+    const parsed = raw ? JSON.parse(raw) : null
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function defaultGoalProgress(): Record<string, number> {
+  return Object.fromEntries(Object.entries(SPEC_GOALS).map(([id, goal]) => [id, goal.done]))
+}
+
+function initialGoalProgress(): Record<string, number> {
+  const base = defaultGoalProgress()
+  if (typeof window === 'undefined') return base
+  try {
+    const raw = window.localStorage.getItem(GOAL_PROGRESS_KEY)
+    const saved = raw ? JSON.parse(raw) : null
+    if (!saved || typeof saved !== 'object') return base
+    for (const [id, value] of Object.entries(saved)) {
+      if (id in base && typeof value === 'number' && Number.isFinite(value)) {
+        base[id] = Math.max(0, Math.min(SPEC_GOALS[id].total, Math.round(value)))
+      }
+    }
+    return base
+  } catch {
+    return base
+  }
+}
+
+function initialQuick(): SpecQuickState {
+  if (typeof window === 'undefined') return DEFAULT_QUICK
+  try {
+    const raw = window.localStorage.getItem(QUICK_KEY)
+    if (!raw) return DEFAULT_QUICK
+    const saved = JSON.parse(raw) as Partial<SpecQuickState>
+    return {
+      ...DEFAULT_QUICK,
+      ...saved,
+      tasks: Array.isArray(saved.tasks) && saved.tasks.every(task => task && typeof task.id === 'string')
+        ? saved.tasks
+        : DEFAULT_QUICK.tasks,
+    }
+  } catch {
+    return DEFAULT_QUICK
+  }
+}
+
+function initialDevices(): SpecDevice[] {
+  if (typeof window === 'undefined') return DEFAULT_DEVICES
+  try {
+    const raw = window.localStorage.getItem(DEVICES_KEY)
+    if (!raw) return DEFAULT_DEVICES
+    const saved = JSON.parse(raw) as unknown
+    if (!Array.isArray(saved) || !saved.every(item => item && typeof item.id === 'string')) return DEFAULT_DEVICES
+    return saved as SpecDevice[]
+  } catch {
+    return DEFAULT_DEVICES
+  }
+}
+
+function specCoachDomain(coachId: string): SpecDomainId {
+  const all = [
+    ...Object.values(SPEC_COACHES),
+    ...SPEC_EXTRA_COACHES,
+    SPEC_EVOLIA_REFERENT,
+  ]
+  return all.find(coach => coach.id === coachId)?.domainId ?? 'sport'
+}
 
 function initialGoals(): string[] {
   if (typeof window === 'undefined') return ['sport', 'mental']
@@ -150,10 +298,71 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [followedCoachIds, setFollowedCoachIds] = useState<string[]>(['camille', 'nora'])
   const [selectedRadarAxis, setSelectedRadarAxis] = useState<string | null>('Sommeil')
   const [entries, setEntries] = useState<EntryRecord[]>(initialEntries)
+  const [extraCoachIds, setExtraCoachIds] = useState<string[]>(initialExtraCoachIds)
+  const [goalProgress, setGoalProgress] = useState<Record<string, number>>(initialGoalProgress)
+  const [carnetNotes, setCarnetNotes] = useState<CarnetNote[]>(() => readCarnetNotes())
+  const [quick, setQuick] = useState<SpecQuickState>(initialQuick)
+  const [devices, setDevices] = useState<SpecDevice[]>(initialDevices)
   const [checkinDate, setCheckinDate] = useState<string | null>(initialCheckinDate)
   const [consent, setConsent] = useState<Consent>(DEFAULT_CONSENT)
   const [quizDomains, setQuizDomains] = useState<string[]>([])
   const [coachClient, setCoachClient] = useState('camille')
+
+  const goalProgressRef = useRef(goalProgress)
+  goalProgressRef.current = goalProgress
+
+  const addCarnetNote = useCallback((note: Omit<CarnetNote, 'id'> & { id?: string }) => {
+    const record: CarnetNote = {
+      ...note,
+      id: note.id ?? `n${Date.now()}${Math.round(Math.random() * 999)}`,
+    }
+    setCarnetNotes(current => current.some(item => item.id === record.id) ? current : [record, ...current])
+  }, [])
+
+  const advanceGoal = useCallback((coachId: string, amount = 1) => {
+    const goal = SPEC_GOALS[coachId]
+    if (!goal) return
+    const current = goalProgressRef.current[coachId] ?? goal.done
+    const next = Math.min(goal.total, current + Math.max(0, Math.round(amount)))
+    if (next <= current) return
+    goalProgressRef.current = { ...goalProgressRef.current, [coachId]: next }
+    setGoalProgress(goalProgressRef.current)
+    if (next >= goal.total) {
+      addCarnetNote({
+        id: `palier-${coachId}-${goal.total}`,
+        date: localDayKey(),
+        domain: specCoachDomain(coachId),
+        text: `Palier atteint : ${goal.total} ${goal.unit} · ${goal.objective}.`,
+      })
+    }
+  }, [addCarnetNote])
+
+  const updateQuick = useCallback((patch: Partial<SpecQuickState>) => {
+    setQuick(current => ({ ...current, ...patch }))
+  }, [])
+
+  const addWater = useCallback(() => {
+    setQuick(current => ({ ...current, hydration: Math.min(12, current.hydration + 1) }))
+  }, [])
+
+  const toggleTask = useCallback((id: string) => {
+    setQuick(current => ({
+      ...current,
+      tasks: current.tasks.map(task => task.id === id ? { ...task, done: !task.done } : task),
+    }))
+  }, [])
+
+  const connectDevice = useCallback((device: Omit<SpecDevice, 'connected'>) => {
+    setDevices(current => {
+      const exists = current.some(item => item.id === device.id)
+      if (!exists) return [...current, { ...device, connected: true }]
+      return current.map(item => item.id === device.id ? { ...item, ...device, connected: true } : item)
+    })
+  }, [])
+
+  const disconnectDevice = useCallback((id: string) => {
+    setDevices(current => current.map(item => item.id === id ? { ...item, connected: false } : item))
+  }, [])
 
   useEffect(() => {
     try { window.localStorage.setItem('evol-personalization', JSON.stringify(personalization)) } catch { /* stockage indisponible */ }
@@ -162,6 +371,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try { window.localStorage.setItem(GOALS_KEY, JSON.stringify(goals)) } catch { /* stockage indisponible */ }
   }, [goals])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(EXTRA_COACH_KEY, JSON.stringify(extraCoachIds)) } catch { /* stockage indisponible */ }
+  }, [extraCoachIds])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(GOAL_PROGRESS_KEY, JSON.stringify(goalProgress)) } catch { /* stockage indisponible */ }
+  }, [goalProgress])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(CARNET_KEY, JSON.stringify(carnetNotes)) } catch { /* stockage indisponible */ }
+  }, [carnetNotes])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(QUICK_KEY, JSON.stringify(quick)) } catch { /* stockage indisponible */ }
+  }, [quick])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(DEVICES_KEY, JSON.stringify(devices)) } catch { /* stockage indisponible */ }
+  }, [devices])
 
   useEffect(() => {
     const root = document.documentElement
@@ -218,6 +447,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     threads, setThreads, followedCoachIds, setFollowedCoachIds, toggleFollowCoach,
     selectedRadarAxis, setSelectedRadarAxis,
     entries, setEntries, addEntries, checkinDate, setCheckinDate,
+    extraCoachIds, setExtraCoachIds, goalProgress, advanceGoal,
+    carnetNotes, addCarnetNote, quick, updateQuick, addWater, toggleTask,
+    devices, connectDevice, disconnectDevice,
     consent, setConsent, quizDomains, setQuizDomains,
     coachClient, setCoachClient,
     reset: () => {
@@ -227,9 +459,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setGoals([])
       setThreads(THREADS); setFollowedCoachIds(['camille', 'nora'])
       setEntries(MOCK_ENTRIES); setCheckinDate(null)
+      setExtraCoachIds([]); setGoalProgress(defaultGoalProgress()); setCarnetNotes(CARNET_SEED)
+      setQuick(DEFAULT_QUICK); setDevices(DEFAULT_DEVICES)
       setConsent(DEFAULT_CONSENT); setQuizDomains([])
     },
-  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, goals, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program])
+  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, goals, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program, extraCoachIds, goalProgress, advanceGoal, carnetNotes, addCarnetNote, quick, updateQuick, addWater, toggleTask, devices, connectDevice, disconnectDevice])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

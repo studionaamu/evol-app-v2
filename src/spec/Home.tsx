@@ -5,9 +5,10 @@ import { Avatar } from '../bits'
 import { QUOTES } from '../data'
 import { useStore } from '../store'
 import {
-  CARNET_KEY, SPEC_DOMAINS, SPEC_NEXT_SESSION, SPEC_NOTIFICATIONS, SPEC_TESTIMONIALS,
-  readCarnetNotes, type CarnetNote, type SpecDomainId, type SpecNotification, type SpecSession,
+  SPEC_DOMAINS, SPEC_NEXT_SESSION, SPEC_NOTIFICATIONS, SPEC_TESTIMONIALS,
+  type SpecDomainId, type SpecNotification, type SpecSession,
 } from './data'
+import { QuickEntrySheet } from './QuickEntry'
 
 /* ============================================================
    ACCUEIL — quatre blocs essentiels, style éditorial aéré
@@ -42,9 +43,25 @@ export function QuoteCard() {
 }
 
 /* ---- prochaine séance : rejoindre en un tap ---- */
-export function SessionCard({ session = SPEC_NEXT_SESSION }: { session?: SpecSession }) {
+export function SessionCard({ session = SPEC_NEXT_SESSION, onExplore }: {
+  session?: SpecSession | null
+  onExplore?: () => void
+}) {
   const [open, setOpen] = useState(false)
   const [joined, setJoined] = useState(false)
+  if (!session) {
+    return (
+      <section className="home-session home-session-empty">
+        <span className="home-session-ico"><Icon name="calendar" size={16} /></span>
+        <div className="home-session-copy">
+          <span>PROCHAINE SÉANCE</span>
+          <strong>Aucune séance planifiée</strong>
+          <em>Choisissez le rythme qui vous convient.</em>
+        </div>
+        <button className="home-session-empty-link" onClick={onExplore}>Explorer <Icon name="arrow-right" size={13} /></button>
+      </section>
+    )
+  }
   const remote = session.format !== 'Présentiel'
   return (
     <>
@@ -160,17 +177,13 @@ export function NotificationsSheet({ open, onClose, onAction }: {
 }
 
 /* ---- carnet d’évolution (bloc d’accueil) ---- */
-export function JournalBlock() {
-  const [notes, setNotes] = useState<CarnetNote[]>(() => readCarnetNotes())
+export function JournalBlock({ onQuick }: { onQuick?: () => void }) {
+  const { carnetNotes: notes, addCarnetNote } = useStore()
   const [draft, setDraft] = useState('')
   const [domain, setDomain] = useState<SpecDomainId>('sport')
   const [saved, setSaved] = useState(false)
   const today = new Date().toISOString().slice(0, 10)
   const sortedNotes = useMemo(() => [...notes].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3), [notes])
-
-  useEffect(() => {
-    try { window.localStorage.setItem(CARNET_KEY, JSON.stringify(notes)) } catch { /* stockage indisponible */ }
-  }, [notes])
 
   useEffect(() => {
     if (!saved) return
@@ -181,7 +194,7 @@ export function JournalBlock() {
   const addNote = () => {
     const text = draft.trim()
     if (!text) return
-    setNotes(current => [{ id: 'n' + Date.now(), date: today, domain, text }, ...current])
+    addCarnetNote({ date: today, domain, text })
     setDraft('')
     setSaved(true)
   }
@@ -190,7 +203,10 @@ export function JournalBlock() {
     <section className="home-journal">
       <div className="home-section-head">
         <h2>Carnet d’évolution</h2>
-        <span>{notes.length} entrées</span>
+        <div className="home-section-actions">
+          <span>{notes.length} entrées</span>
+          {onQuick && <button className="home-journal-quick" onClick={onQuick}><Icon name="plus" size={12} /> Saisir</button>}
+        </div>
       </div>
 
       <div className="home-journal-list">
@@ -239,12 +255,21 @@ export function JournalBlock() {
   )
 }
 
-export function HomeSpec({ onOpenMessages, onOpenEcosystem }: {
+export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
   onOpenMessages?: (coachId: string) => void
   onOpenEcosystem?: () => void
+  onOpenExplorer?: () => void
 }) {
   const { name } = useStore()
   const [notifOpen, setNotifOpen] = useState(false)
+  const [quickOpen, setQuickOpen] = useState(false)
+  const [quickSaved, setQuickSaved] = useState(false)
+
+  useEffect(() => {
+    if (!quickSaved) return
+    const timer = window.setTimeout(() => setQuickSaved(false), 2600)
+    return () => window.clearTimeout(timer)
+  }, [quickSaved])
 
   const onAction = (item: SpecNotification) => {
     if (item.action === 'message' && item.coachId) onOpenMessages?.(item.coachId)
@@ -264,6 +289,9 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem }: {
             <span className="home-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
           </div>
           <div className="home-head-actions">
+            <button className="home-quick" onClick={() => setQuickOpen(true)} aria-label="Ouvrir la saisie rapide">
+              <Icon name="plus" size={14} /><span>Saisir</span>
+            </button>
             <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label="Notifications">
               <Icon name="bell" size={19} />
               <i />
@@ -271,13 +299,17 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem }: {
           </div>
         </header>
 
+        <SessionCard onExplore={onOpenExplorer} />
         <QuoteCard />
-        <SessionCard />
-        <Testimonials />
-        <JournalBlock />
+        <JournalBlock onQuick={() => setQuickOpen(true)} />
       </div>
 
       <NotificationsSheet open={notifOpen} onClose={() => setNotifOpen(false)} onAction={onAction} />
+      <QuickEntrySheet open={quickOpen} onClose={() => setQuickOpen(false)} onSaved={() => setQuickSaved(true)} />
+      {quickSaved && createPortal(
+        <div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>Saisie enregistrée · radar et coachs à jour.</span></div>,
+        document.body,
+      )}
     </>
   )
 }

@@ -1,19 +1,30 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { useStore } from '../store'
 import { QuoteCard, SessionCard, Testimonials } from './Home'
 import { SPEC_EVOLIA_EVENTS, SPEC_NOTIFICATIONS, SPEC_NEXT_SESSION, type SpecEvent, type SpecNotification } from './data'
+import { QuickEntrySheet } from './QuickEntry'
 
 /* ============================================================
    ACCUEIL EVOLIA — suivi de parcours, événements et repères
    ============================================================ */
 
-export function EvoliaHome({ onOpenMessages, onOpenEcosystem }: {
+export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
   onOpenMessages?: (coachId: string) => void
   onOpenEcosystem?: () => void
+  months?: 6 | 12
 }) {
   const { name } = useStore()
   const [events, setEvents] = useState<SpecEvent[]>(SPEC_EVOLIA_EVENTS)
+  const [quickOpen, setQuickOpen] = useState(false)
+  const [quickSaved, setQuickSaved] = useState(false)
+
+  useEffect(() => {
+    if (!quickSaved) return
+    const timer = window.setTimeout(() => setQuickSaved(false), 2600)
+    return () => window.clearTimeout(timer)
+  }, [quickSaved])
 
   const handleNotification = (item: SpecNotification) => {
     if (item.action === 'message' && item.coachId) onOpenMessages?.(item.coachId)
@@ -39,7 +50,12 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem }: {
           <p className="home-hello">Bonjour <span className="sig-name">{name}</span></p>
           <span className="home-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
         </div>
-        <span className="evol-program-pill">EVOLIA · 6 mois</span>
+        <div className="home-head-actions">
+          <button className="home-quick" onClick={() => setQuickOpen(true)} aria-label="Ouvrir la saisie rapide">
+            <Icon name="plus" size={14} /><span>Saisir</span>
+          </button>
+          <span className="evol-program-pill">EVOLIA · {months} mois</span>
+        </div>
       </header>
 
       <QuoteCard />
@@ -105,6 +121,12 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem }: {
       </section>
 
       <Testimonials title="Ils ont suivi leur parcours" />
+
+      <QuickEntrySheet open={quickOpen} onClose={() => setQuickOpen(false)} onSaved={() => setQuickSaved(true)} program />
+      {quickSaved && createPortal(
+        <div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>Saisie enregistrée · radar et coachs à jour.</span></div>,
+        document.body,
+      )}
     </div>
   )
 }

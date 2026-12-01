@@ -33,6 +33,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   const [exerciseId, setExerciseId] = useState<string | null>(null)
   const [eva, setEva] = useState<{ open: boolean; prefill?: string }>({ open: false })
   const [explorerPreset, setExplorerPreset] = useState<string[] | null>(null)
+  const [programMonths, setProgramMonths] = useState<6 | 12>(6)
 
   /* Le parcours coach reprend exactement l’interface sombre du parcours classique,
      sans modifier la préférence de thème enregistrée pour le parcours coaché. */
@@ -77,33 +78,37 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     setChatId(coachId)
   }
 
+  type MainTab = { id: 'hub' | 'carnet' | 'ecosystem' | 'explorer' | 'synergy' | 'profile'; icon: 'home' | 'edit' | 'grid' | 'compass' | 'chat' | 'user'; label: string }
+  const coachTabs = [
+    { id: 'bord', icon: 'home', label: 'Accueil' },
+    { id: 'vitrine', icon: 'store', label: 'Vitrine' },
+    { id: 'clients', icon: 'chart', label: 'Suivi' },
+    { id: 'messagerie', icon: 'chat', label: 'Messages' },
+    { id: 'reglages', icon: 'gear', label: 'Réglages' },
+  ] as const
+  const mainTabs: MainTab[] = [
+    { id: 'hub', icon: 'home', label: 'Accueil' },
+    ...(program ? [{ id: 'carnet' as const, icon: 'edit' as const, label: 'Carnet' }] : []),
+    { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
+    ...(!program && !hideExplorer ? [{ id: 'explorer' as const, icon: 'compass' as const, label: 'Explorer' }] : []),
+    { id: 'synergy', icon: 'chat', label: 'Messages' },
+    { id: 'profile', icon: 'user', label: 'Réglages' },
+  ]
+
   /* overlays */
   if (eva.open) return <EvaImmersive prefill={eva.prefill} onClose={() => setEva({ open: false })} />
 
-  const floatingEva = phase === 'app' ? (
-    <button
-      className="eva-fab"
-      onClick={() => openEva()}
-      aria-label="EVA"
-      title="Interroger l'IA EVA"
-    >
-      <EvaOrb size={44} state="idle" />
-    </button>
-  ) : null
   const coachChatOpen = phase === 'app' && role === 'coach' && coachTab === 'messagerie' && !!coachThreadId
 
-  if (exerciseId) return <><PlayerScreen id={exerciseId} onExit={() => setExerciseId(null)} />{floatingEva}</>
+  if (exerciseId) return <PlayerScreen id={exerciseId} onExit={() => setExerciseId(null)} />
   if (chatId) return <ChatScreen coachId={chatId} onBack={() => setChatId(null)} />
   if (coachView) return (
-    <>
-      <CoachScreen
-        coach={coachView}
-        onBack={() => setCoachView(null)}
-        onBooked={() => { setCoachView(null); setPhase('app'); setTab('ecosystem') }}
-        onChat={() => openChat(coachView.id)}
-      />
-      {floatingEva}
-    </>
+    <CoachScreen
+      coach={coachView}
+      onBack={() => setCoachView(null)}
+      onBooked={() => { setCoachView(null); setPhase('app'); setTab('ecosystem') }}
+      onChat={() => openChat(coachView.id)}
+    />
   )
 
   if (phase === 'welcome') return (
@@ -144,7 +149,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   if (phase === 'programCode') return (
     <ProgramCode
       onBack={() => setPhase('welcome')}
-      onAccess={() => { setGuest(false); setProgram(true); setHideExplorer(true); setRole('coache'); setTab('ecosystem'); setPhase('programHome') }}
+      onAccess={(months) => { setProgramMonths(months); setGuest(false); setProgram(true); setHideExplorer(true); setRole('coache'); setTab('ecosystem'); setPhase('programHome') }}
     />
   )
 
@@ -152,6 +157,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     <ProgramHome
       onBack={() => setPhase('programCode')}
       onEnter={() => { setProgram(true); setHideExplorer(true); setTab('hub'); setPhase('app') }}
+      months={programMonths}
     />
   )
 
@@ -177,31 +183,41 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
           onChangeVitrineSub={setCoachVSub}
         />
       </main>
-      {!coachChatOpen && floatingEva}
       {!coachChatOpen && (
-        <nav className="tabbar coach-tabbar" aria-label="Navigation coach">
-          {([
-            { id: 'bord', icon: 'home', label: 'Accueil' },
-            { id: 'vitrine', icon: 'store', label: 'Vitrine' },
-            { id: 'clients', icon: 'chart', label: 'Suivi' },
-            { id: 'messagerie', icon: 'chat', label: 'Messages' },
-            { id: 'reglages', icon: 'gear', label: 'Réglages' },
-          ] as const).map(t => (
-            <button
-              key={t.id}
-              className={'tab' + (coachTab === t.id ? ' on' : '')}
-              onClick={() => {
-                setCoachTab(t.id)
-                if (t.id === 'messagerie') setCoachThreadId(null)
-              }}
-              aria-label={t.label}
-            >
-              <span className="tab-icon">
-                <Icon name={t.icon} size={20} filled={coachTab === t.id} />
-              </span>
-              <span className="tab-label">{t.label}</span>
-            </button>
-          ))}
+        <nav className="tabbar eva-nav coach-tabbar" aria-label="Navigation coach">
+          <div className="tabbar-side">
+            {coachTabs.slice(0, 2).map(t => (
+              <button
+                key={t.id}
+                className={'tab' + (coachTab === t.id ? ' on' : '')}
+                onClick={() => {
+                  setCoachTab(t.id)
+                  if (t.id === 'messagerie') setCoachThreadId(null)
+                }}
+                aria-label={t.label}
+              >
+                <span className="tab-icon"><Icon name={t.icon} size={20} filled={coachTab === t.id} /></span>
+                <span className="tab-label">{t.label}</span>
+              </button>
+            ))}
+          </div>
+          <EvaNavButton onClick={() => openEva()} />
+          <div className="tabbar-side">
+            {coachTabs.slice(2).map(t => (
+              <button
+                key={t.id}
+                className={'tab' + (coachTab === t.id ? ' on' : '')}
+                onClick={() => {
+                  setCoachTab(t.id)
+                  if (t.id === 'messagerie') setCoachThreadId(null)
+                }}
+                aria-label={t.label}
+              >
+                <span className="tab-icon"><Icon name={t.icon} size={20} filled={coachTab === t.id} /></span>
+                <span className="tab-label">{t.label}</span>
+              </button>
+            ))}
+          </div>
         </nav>
       )}
     </div>
@@ -211,13 +227,14 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     <div className="phone">
       <main className={'tab-content' + (tab === 'explorer' ? ' explorer-content' : '')} key={tab}>
         {tab === 'hub' && (program
-          ? <EvoliaHome onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} />
-          : <HomeSpec onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} />)}
+          ? <EvoliaHome months={programMonths} onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} />
+          : <HomeSpec onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} onOpenExplorer={() => setTab('explorer')} />)}
         {tab === 'carnet' && program && <CarnetPage />}
         {tab === 'ecosystem' && (
           <EcosystemSpec
             program={program}
             onContactCoach={(coachId) => { setTab('synergy'); openChat(coachId) }}
+            onExplore={() => setTab('explorer')}
           />
         )}
         {tab === 'explorer' && !hideExplorer && (
@@ -231,26 +248,35 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
         {tab === 'profile' && <Profile onGoCoach={() => setRole('coach')} onLogout={() => setPhase('welcome')} />}
       </main>
 
-      {tab !== 'explorer' && floatingEva}
-
-      <nav className="tabbar" aria-label="Navigation principale">
-        {([
-          { id: 'hub', icon: 'home', label: 'Accueil' },
-          ...(program ? [{ id: 'carnet' as const, icon: 'edit' as const, label: 'Carnet' }] : []),
-          { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
-          ...(!program && !hideExplorer ? [{ id: 'explorer' as const, icon: 'compass' as const, label: 'Explorer' }] : []),
-          { id: 'synergy', icon: 'chat', label: 'Messages' },
-          { id: 'profile', icon: 'user', label: 'Réglages' },
-        ] as const).map(t => (
-          <button key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)} aria-label={t.label}>
-            <span className="tab-icon">
-              <Icon name={t.icon} size={21} filled={tab === t.id} />
-            </span>
-            <span className="tab-label">{t.label}</span>
-          </button>
-        ))}
+      <nav className={'tabbar eva-nav' + (program ? ' program-nav' : '')} aria-label="Navigation principale">
+        <div className="tabbar-side">
+          {mainTabs.slice(0, 2).map(t => (
+            <button key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)} aria-label={t.label}>
+              <span className="tab-icon"><Icon name={t.icon} size={21} filled={tab === t.id} /></span>
+              <span className="tab-label">{t.label}</span>
+            </button>
+          ))}
+        </div>
+        <EvaNavButton onClick={() => openEva()} />
+        <div className="tabbar-side">
+          {mainTabs.slice(2).map(t => (
+            <button key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)} aria-label={t.label}>
+              <span className="tab-icon"><Icon name={t.icon} size={21} filled={tab === t.id} /></span>
+              <span className="tab-label">{t.label}</span>
+            </button>
+          ))}
+        </div>
       </nav>
     </div>
+  )
+}
+
+function EvaNavButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="tab-eva" onClick={onClick} aria-label="Ouvrir EVA" title="Interroger EVA">
+      <EvaOrb size={37} state="idle" />
+      <span className="tab-eva-label">EVA</span>
+    </button>
   )
 }
 
