@@ -187,14 +187,15 @@ p { font-weight: 300; }
 .btn-email.has-text { flex-direction: row; gap: 9px; font-weight: 500; color: var(--ink); font-size: 14.5px; }
 /* CTA principal : graphite épuré, typographie toujours claire */
 .btn-primary {
-  background: linear-gradient(170deg, #2C2C34 0%, #14141A 100%);
+  background: #09090B;
   color: #FFFFFF;
-  border-color: rgba(255, 255, 255, 0.14);
-  box-shadow: 0 8px 22px rgba(8, 10, 16, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  border-color: #09090B;
+  box-shadow: 0 6px 18px rgba(9, 9, 11, 0.16);
 }
 .btn-primary:hover {
-  background: linear-gradient(170deg, #35353E 0%, #191920 100%);
-  box-shadow: 0 12px 28px rgba(8, 10, 16, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  background: #18181B;
+  border-color: #18181B;
+  box-shadow: 0 10px 24px rgba(9, 9, 11, 0.22);
 }
 .btn-primary:disabled { opacity: 0.4; }
 .btn-soft { background: var(--bg-soft); color: var(--ink); }
@@ -1324,19 +1325,6 @@ html.dark .hello-name { background-image: linear-gradient(120deg, #CBD5E1, #94A3
 .eva-composer .send-btn.ready {
   background: #EDF1FF; color: #101013; border-color: transparent;
   box-shadow: 0 10px 30px rgba(120,160,255,0.45);
-}
-.eva-avatar-sm {
-  width: 38px; height: 38px; border-radius: 50%; flex: none;
-  background: #334155;
-  color: #F2F1EC;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 18px rgba(46,107,255,0.45);
-}
-.eva-orb {
-  position: absolute; top: -34px; right: -30px; width: 130px; height: 130px;
-  border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 32% 32%, rgba(255,255,255,0.34), rgba(255,255,255,0.06) 58%, transparent 72%);
-  border: 1px solid rgba(255,255,255,0.22);
 }
 .eva-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 13px 0 15px; position: relative; z-index: 1; }
 .eva-chip {
@@ -9530,7 +9518,7 @@ html:not(.dark) :is(
   .journal, .alert-item, .feed-item, .prog-card, .prog-badge, .prog-back,
   .thread, .pay-sheet, .tabbar, .xheader, .xsheet, .xcoach-card, .xpill,
   .xseg, .xchip, .xmap-empty, .today-slot, .public-cta, .public-profile,
-  .eva-cardmsg, .eva-action, .chat-input, .v1-radar-coach, .v1-radar-context,
+  .eva-cardmsg, .eva-action, .chat-input:not(.msg-pill), .v1-radar-coach, .v1-radar-context,
   .v1-radar-metric, .v1-radar-field, .v1-radar-empty, .v1-radar-collapse
 ) {
   background: var(--surface-grad) !important;
@@ -9546,7 +9534,7 @@ html.dark :is(
   .journal, .alert-item, .feed-item, .prog-card, .prog-badge, .prog-back,
   .thread, .pay-sheet, .tabbar, .xheader, .xsheet, .xcoach-card, .xpill,
   .xseg, .xchip, .xmap-empty, .today-slot, .public-cta, .public-profile,
-  .eva-cardmsg, .eva-action, .chat-input, .v1-radar-coach, .v1-radar-context,
+  .eva-cardmsg, .eva-action, .chat-input:not(.msg-pill), .v1-radar-coach, .v1-radar-context,
   .v1-radar-metric, .v1-radar-field, .v1-radar-empty, .v1-radar-collapse
 ) {
   background: var(--surface-grad) !important;
@@ -10221,3 +10209,35 @@ html .phone .tabbar .tab.on svg,
 html .phone .tabbar .tab.on .tab-label,
 html.dark .phone .tabbar .tab.on svg,
 html.dark .phone .tabbar .tab.on .tab-label { color: var(--ink) !important; }
+
+/* ============================================================
+   BASE CLAIRE ÉPURÉE — #FAFAFA / #FFFFFF / #E4E4E7 / #09090B
+   ============================================================ */
+:root {
+  --bg: #FAFAFA;
+  --bg-elev: #FFFFFF;
+  --bg-soft: #F4F4F5;
+  --ink: #09090B;
+  --ink-2: #52525B;
+  --ink-3: #71717A;
+  --line: #E4E4E7;
+  --line-strong: #D4D4D8;
+}
+
+/* La base claire garde la priorité sur les anciennes déclarations `html:not(.dark)`. */
+html:not(.dark) {
+  --bg: #FAFAFA;
+  --bg-elev: #FFFFFF;
+  --bg-soft: #F4F4F5;
+  --ink: #09090B;
+  --ink-2: #52525B;
+  --ink-3: #71717A;
+  --line: #E4E4E7;
+  --line-strong: #D4D4D8;
+}
+
+html:not(.dark) {
+  --page-grad: linear-gradient(180deg, #FAFAFA 0%, #FAFAFA 100%);
+  --surface-grad: linear-gradient(145deg, #FFFFFF 0%, #FFFFFF 100%);
+  --accent-grad: linear-gradient(135deg, #09090B 0%, #09090B 100%);
+}

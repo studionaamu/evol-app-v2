@@ -470,6 +470,7 @@ export type CoachClient = {
   adherence: number
   journal?: string
   encadre?: boolean
+  evolia?: boolean
   flags: { type: 'alert' | 'watch' | 'ok'; text: string }[]
 }
 
@@ -519,6 +520,30 @@ export const COACH_CLIENTS: CoachClient[] = [
     ],
     trend: [60, 64, 70, 72, 76, 80, 84], energy: 84, sleep: '8h05 · profond', adherence: 93,
     flags: [{ type: 'ok', text: 'Meilleur mois depuis le début du programme' }],
+  },
+  {
+    id: 'sabrina', name: 'Sabrina L.', initials: 'SL', hue: '318', photo: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=300&q=80&auto=format&fit=crop',
+    program: 'Parcours EVOLIA · 6 mois', encadre: true, evolia: true, startedAgo: 'mois 2', nextSession: 'Ven 4 · 10:00',
+    metrics: [
+      { label: 'Énergie', value: '63', delta: '+9%', up: true },
+      { label: 'Sommeil', value: '7h10', delta: '+25min', up: true },
+      { label: 'Séances tenues', value: '78%', delta: '+6%', up: true },
+    ],
+    trend: [40, 44, 48, 50, 55, 59, 63], energy: 63, sleep: '7h10 · en progrès', adherence: 78,
+    journal: '« Reprendre un rythme me rassure. Je me sens de nouveau capable de tenir mes journées. »',
+    flags: [{ type: 'watch', text: 'Reprise progressive — maintien du rythme conseillé cette semaine.' }],
+  },
+  {
+    id: 'hugo', name: 'Hugo P.', initials: 'HP', hue: '198', photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&q=80&auto=format&fit=crop',
+    program: 'Parcours EVOLIA · 6 mois · réinsertion', encadre: true, evolia: true, startedAgo: 'mois 1', nextSession: 'Mar 8 · 15:30',
+    metrics: [
+      { label: 'Énergie', value: '57', delta: '+11%', up: true },
+      { label: 'Sommeil', value: '6h55', delta: 'stable' },
+      { label: 'Séances tenues', value: '83%', delta: '+8%', up: true },
+    ],
+    trend: [34, 38, 41, 46, 49, 53, 57], energy: 57, sleep: '6h55 · stable', adherence: 83,
+    journal: '« Le bilan partagé m’a aidé à remettre des mots sur ce que je traversais. »',
+    flags: [{ type: 'ok', text: 'Premier mois bouclé, aucun signal d’alerte.' }],
   },
 ]
 

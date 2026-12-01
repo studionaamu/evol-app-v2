@@ -1470,6 +1470,8 @@ export function LegacyExplorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => voi
 
 const EXPLORER_DOMAIN_FILTERS = ['Stress', 'Sommeil', 'Nutrition', 'Mouvement', 'Mental', 'Confiance', 'Carrière']
 const EXPLORER_TODAY_IDS = new Set(['camille', 'marc', 'ines', 'nora'])
+const EXPLORER_TOMORROW_IDS = new Set(['camille', 'ines', 'elodie', 'karim'])
+const EXPLORER_3D_IDS = new Set(['camille', 'marc', 'ines', 'nora', 'elodie', 'karim'])
 const EXPLORER_PRICE_CAPS: Array<number | null> = [null, 65, 75, 85]
 const EXPLORER_MAP_POSITIONS: Record<string, { x: number; y: number; distance: string }> = {
   marc: { x: 24, y: 37, distance: '1,2 km' },
@@ -1590,13 +1592,28 @@ function ExplorerCoachCard({ coach, active, textOnly, variant, quizDomains, onSe
   )
 }
 
-export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
+const EXPLORER_PRESET_DOMAINS: Record<string, string[]> = {
+  sport: ['Mouvement'],
+  nutrition: ['Nutrition'],
+  mental: ['Stress', 'Sommeil', 'Mental'],
+  organisation: ['Mental', 'Confiance'],
+}
+
+const EXPLORER_PRESET_LABELS: Record<string, string> = {
+  sport: 'Sport', nutrition: 'Nutrition', mental: 'Mental', organisation: 'Organisation',
+}
+
+export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
+  onOpenCoach: (c: Coach) => void
+  presetDomains?: string[] | null
+  onClearPreset?: () => void
+}) {
   const { quizDomains, guest } = useStore()
   const [query, setQuery] = useState('')
   const [mode, setMode] = useState<ExplorerMode>('all')
   const [domain, setDomain] = useState<string | null>(null)
   const [domainOpen, setDomainOpen] = useState(false)
-  const [todayOnly, setTodayOnly] = useState(false)
+  const [availability, setAvailability] = useState<'today' | 'tomorrow' | '3d' | null>(null)
   const [priceCap, setPriceCap] = useState<number | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [sheetExpanded, setSheetExpanded] = useState(false)
@@ -1609,10 +1626,14 @@ export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const matches = COACHES.filter(coach => {
+      const presetLabels = presetDomains?.flatMap(item => EXPLORER_PRESET_DOMAINS[item] ?? []) ?? []
       if (mode === 'presentiel' && coach.mode !== 'Présentiel') return false
       if (mode === 'distance' && coach.mode !== 'À distance') return false
+      if (presetLabels.length > 0 && !coach.domains.some(item => presetLabels.includes(item))) return false
       if (domain && !coach.domains.some(item => item === domain) && !coach.tags.includes(domain)) return false
-      if (todayOnly && !EXPLORER_TODAY_IDS.has(coach.id)) return false
+      if (availability === 'today' && !EXPLORER_TODAY_IDS.has(coach.id)) return false
+      if (availability === 'tomorrow' && !EXPLORER_TOMORROW_IDS.has(coach.id)) return false
+      if (availability === '3d' && !EXPLORER_3D_IDS.has(coach.id)) return false
       if (priceCap !== null && coach.price > priceCap) return false
       if (!needle) return true
       return [coach.name, coach.role, coach.city, coach.mode, ...coach.tags, ...coach.domains]
@@ -1623,7 +1644,7 @@ export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
     return mode === 'distance'
       ? matches
       : [...matches].sort((a, b) => Number(b.mode === 'Présentiel') - Number(a.mode === 'Présentiel'))
-  }, [query, mode, domain, todayOnly, priceCap])
+  }, [query, mode, domain, availability, priceCap, presetDomains])
 
   useEffect(() => {
     if (results.length === 0) {
@@ -1648,7 +1669,7 @@ export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
   }, [activeId, mode])
 
   const mapResults = results.filter(coach => coach.mode === 'Présentiel')
-  const hasFilters = Boolean(query || domain || todayOnly || priceCap !== null)
+  const hasFilters = Boolean(query || domain || availability || priceCap !== null)
   const changeMode = (next: ExplorerMode) => {
     setMode(next)
     setDomainOpen(false)
@@ -1661,7 +1682,7 @@ export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
   const resetFilters = () => {
     setQuery('')
     setDomain(null)
-    setTodayOnly(false)
+    setAvailability(null)
     setPriceCap(null)
     setDomainOpen(false)
   }
@@ -1743,14 +1764,18 @@ export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
             <Icon name="grid" size={12} /> {domain ?? 'Domaine'}
             <span className={'xchevron' + (domainOpen ? ' up' : '')}><Icon name="chevron-right" size={10} /></span>
           </button>
-          <button
-            type="button"
-            className={'xpill' + (todayOnly ? ' on' : '')}
-            aria-pressed={todayOnly}
-            onClick={() => setTodayOnly(value => !value)}
-          >
-            <i className="xdot-green" /> Aujourd’hui
-          </button>
+          {([['today', 'Aujourd’hui'], ['tomorrow', 'Demain'], ['3d', 'Dans les 3 jours']] as const).map(([value, label]) => (
+            <button
+              type="button"
+              key={value}
+              className={'xpill' + (availability === value ? ' on' : '')}
+              aria-pressed={availability === value}
+              onClick={() => setAvailability(current => current === value ? null : value)}
+            >
+              {value === 'today' && <i className="xdot-green" />}
+              {label}
+            </button>
+          ))}
           <button
             type="button"
             className={'xpill' + (priceCap !== null ? ' on' : '')}
@@ -1765,6 +1790,14 @@ export function Explorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => void }) {
             </button>
           )}
         </div>
+
+        {presetDomains && presetDomains.length > 0 && (
+          <div className="xpreset">
+            <Icon name="compass" size={12} />
+            <span>Pré-sélection : {presetDomains.map(item => EXPLORER_PRESET_LABELS[item] ?? item).join(' · ')}</span>
+            {onClearPreset && <button type="button" onClick={onClearPreset}>Tout voir</button>}
+          </div>
+        )}
 
         {domainOpen && (
           <div className="xdomain-panel" id="explorer-domains" role="group" aria-label="Filtrer par domaine">

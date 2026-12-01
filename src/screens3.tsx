@@ -9,7 +9,6 @@ import {
   type CoachProgram, type CoachMedia,
 } from './data'
 import { CallScreen } from './screens2'
-import { SourcesDataCard } from './spec/Sources'
 
 export type CoachTab = 'bord' | 'vitrine' | 'clients' | 'messagerie' | 'reglages'
 export type VitrineSub = 'business' | 'programmes' | 'creneaux' | 'galerie'
@@ -19,8 +18,10 @@ export type VitrineSub = 'business' | 'programmes' | 'creneaux' | 'galerie'
    ===================================================== */
 
 export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogout: () => void }) {
-  const { name, avatar, setAvatar, guest, reset, role, theme, setTheme, personalization, setPersonalization, quizDomains, simplified, setSimplified } = useStore()
+  const { name, avatar, setAvatar, guest, reset, role, theme, setTheme, program } = useStore()
   const [openInfo, setOpenInfo] = useState<keyof Consent | null>(null)
+  const [watch, setWatch] = useState(true)
+  const [scale, setScale] = useState(true)
   const avatarInput = useRef<HTMLInputElement>(null)
   const changeAvatar = (file?: File) => {
     if (!file || !file.type.startsWith('image/')) return
@@ -65,101 +66,48 @@ export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogo
         </div>
       </section>
 
-      <section className="card spec-simple-settings">
-        <div className="appearance-row">
-          <div className="appearance-copy">
-            <span className="appearance-aa" aria-hidden><Icon name="sparkle" size={17} /></span>
-            <div className="setting-txt">
-              <strong>Interface simplifiée · Mode Apaisé</strong>
-              <span>Moins d’informations à l’écran, les mêmes fonctions disponibles.</span>
-            </div>
+      <section className="card settings-objects">
+        <div className="card-kicker"><Icon name="watch" size={13} /> OBJETS CONNECTÉS</div>
+        <p>Les appareils associés à votre suivi. Vous pouvez les déconnecter à tout moment.</p>
+
+        <div className="settings-object">
+          <span className="settings-object-ico"><Icon name="watch" size={18} /></span>
+          <div className="settings-object-copy">
+            <strong>Apple Watch Series 9</strong>
+            <em>Montre connectée · Sport & récupération</em>
           </div>
-          <button className={'switch' + (simplified ? ' on' : '')} onClick={() => setSimplified(!simplified)} aria-pressed={simplified} aria-label="Activer l’interface simplifiée"><i /></button>
+          <span className={'settings-object-badge' + (watch ? ' on' : '')}><i /> {watch ? 'Connecté' : 'Non connecté'}</span>
+          <button className="settings-object-btn" onClick={() => setWatch(v => !v)}>{watch ? 'Déconnecter' : 'Connecter'}</button>
+        </div>
+
+        <div className="settings-object">
+          <span className="settings-object-ico"><Icon name="scale" size={18} /></span>
+          <div className="settings-object-copy">
+            <strong>Balance Withings Body+</strong>
+            <em>Balance connectée · Nutrition</em>
+          </div>
+          <span className={'settings-object-badge' + (scale ? ' on' : '')}><i /> {scale ? 'Connecté' : 'Non connecté'}</span>
+          <button className="settings-object-btn" onClick={() => setScale(v => !v)}>{scale ? 'Déconnecter' : 'Connecter'}</button>
         </div>
       </section>
 
-      <section className="card eva-profile-card">
-        <div className="row between" style={{ marginTop: 0, marginBottom: 6 }}>
-          <div className="card-kicker" style={{ margin: 0 }}><Icon name="sparkle" size={13} /> MON PROFIL EVA</div>
-          <span className="tag mini">{personalization.time} min</span>
-        </div>
-        <h2>Ce qu’EVA retient.</h2>
-        <p>Ces préférences adaptent les propositions du radar, sans modifier votre programme.</p>
-
-        <div className="eva-profile-block">
-          <span className="eva-profile-label">TEMPS DISPONIBLE</span>
-          <div className="eva-profile-chips">
-            {([5, 10, 20] as const).map(time => (
-              <button
-                key={time}
-                type="button"
-                className={'eva-pref-chip' + (personalization.time === time ? ' on' : '')}
-                aria-pressed={personalization.time === time}
-                onClick={() => setPersonalization(current => ({ ...current, time }))}
-              >
-                {time} min
-              </button>
-            ))}
+      {program && (
+        <section className="card evol-coverage">
+          <div className="card-kicker"><Icon name="shield" size={13} /> MUTUELLE & ASSURANCE MALADIE</div>
+          <p>Votre parcours est suivi par votre organisme référent. Seuls les jalons du parcours sont partagés.</p>
+          <div className="evol-coverage-row">
+            <span className="evol-coverage-ico"><Icon name="heart" size={16} /></span>
+            <div><strong>Mutuelle Horizon Santé</strong><em>Organisme référent · dossier EV-2026-084</em></div>
+            <span className="settings-object-badge on"><i /> Actif</span>
           </div>
-        </div>
-
-        <div className="eva-profile-block">
-          <span className="eva-profile-label">À ÉVITER DANS LES RECETTES</span>
-          <div className="eva-profile-chips">
-            {['Œuf', 'Lactose', 'Fruits à coque', 'Gluten'].map(tag => {
-              const on = personalization.avoid.includes(tag)
-              return (
-                <button
-                  key={tag}
-                  type="button"
-                  className={'eva-pref-chip' + (on ? ' on' : '')}
-                  aria-pressed={on}
-                  onClick={() => setPersonalization(current => ({
-                    ...current,
-                    avoid: on ? current.avoid.filter(item => item !== tag) : [...current.avoid, tag],
-                  }))}
-                >
-                  {tag}
-                </button>
-              )
-            })}
+          <div className="evol-coverage-row">
+            <span className="evol-coverage-ico"><Icon name="shield" size={16} /></span>
+            <div><strong>CPAM de Paris</strong><em>Assurance Maladie · référent dossier</em></div>
+            <span className="settings-object-badge on"><i /> Suivi</span>
           </div>
-        </div>
-
-        <div className="eva-profile-block">
-          <span className="eva-profile-label">FORMAT PRÉFÉRÉ</span>
-          <div className="eva-profile-chips">
-            {([
-              { id: 'visio', label: 'Visio' },
-              { id: 'presentiel', label: 'Présentiel' },
-              { id: 'both', label: 'Les deux' },
-            ] as const).map(format => (
-              <button
-                key={format.id}
-                type="button"
-                className={'eva-pref-chip' + (personalization.quizMode === format.id ? ' on' : '')}
-                aria-pressed={personalization.quizMode === format.id}
-                onClick={() => setPersonalization(current => ({ ...current, quizMode: format.id }))}
-              >
-                {format.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {quizDomains.length > 0 && (
-          <div className="eva-profile-priorities">
-            <span className="eva-profile-label">VOS PRIORITÉS</span>
-            <div className="row" style={{ marginTop: 6 }}>
-              {quizDomains.map(domain => <span className="tag mini" key={domain}>{domain}</span>)}
-            </div>
-          </div>
-        )}
-
-        <p className="eva-profile-hint"><Icon name="shield" size={12} /> Modifiable à tout moment.</p>
-      </section>
-
-      <SourcesDataCard />
+          <p className="evol-coverage-note"><Icon name="lock" size={11} /> Périmètre partagé : présence aux rendez-vous et jalons validés. Aucune note personnelle.</p>
+        </section>
+      )}
 
       {/* ---- RGPD : information légale ---- */}
       <section className="card">
@@ -260,7 +208,7 @@ function ClientCard({ c, onMessage }: { c: CoachClient; onMessage: (id: string) 
         <div className="session-info">
           <strong>
             {c.name}
-            {c.encadre && <span className="prog-tag">Programme</span>}
+            {c.evolia ? <span className="evol-tag">Programme EVOLIA · 6 mois</span> : c.encadre && <span className="prog-tag">Programme</span>}
             {hasAlert && <em className="flag-dot alert" title="Alerte" />}
             {hasWatch && !hasAlert && <em className="flag-dot watch" title="À surveiller" />}
           </strong>
@@ -397,7 +345,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
   vitrineSub: VitrineSub
   onChangeVitrineSub: (s: VitrineSub) => void
 }) {
-  const { coachSync, setCoachSync, theme, setTheme } = useStore()
+  const { coachSync, setCoachSync } = useStore()
   const [mTab, setMTab] = useState<'messages' | 'appels' | 'visio'>('messages')
   const [month, setMonth] = useState(0) // 0 = mois courant
   const base = new Date()
@@ -1926,7 +1874,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
               {COACH_CLIENTS.map(c => (
                 <div className="eco-trow" key={c.id}>
                   <div className="eco-tmain">
-                    <strong>{c.name}{c.encadre && <span className="prog-tag">Programme</span>}</strong>
+                    <strong>{c.name}{c.evolia ? <span className="evol-tag">EVOLIA · 6 mois</span> : c.encadre && <span className="prog-tag">Programme</span>}</strong>
                     <span>{c.program} ({c.startedAgo})</span>
                   </div>
                   <div className="eco-ttarget">
@@ -1958,6 +1906,10 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
                   <h1>Messages</h1>
                 </div>
               </header>
+              <div className="coach-msg-value">
+                <Icon name="clock" size={15} />
+                <span>Libérez-vous de l’administratif : créneaux synchronisés, paiements sécurisés et suivi structuré pour pérenniser votre carrière en toute sérénité.</span>
+              </div>
               <div className="subtabs">
                 {(['messages', 'appels', 'visio'] as const).map(t => (
                   <button
@@ -2116,20 +2068,6 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
             <button className="setting wide"><Icon name="user" size={17} />Modifier mon profil public<Icon name="chevron-right" size={14} /></button>
             <button className="setting wide"><Icon name="video" size={17} />Ma vidéo de présentation<Icon name="chevron-right" size={14} /></button>
             <button className="setting wide"><Icon name="star" size={17} />Mes avis clients<Icon name="chevron-right" size={14} /></button>
-          </section>
-
-          <section className="card appearance-card">
-            <div className="card-kicker"><Icon name="sun" size={13} /> APPARENCE</div>
-            <div className="appearance-row">
-              <div className="appearance-copy">
-                <span className="appearance-aa" aria-hidden>Aa</span>
-                <div className="setting-txt">
-                  <strong>Thème {theme === 'light' ? 'clair' : 'sombre'}</strong>
-                  <span>La palette s’applique à toute l’application coach et élève.</span>
-                </div>
-              </div>
-              <ThemeToggle theme={theme} onChange={setTheme} />
-            </div>
           </section>
 
           <section className="card">

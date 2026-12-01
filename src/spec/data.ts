@@ -164,3 +164,199 @@ export const PROGRAM_INTERLOCUTORS = [
   { role: 'Mutuelle', name: 'Service prévention', sees: 'Le statut du parcours et les jalons validés.', scope: 'Aucune note personnelle.' },
   { role: 'Employeur', name: 'Référent RH', sees: 'Uniquement la confirmation de participation.', scope: 'Aucun contenu, aucune donnée de santé.' },
 ]
+
+/* ------------------------------------------------------------
+   Suivi multi-coachs : un coach par domaine, et un second coach
+   possible sur le même domaine (radar à N sommets).
+   ------------------------------------------------------------ */
+
+export type SpecActiveCoach = {
+  coach: SpecCoach
+  domainId: SpecDomainId
+  secondary?: boolean
+}
+
+export const SPEC_EXTRA_COACHES: SpecCoach[] = [
+  {
+    id: 'helene',
+    domainId: 'mental',
+    firstName: 'Hélène',
+    name: 'Hélène Vasseur',
+    role: 'Psychologue · espace confidentiel',
+    photo: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=500&q=80&auto=format&fit=crop',
+    initials: 'HV',
+    hue: '282',
+  },
+]
+
+export const SPEC_NEXT_SESSIONS: Record<string, { date: string; time: string; format: string }> = {
+  marc: { date: 'Jeudi 3 décembre', time: '18:00', format: 'Visio' },
+  nora: { date: 'Vendredi 4 décembre', time: '12:30', format: 'Visio' },
+  elodie: { date: 'Lundi 7 décembre', time: '17:00', format: 'Visio' },
+  karim: { date: 'Mardi 8 décembre', time: '14:00', format: 'Visio' },
+  helene: { date: 'Mercredi 9 décembre', time: '11:00', format: 'Visio' },
+}
+
+export type SpecTestimonial = {
+  name: string
+  domain: string
+  coach: string
+  photo: string
+  text: string
+  format: 'Vidéo' | 'Article' | 'Témoignage'
+  title: string
+  cover: string
+  duration?: string
+}
+
+export const SPEC_TESTIMONIALS: SpecTestimonial[] = [
+  {
+    name: 'Sarah', domain: 'Sport', coach: 'Marc',
+    photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80&auto=format&fit=crop',
+    text: 'J’ai retrouvé une mobilité que je croyais perdue. Trois séances, déjà moins de raideur le matin.',
+    format: 'Vidéo', title: 'Bouger sans se faire mal', duration: '2 min',
+    cover: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=640&q=80&auto=format&fit=crop',
+  },
+  {
+    name: 'Thomas', domain: 'Nutrition', coach: 'Nora',
+    photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&q=80&auto=format&fit=crop',
+    text: 'Aucun interdit, juste des repères. Pour la première fois, je tiens un rythme sans y penser.',
+    format: 'Article', title: 'Manger mieux, sans interdit', duration: '4 min',
+    cover: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=640&q=80&auto=format&fit=crop',
+  },
+  {
+    name: 'Inès', domain: 'Mental', coach: 'Élodie',
+    photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&q=80&auto=format&fit=crop',
+    text: 'Le suivi du sommeil a changé ma façon de poser mes journées. Je m’endors plus vite.',
+    format: 'Vidéo', title: 'Le sommeil, ce pilier discret', duration: '3 min',
+    cover: 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?w=640&q=80&auto=format&fit=crop',
+  },
+  {
+    name: 'Yanis', domain: 'Organisation', coach: 'Karim',
+    photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&q=80&auto=format&fit=crop',
+    text: 'Une seule priorité par jour. Ma charge mentale a nettement baissé en quelques semaines.',
+    format: 'Article', title: 'Une priorité par jour', duration: '3 min',
+    cover: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=640&q=80&auto=format&fit=crop',
+  },
+  {
+    name: 'Claire', domain: 'Mental', coach: 'Élodie',
+    photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&q=80&auto=format&fit=crop',
+    text: 'Les check-ins sont courts mais très justes. Je vois enfin ce qui me pèse et ce qui m’aide.',
+    format: 'Témoignage', title: 'Deux minutes pour soi',
+    cover: 'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=640&q=80&auto=format&fit=crop',
+  },
+]
+
+/* ------------------------------------------------------------
+   Objectifs clés suivis par le radar (inspecteur de sommet)
+   ------------------------------------------------------------ */
+
+export type SpecGoal = { objective: string; done: number; total: number; unit: string }
+
+export const SPEC_GOALS: Record<string, SpecGoal> = {
+  camille: { objective: 'Maintenir le rythme du parcours', done: 2, total: 4, unit: 'jalons validés' },
+  marc: { objective: 'Reprendre le mouvement', done: 2, total: 3, unit: 'séances cette semaine' },
+  nora: { objective: 'Des repas plus réguliers', done: 4, total: 5, unit: 'repas équilibrés' },
+  elodie: { objective: 'Mieux dormir', done: 5, total: 7, unit: 'nuits régulières' },
+  karim: { objective: 'Prioriser l’essentiel', done: 3, total: 4, unit: 'journées tenues' },
+  helene: { objective: 'Moins de stress', done: 1, total: 2, unit: 'check-ins partagés' },
+}
+
+/* Prochaine séance — carte d’accès en un tap */
+export type SpecSession = {
+  coachId: string
+  coach: string
+  title: string
+  date: string
+  time: string
+  format: 'Distanciel' | 'Groupe' | 'Présentiel'
+  place: string
+}
+
+export const SPEC_NEXT_SESSION: SpecSession = {
+  coachId: 'marc',
+  coach: 'Marc',
+  title: 'Mobilité & souffle',
+  date: 'Jeudi 3 décembre',
+  time: '18:00',
+  format: 'Distanciel',
+  place: 'Visio sécurisée Evol',
+}
+
+/* Notifications de l’accueil, toutes actionnables */
+export type SpecNotification = {
+  id: string
+  icon: 'calendar' | 'chat' | 'sparkle' | 'users'
+  title: string
+  text: string
+  action: 'session' | 'message' | 'ecosystem' | 'events'
+  coachId?: string
+  fresh: boolean
+}
+
+export const SPEC_NOTIFICATIONS: SpecNotification[] = [
+  { id: 'n1', icon: 'calendar', title: 'Prochaine séance jeudi à 18:00', text: 'Sport · Marc · 35 min en visio', action: 'session', coachId: 'marc', fresh: true },
+  { id: 'n2', icon: 'chat', title: 'Nora vous a répondu', text: '« Votre repas de midi était très équilibré. »', action: 'message', coachId: 'nora', fresh: true },
+  { id: 'n3', icon: 'sparkle', title: 'Votre radar s’est mis à jour', text: 'Le suivi du sommeil progresse cette semaine.', action: 'ecosystem', fresh: false },
+]
+
+/* ------------------------------------------------------------
+   Parcours EVOLIA — équipe attribuée, événements
+   ------------------------------------------------------------ */
+
+export const SPEC_EVOLIA_REFERENT: SpecCoach = {
+  id: 'camille',
+  domainId: 'mental',
+  firstName: 'Camille',
+  name: 'Camille Durand',
+  role: 'Coach référent · parcours 6 mois',
+  photo: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&q=80&auto=format&fit=crop',
+  initials: 'CD',
+  hue: '196',
+}
+
+export type SpecTeamMember = { coach: SpecCoach; role: string; referent?: boolean }
+
+export const SPEC_EVOLIA_TEAM: SpecTeamMember[] = [
+  { coach: SPEC_EVOLIA_REFERENT, role: 'Référente du parcours, votre point de contact unique', referent: true },
+  { coach: SPEC_COACHES.sport, role: 'Sport & récupération · séances adaptées' },
+  { coach: SPEC_COACHES.nutrition, role: 'Nutrition & équilibre · repères simples' },
+  { coach: SPEC_COACHES.mental, role: 'Mental & sommeil · espace confidentiel' },
+  { coach: SPEC_COACHES.organisation, role: 'Organisation · reprise du rythme' },
+]
+
+export type SpecEvent = { id: string; title: string; date: string; place: string; joined: boolean }
+
+export const SPEC_EVOLIA_EVENTS: SpecEvent[] = [
+  { id: 'ev1', title: 'Atelier sommeil & récupération', date: 'Jeu. 4 déc. · 18:00', place: 'Visio · 45 min', joined: true },
+  { id: 'ev2', title: 'Café parcours · échange entre bénéficiaires', date: 'Mar. 9 déc. · 10:00', place: 'Paris 11e · 1 h', joined: true },
+  { id: 'ev3', title: 'Reprendre confiance après une pause', date: 'Jeu. 11 déc. · 12:30', place: 'Visio · 1 h', joined: false },
+  { id: 'ev4', title: 'Mieux dormir en période de stress', date: 'Lun. 15 déc. · 19:00', place: 'Visio · 45 min', joined: false },
+]
+
+/* Carnet d’évolution — partagé entre l’accueil et Messages */
+export type CarnetNote = { id: string; date: string; domain: SpecDomainId; text: string }
+
+export const CARNET_KEY = 'evol-v1-carnet'
+
+export const CARNET_SEED: CarnetNote[] = [
+  { id: 'n1', date: '2026-11-30', domain: 'sport', text: 'Séance dos terminée sans douleur. La mobilité des épaules est bien meilleure.' },
+  { id: 'n2', date: '2026-11-28', domain: 'mental', text: 'Nuit complète de 7 h 40. La respiration avant le coucher fait vraiment la différence.' },
+  { id: 'n3', date: '2026-11-26', domain: 'nutrition', text: 'Petit-déjeuner protéiné tenu trois jours de suite, sans faim en milieu de matinée.' },
+]
+
+export function readCarnetNotes(): CarnetNote[] {
+  if (typeof window === 'undefined') return CARNET_SEED
+  try {
+    const raw = window.localStorage.getItem(CARNET_KEY)
+    if (!raw) return CARNET_SEED
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) && parsed.every(item => item && typeof item === 'object' && 'text' in item)
+      ? parsed as CarnetNote[]
+      : CARNET_SEED
+  } catch {
+    return CARNET_SEED
+  }
+}
+
+export const specDomainLabel = (id: SpecDomainId) => dom(id).label

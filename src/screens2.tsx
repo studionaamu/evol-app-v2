@@ -3,6 +3,16 @@ import { Icon } from './Icon'
 import { Avatar } from './bits'
 import { useStore } from './store'
 import { COACHES, type Coach, type Message, type Thread } from './data'
+import { readCarnetNotes, specDomainLabel } from './spec/data'
+
+const NEXT_BY_COACH: Record<string, string> = {
+  camille: 'jeu. 4 déc. · 09:30',
+  marc: 'jeu. 3 déc. · 18:00',
+  nora: 'ven. 4 déc. · 12:30',
+  elodie: 'lun. 7 déc. · 17:00',
+  karim: 'mar. 8 déc. · 14:00',
+  helene: 'mer. 9 déc. · 11:00',
+}
 
 /* =====================================================
    APPELS — audio & visio (spotlight) — partagé coaché / coach
@@ -292,13 +302,13 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
 export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void }) {
   const { threads, setThreads } = useStore()
   const [q, setQ] = useState('')
-  const [filter, setFilter] = useState<'all' | 'unread'>('all')
+  const [filter, setFilter] = useState<'all' | 'coach' | 'group'>('all')
 
   /* Tous les fils existants : 1:1 coachs et groupes de séance */
   const shown = useMemo(() => {
     const ql = q.trim().toLowerCase()
     return threads
-      .filter(t => (filter === 'unread' ? t.unread > 0 : true))
+      .filter(t => (filter === 'all' ? true : filter === 'group' ? Boolean(t.group) : !t.group))
       .filter(t => {
         if (!ql) return true
         const c = COACHES.find(x => x.id === t.coachId)
@@ -344,6 +354,12 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
             </span>
             <span>{last?.time}</span>
           </div>
+          {!t.group && (
+            <span className="thread-next">
+              <Icon name="calendar" size={10} />
+              {NEXT_BY_COACH[t.coachId] ? `Prochaine séance · ${NEXT_BY_COACH[t.coachId]}` : 'Aucune séance programmée'}
+            </span>
+          )}
           <p>
             {last?.from === 'me' && <Icon name="check" size={12} />}
             {last?.from === 'me' ? 'Vous : ' : ''}{last?.text}
@@ -354,7 +370,7 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
   }
 
   return (
-    <div className="tab-page synergy-page">
+    <div className="tab-page synergy-page msg-immersive">
       <header className="page-head">
         <div>
           <h1>Messages</h1>
@@ -368,10 +384,9 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
       </div>
 
       <div className="msg-filters">
-        {([['all', 'Tous'], ['unread', 'Non lus']] as const).map(([id, label]) => (
+        {threads.length > 4 && ([['all', 'Tous'], ['coach', 'Coachs'], ['group', 'Groupes']] as const).map(([id, label]) => (
           <button key={id} className={'msg-filter' + (filter === id ? ' on' : '')} onClick={() => setFilter(id)}>
             {label}
-            {id === 'unread' && unread > 0 && <em>{unread}</em>}
           </button>
         ))}
         {unread > 0 && <button className="link-btn" style={{ marginLeft: 'auto' }} onClick={markAll}>Tout lire</button>}
@@ -397,7 +412,6 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
         </div>
       )}
 
-      <div className="privacy block"><Icon name="shield" size={13} /> Canal privé · vous contrôlez les participants et les données partagées.</div>
       <footer className="tab-footer">Messages privés · échanges chiffrés de bout en bout</footer>
     </div>
   )
@@ -413,6 +427,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
   const thread = threads.find(t => t.id === coachId) ?? threads.find(t => t.coachId === coachId)
   const [draft, setDraft] = useState('')
   const [managing, setManaging] = useState(false)
+  const [notes] = useState(() => readCarnetNotes())
   const [call, setCall] = useState<CallKind | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const c = COACHES.find(x => x.id === coachId) ?? COACHES.find(x => x.id === thread?.coachId) ?? COACHES[0]
@@ -458,6 +473,17 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
         : t))
     }
   }
+  const shareNote = (noteId: string) => {
+    if (!thread) return
+    const note = notes.find(item => item.id === noteId)
+    if (!note) return
+    const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    setThreads(ts => ts.map(t => t.id === thread.id
+      ? { ...t, messages: [...t.messages, { from: 'me', text: `Note du carnet · ${specDomainLabel(note.domain)} — ${note.text}`, time: now }] }
+      : t))
+    setManaging(false)
+  }
+
   const removeMember = (id: string) => {
     if (!thread || !group) return
     if (group.memberIds.length <= 2) return
@@ -514,7 +540,6 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
 
       <div className="chat-body">
         <div className="date-pill">Aujourd’hui</div>
-        <div className="chat-note"><Icon name="shield" size={12} /> Canal privé · vous contrôlez les participants et les données partagées.</div>
         {thread?.messages.map((m, k) => (
           <div key={k} className={'bubble-row ' + m.from}>
             <div className="bubble">
@@ -527,7 +552,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
         <div ref={endRef} />
       </div>
 
-      <div className="chat-input glass">
+      <div className="chat-input glass msg-pill">
         {students.length === 0 && (
           <button className="chat-plus" onClick={() => setManaging(true)} aria-label="Participants et options">
             <Icon name="plus" size={18} />
@@ -551,6 +576,20 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
             <p style={{ fontSize: 13, color: 'var(--ink-2)', marginBottom: 14 }}>
               {group ? 'Ajoutez ou retirez des intervenants. Vous gardez le contrôle.' : 'Créez un pont entre vos intervenants en les réunissant ici.'}
             </p>
+            {!group && (
+              <div className="chat-share">
+                <div className="card-kicker"><Icon name="edit" size={12} /> PARTAGER UNE NOTE DU CARNET</div>
+                {notes.slice(0, 3).map(note => (
+                  <button key={note.id} className="chat-share-note" onClick={() => shareNote(note.id)}>
+                    <span>
+                      <strong>{specDomainLabel(note.domain)}</strong>
+                      <em>{note.text}</em>
+                    </span>
+                    <Icon name="share" size={14} />
+                  </button>
+                ))}
+              </div>
+            )}
             {group && (
               <div className="pick-list">
                 {group.memberIds.map(id => {

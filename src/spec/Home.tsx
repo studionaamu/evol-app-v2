@@ -1,0 +1,283 @@
+import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Icon } from '../Icon'
+import { Avatar } from '../bits'
+import { QUOTES } from '../data'
+import { useStore } from '../store'
+import {
+  CARNET_KEY, SPEC_DOMAINS, SPEC_NEXT_SESSION, SPEC_NOTIFICATIONS, SPEC_TESTIMONIALS,
+  readCarnetNotes, type CarnetNote, type SpecDomainId, type SpecNotification, type SpecSession,
+} from './data'
+
+/* ============================================================
+   ACCUEIL — quatre blocs essentiels, style éditorial aéré
+   ============================================================ */
+
+const domainIcon = (id: SpecDomainId) =>
+  id === 'sport' ? 'activity' : id === 'nutrition' ? 'heart' : id === 'mental' ? 'sparkle' : 'grid'
+
+const formatNoteDate = (iso: string) => {
+  const date = new Date(iso + 'T12:00:00')
+  return date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '')
+}
+
+/* ---- citation aléatoire, bordures quasi invisibles ---- */
+export function QuoteCard() {
+  const [quoteIdx, setQuoteIdx] = useState(() => Math.floor(Math.random() * QUOTES.length))
+  const quote = QUOTES[quoteIdx]
+  return (
+    <section className="home-quote">
+      <p key={quoteIdx}>{quote.text}</p>
+      <div className="home-quote-foot">
+        <span>— {quote.src}</span>
+        <button
+          onClick={() => setQuoteIdx((quoteIdx + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length)}
+          aria-label="Nouvelle citation"
+        >
+          <Icon name="refresh" size={14} />
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/* ---- prochaine séance : rejoindre en un tap ---- */
+export function SessionCard({ session = SPEC_NEXT_SESSION }: { session?: SpecSession }) {
+  const [open, setOpen] = useState(false)
+  const [joined, setJoined] = useState(false)
+  const remote = session.format !== 'Présentiel'
+  return (
+    <>
+      <section className="home-session">
+        <div className="home-session-top">
+          <span className="home-session-ico"><Icon name={remote ? 'video' : 'location'} size={16} /></span>
+          <div className="home-session-copy">
+            <span>PROCHAINE SÉANCE</span>
+            <strong>{session.title}</strong>
+            <em>{session.date} · {session.time} · {session.coach}</em>
+          </div>
+          <span className={'home-session-format ' + session.format.toLowerCase()}>{session.format}</span>
+        </div>
+        <button className="home-session-cta" onClick={() => setOpen(true)}>
+          <span>{remote ? 'Rejoindre la visio' : 'Voir le lieu'}</span>
+          <Icon name={remote ? 'video' : 'location'} size={15} />
+        </button>
+      </section>
+
+      {open && createPortal((
+        <div className="spec-sheet-backdrop" onClick={() => setOpen(false)}>
+          <div className="spec-sheet session-sheet" onClick={e => e.stopPropagation()}>
+            <div className="spec-sheet-handle" />
+            <div className="session-sheet-head">
+              <span className="home-session-format">{session.format}</span>
+              <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Fermer"><Icon name="close" size={16} /></button>
+            </div>
+            <h2>{session.title}</h2>
+            <p className="session-sheet-meta"><Icon name="calendar" size={13} /> {session.date} · {session.time} · 35 min</p>
+            <p className="session-sheet-meta"><Icon name={remote ? 'video' : 'location'} size={13} /> {session.place}</p>
+            {joined ? (
+              <div className="session-joined"><Icon name="check" size={14} /> Vous êtes dans la salle. Votre coach vous attend.</div>
+            ) : (
+              <button className="btn btn-primary session-sheet-cta" onClick={() => setJoined(true)}>
+                <Icon name={remote ? 'video' : 'location'} size={15} />
+                <span>{remote ? 'Rejoindre la visio' : 'Voir le lieu'}</span>
+              </button>
+            )}
+            <button className="spec-skip" onClick={() => setOpen(false)}>Fermer</button>
+          </div>
+        </div>
+      ), document.body)}
+    </>
+  )
+}
+
+/* ---- témoignages inspirants : vidéos, articles et récits ---- */
+export function Testimonials({ title = 'Témoignages' }: { title?: string }) {
+  return (
+    <section className="home-section">
+      <div className="home-section-head">
+        <h2>{title}</h2>
+        <span>Glissez pour explorer</span>
+      </div>
+      <div className="home-testimonials" tabIndex={0} aria-label="Témoignages et contenus inspirants">
+        {SPEC_TESTIMONIALS.map(item => (
+          <article className="home-testimonial" key={item.name}>
+            <div className="home-testimonial-cover">
+              <img src={item.cover} alt="" loading="lazy" />
+              <span className="home-testimonial-format">{item.format}</span>
+              {item.format === 'Vidéo' && (
+                <span className="home-testimonial-play" aria-hidden><Icon name="play" size={14} /></span>
+              )}
+              {item.duration && <span className="home-testimonial-duration">{item.duration}</span>}
+            </div>
+            <div className="home-testimonial-body">
+              <strong className="home-testimonial-title">{item.title}</strong>
+              <p>{item.text}</p>
+              <div className="home-testimonial-author">
+                <Avatar hue="28" initials={item.name.slice(0, 1)} photo={item.photo} size={24} />
+                <span>{item.name} · {item.domain} avec {item.coach}</span>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/* ---- notifications actionnables ---- */
+export function NotificationsSheet({ open, onClose, onAction }: {
+  open: boolean
+  onClose: () => void
+  onAction: (item: SpecNotification) => void
+}) {
+  if (!open) return null
+  return createPortal((
+    <div className="spec-sheet-backdrop" onClick={onClose}>
+      <div className="spec-sheet home-notif-sheet" onClick={e => e.stopPropagation()}>
+        <div className="spec-sheet-handle" />
+        <div className="spec-sheet-top">
+          <span>NOTIFICATIONS</span>
+          <button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="close" size={16} /></button>
+        </div>
+        <div className="home-notif-list">
+          {SPEC_NOTIFICATIONS.map(item => (
+            <button
+              className={'home-notif' + (item.fresh ? ' new' : '')}
+              key={item.id}
+              onClick={() => { onClose(); onAction(item) }}
+            >
+              <span className="home-notif-ico"><Icon name={item.icon} size={16} /></span>
+              <div><strong>{item.title}</strong><span>{item.text}</span></div>
+              {item.fresh ? <i className="home-notif-dot" /> : <Icon name="chevron-right" size={14} />}
+            </button>
+          ))}
+        </div>
+        <button className="spec-skip" onClick={onClose}>Fermer</button>
+      </div>
+    </div>
+  ), document.body)
+}
+
+/* ---- carnet d’évolution (bloc d’accueil) ---- */
+export function JournalBlock() {
+  const [notes, setNotes] = useState<CarnetNote[]>(() => readCarnetNotes())
+  const [draft, setDraft] = useState('')
+  const [domain, setDomain] = useState<SpecDomainId>('sport')
+  const [saved, setSaved] = useState(false)
+  const today = new Date().toISOString().slice(0, 10)
+  const sortedNotes = useMemo(() => [...notes].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3), [notes])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(CARNET_KEY, JSON.stringify(notes)) } catch { /* stockage indisponible */ }
+  }, [notes])
+
+  useEffect(() => {
+    if (!saved) return
+    const timer = window.setTimeout(() => setSaved(false), 2600)
+    return () => window.clearTimeout(timer)
+  }, [saved])
+
+  const addNote = () => {
+    const text = draft.trim()
+    if (!text) return
+    setNotes(current => [{ id: 'n' + Date.now(), date: today, domain, text }, ...current])
+    setDraft('')
+    setSaved(true)
+  }
+
+  return (
+    <section className="home-journal">
+      <div className="home-section-head">
+        <h2>Carnet d’évolution</h2>
+        <span>{notes.length} entrées</span>
+      </div>
+
+      <div className="home-journal-list">
+        {sortedNotes.map(note => (
+          <article className="home-note" key={note.id}>
+            <div className="home-note-meta">
+              <span className="home-note-domain"><Icon name={domainIcon(note.domain)} size={11} /> {SPEC_DOMAINS.find(d => d.id === note.domain)?.label}</span>
+              <time>{formatNoteDate(note.date)}</time>
+            </div>
+            <p>{note.text}</p>
+          </article>
+        ))}
+        {sortedNotes.length === 0 && <p className="home-empty">Votre carnet est prêt. Une phrase suffit pour commencer.</p>}
+      </div>
+
+      <div className="home-note-form">
+        <textarea
+          value={draft}
+          onChange={e => setDraft(e.target.value)}
+          placeholder="Qu’avez-vous remarqué aujourd’hui ?"
+          rows={2}
+          maxLength={240}
+        />
+        <div className="home-note-domains">
+          {SPEC_DOMAINS.map(item => (
+            <button
+              key={item.id}
+              className={'home-domain-chip' + (domain === item.id ? ' on' : '')}
+              onClick={() => setDomain(item.id)}
+              aria-pressed={domain === item.id}
+            >
+              {item.shortLabel}
+            </button>
+          ))}
+        </div>
+        <button className="btn btn-primary home-note-save" disabled={!draft.trim()} onClick={addNote}>
+          <Icon name="plus" size={15} /><span>Ajouter au carnet</span>
+        </button>
+      </div>
+
+      {saved && createPortal(
+        <div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>Note ajoutée à votre carnet.</span></div>,
+        document.body,
+      )}
+    </section>
+  )
+}
+
+export function HomeSpec({ onOpenMessages, onOpenEcosystem }: {
+  onOpenMessages?: (coachId: string) => void
+  onOpenEcosystem?: () => void
+}) {
+  const { name } = useStore()
+  const [notifOpen, setNotifOpen] = useState(false)
+
+  const onAction = (item: SpecNotification) => {
+    if (item.action === 'message' && item.coachId) onOpenMessages?.(item.coachId)
+    else if (item.action === 'ecosystem') onOpenEcosystem?.()
+    else if (item.action === 'session') {
+      document.querySelector('.home-session')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      window.setTimeout(() => document.querySelector<HTMLButtonElement>('.home-session-cta')?.click(), 220)
+    } else onOpenEcosystem?.()
+  }
+
+  return (
+    <>
+      <div className="tab-page home-page">
+        <header className="home-head">
+          <div>
+            <p className="home-hello">Bonjour <span className="sig-name">{name}</span></p>
+            <span className="home-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          </div>
+          <div className="home-head-actions">
+            <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label="Notifications">
+              <Icon name="bell" size={19} />
+              <i />
+            </button>
+          </div>
+        </header>
+
+        <QuoteCard />
+        <SessionCard />
+        <Testimonials />
+        <JournalBlock />
+      </div>
+
+      <NotificationsSheet open={notifOpen} onClose={() => setNotifOpen(false)} onAction={onAction} />
+    </>
+  )
+}
