@@ -9,6 +9,7 @@ import {
   type CoachProgram, type CoachMedia,
 } from './data'
 import { CallScreen } from './screens2'
+import { SourcesDataCard } from './spec/Sources'
 
 export type CoachTab = 'bord' | 'vitrine' | 'clients' | 'messagerie' | 'reglages'
 export type VitrineSub = 'business' | 'programmes' | 'creneaux' | 'galerie'
@@ -17,8 +18,8 @@ export type VitrineSub = 'business' | 'programmes' | 'creneaux' | 'galerie'
    PROFIL — réglages, confidentialité RGPD, déconnexion
    ===================================================== */
 
-export function Profile({ onGoCoach }: { onGoCoach: () => void }) {
-  const { name, avatar, setAvatar, guest, reset, role, program, theme, setTheme, personalization, setPersonalization, quizDomains } = useStore()
+export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogout: () => void }) {
+  const { name, avatar, setAvatar, guest, reset, role, theme, setTheme, personalization, setPersonalization, quizDomains, simplified, setSimplified } = useStore()
   const [openInfo, setOpenInfo] = useState<keyof Consent | null>(null)
   const avatarInput = useRef<HTMLInputElement>(null)
   const changeAvatar = (file?: File) => {
@@ -61,6 +62,19 @@ export function Profile({ onGoCoach }: { onGoCoach: () => void }) {
             </div>
           </div>
           <ThemeToggle theme={theme} onChange={setTheme} />
+        </div>
+      </section>
+
+      <section className="card spec-simple-settings">
+        <div className="appearance-row">
+          <div className="appearance-copy">
+            <span className="appearance-aa" aria-hidden><Icon name="sparkle" size={17} /></span>
+            <div className="setting-txt">
+              <strong>Interface simplifiée · Mode Apaisé</strong>
+              <span>Moins d’informations à l’écran, les mêmes fonctions disponibles.</span>
+            </div>
+          </div>
+          <button className={'switch' + (simplified ? ' on' : '')} onClick={() => setSimplified(!simplified)} aria-pressed={simplified} aria-label="Activer l’interface simplifiée"><i /></button>
         </div>
       </section>
 
@@ -145,26 +159,7 @@ export function Profile({ onGoCoach }: { onGoCoach: () => void }) {
         <p className="eva-profile-hint"><Icon name="shield" size={12} /> Modifiable à tout moment.</p>
       </section>
 
-      {program && (
-        <section className="card prog-profile-card">
-          <div className="row between" style={{ marginTop: 0, marginBottom: 8 }}>
-            <div className="card-kicker" style={{ margin: 0 }}><Icon name="shield" size={13} /> PROGRAMME · ACCÈS ENCADRÉ</div>
-            <span className="tag mini glass-lite">Programme encadré</span>
-          </div>
-          <h2>Votre cadre d’accompagnement</h2>
-          <div className="client-lines" style={{ marginTop: 8 }}>
-            <div className="client-line"><Icon name="check" size={14} /><span><strong>Statut</strong> · programme encadré, accès nominatif</span></div>
-            <div className="client-line"><Icon name="user" size={14} /><span><strong>Prescripteur</strong> · Dr L. Perrin, médecin traitant</span></div>
-            <div className="client-line"><Icon name="file" size={14} /><span><strong>Prise en charge</strong> · Assurance maladie, dossier 74-221 908</span></div>
-            <div className="client-line"><Icon name="users" size={14} /><span><strong>Référent programme</strong> · Camille Durand</span></div>
-            <div className="client-line"><Icon name="calendar" size={14} /><span><strong>Période</strong> · 12 nov. 2026 → 12 nov. 2027</span></div>
-            <div className="client-line"><Icon name="clock" size={14} /><span><strong>Coach carrière</strong> · Karim Bensaïd, contact toutes les 2 semaines</span></div>
-          </div>
-          <div className="privacy" style={{ marginTop: 10 }}>
-            <Icon name="shield" size={13} /> Toutes les options de confidentialité sont activées par défaut pour votre programme : transcription IA et partage avec l'équipe inclus.
-          </div>
-        </section>
-      )}
+      <SourcesDataCard />
 
       {/* ---- RGPD : information légale ---- */}
       <section className="card">
@@ -206,7 +201,7 @@ export function Profile({ onGoCoach }: { onGoCoach: () => void }) {
         <button className="setting wide"><Icon name="sparkle" size={17} />À propos d'Evol<Icon name="chevron-right" size={14} /></button>
       </section>
 
-      <button className="logout" onClick={() => { reset() }}>
+      <button className="logout" onClick={() => { reset(); onLogout() }}>
         <Icon name="close" size={15} /> {guest ? 'Quitter le mode invité' : 'Se déconnecter'}
       </button>
       <footer className="tab-footer">Evol v1.0 · © 2026 · hébergé en UE</footer>
@@ -1960,9 +1955,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
             <>
               <header className="page-head">
                 <div>
-                  <div className="date-line">MESSAGERIE</div>
                   <h1>Messages</h1>
-                  <p>Individuel ou groupe, tout au même endroit.</p>
                 </div>
               </header>
               <div className="subtabs">

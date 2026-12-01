@@ -316,7 +316,7 @@ export type Thread = {
   coachId: string
   unread: number
   messages: Message[]
-  group?: { name: string; memberIds: string[]; students?: { name: string; hue: string }[] }
+  group?: { name: string; memberIds: string[]; students?: { name: string; hue: string }[]; kind?: 'coaches' | 'class' | 'post' }
 }
 
 export const THREADS: Thread[] = [
@@ -346,6 +346,29 @@ export const THREADS: Thread[] = [
     unread: 1,
     messages: [
       { from: 'coach', text: 'J’ai préparé votre programme mobilité épaules. 12 min, 3 fois par semaine.', time: '08:05' },
+    ],
+  },
+  {
+    id: 'g-coaches-sommeil',
+    coachId: 'camille',
+    unread: 1,
+    group: { name: 'Groupe coachs · Sommeil', memberIds: ['camille', 'nora', 'elodie'], kind: 'coaches' },
+    messages: [
+      { from: 'coach', text: 'Nous avons relu votre semaine ensemble. On garde le rituel du soir et on ajoute une marche douce.', time: '11:42', author: 'Camille, Nora & Élodie' },
+    ],
+  },
+  {
+    id: 'g-post-seance',
+    coachId: 'camille',
+    unread: 0,
+    group: {
+      name: 'Post-séance · Cohérence cardiaque',
+      memberIds: ['camille'],
+      students: [{ name: 'Alex', hue: '158' }, { name: 'Leïla', hue: '42' }],
+      kind: 'post',
+    },
+    messages: [
+      { from: 'coach', text: 'La séance est terminée. Vous pouvez déposer votre ressenti ici pendant 24 h.', time: '09:30', author: 'Camille' },
     ],
   },
 ]
@@ -518,7 +541,7 @@ export const COACH_GROUPS: CoachGroup[] = [
     program: 'Programme EVOLIA · Respiration & sommeil',
   },
   {
-    id: 'g2', name: 'Groupe Dos & Mobilité', memberIds: ['david', 'sofia'],
+    id: 'g2', name: 'Cours collectif · Dos & Mobilité', memberIds: ['david', 'sofia'],
     objective: 'Protocole 12 min · 3×/semaine',
     mode: 'Présentiel', schedule: 'Mar & Jeu · 18:00', progress: 46,
     program: 'Programme EVOLIA · Force & mobilité',

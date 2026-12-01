@@ -34,6 +34,10 @@ type Store = {
   setCoachSync: React.Dispatch<React.SetStateAction<CoachSync>>
   personalization: Personalization
   setPersonalization: React.Dispatch<React.SetStateAction<Personalization>>
+  goals: string[]
+  setGoals: (goals: string[]) => void
+  simplified: boolean
+  setSimplified: (simplified: boolean) => void
   theme: Theme
   setTheme: (theme: Theme) => void
   toggleTheme: () => void
@@ -93,6 +97,24 @@ function initialTheme(): Theme {
 
 const ENTRIES_KEY = 'evol-v1-entries'
 const CHECKIN_KEY = 'evol-v1-checkin-date'
+const GOALS_KEY = 'evol-v1-goals'
+const SIMPLIFIED_KEY = 'evol-v1-simplified'
+
+function initialGoals(): string[] {
+  if (typeof window === 'undefined') return ['sport', 'mental']
+  try {
+    const raw = window.localStorage.getItem(GOALS_KEY)
+    const parsed = raw ? JSON.parse(raw) : null
+    return Array.isArray(parsed) && parsed.every(item => typeof item === 'string') ? parsed : ['sport', 'mental']
+  } catch {
+    return ['sport', 'mental']
+  }
+}
+
+function initialSimplified(): boolean {
+  if (typeof window === 'undefined') return false
+  try { return window.localStorage.getItem(SIMPLIFIED_KEY) === '1' } catch { return false }
+}
 
 function initialEntries(): EntryRecord[] {
   if (typeof window === 'undefined') return MOCK_ENTRIES
@@ -127,8 +149,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [program, setProgram] = useState(false)
   const [coachSync, setCoachSync] = useState<CoachSync>({ agenda: true, signaux: true })
   const [personalization, setPersonalization] = useState<Personalization>(initialPersonalization)
+  const [goals, setGoals] = useState<string[]>(initialGoals)
+  const [simplified, setSimplified] = useState(initialSimplified)
   const [theme, setTheme] = useState<Theme>(initialTheme)
-  const [tab, setTab] = useState<Tab>('hub')
+  const [tab, setTab] = useState<Tab>('ecosystem')
   const [threads, setThreads] = useState<Thread[]>(THREADS)
   const [followedCoachIds, setFollowedCoachIds] = useState<string[]>(['camille', 'nora'])
   const [selectedRadarAxis, setSelectedRadarAxis] = useState<string | null>('Sommeil')
@@ -141,6 +165,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try { window.localStorage.setItem('evol-personalization', JSON.stringify(personalization)) } catch { /* stockage indisponible */ }
   }, [personalization])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(GOALS_KEY, JSON.stringify(goals)) } catch { /* stockage indisponible */ }
+  }, [goals])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(SIMPLIFIED_KEY, simplified ? '1' : '0') } catch { /* stockage indisponible */ }
+  }, [simplified])
 
   useEffect(() => {
     const root = document.documentElement
@@ -192,6 +224,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     role, setRole, name, setName, avatar, setAvatar, guest, setGuest, tab, setTab,
     hideExplorer, setHideExplorer, coachSync, setCoachSync, program, setProgram,
     personalization, setPersonalization,
+    goals, setGoals, simplified, setSimplified,
     theme, setTheme, toggleTheme: () => setTheme(t => (t === 'dark' ? 'light' : 'dark')),
     threads, setThreads, followedCoachIds, setFollowedCoachIds, toggleFollowCoach,
     selectedRadarAxis, setSelectedRadarAxis,
@@ -199,14 +232,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     consent, setConsent, quizDomains, setQuizDomains,
     coachClient, setCoachClient,
     reset: () => {
-      setRole('coache'); setTab('hub'); setGuest(false); setName('Alex'); setAvatar(null)
+      setRole('coache'); setTab('ecosystem'); setGuest(false); setName('Alex'); setAvatar(null)
       setHideExplorer(false); setProgram(false); setCoachSync({ agenda: true, signaux: true })
       setPersonalization(DEFAULT_PERSONALIZATION)
+      setGoals([]); setSimplified(false)
       setThreads(THREADS); setFollowedCoachIds(['camille', 'nora'])
       setEntries(MOCK_ENTRIES); setCheckinDate(null)
       setConsent(DEFAULT_CONSENT); setQuizDomains([])
     },
-  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program])
+  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, goals, simplified, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

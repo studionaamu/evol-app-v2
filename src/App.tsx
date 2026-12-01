@@ -2,21 +2,22 @@ import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
 import { EvaAvatar } from './bits'
 import { StoreProvider, useStore } from './store'
-import { Welcome, Quiz, QuizResults, ConsentScreen, Onboarding, Programme, ProgramAccess, GuestWelcome } from './entry'
-import { Hub, Explorer, Ecosystem, Carnet, EvaPanel } from './screens1'
+import { Explorer, EvaPanel } from './screens1'
 import { CoachScreen, Synergy, ChatScreen } from './screens2'
 import { Profile, CoachSpace, type CoachTab, type VitrineSub } from './screens3'
-import { COACHES, EXERCISES, type Coach, type Domain } from './data'
+import { COACHES, EXERCISES, type Coach } from './data'
 import { DesignSystemPage, EvolV2 } from './v2/EvolV2'
+import { WelcomeScreen, GoalsScreen, SourcesScreen, ConsentSpec, CoachSignup } from './spec/Onboarding'
+import { ProgramCode, ProgramHome } from './spec/Program'
+import { EcosystemSpec } from './spec/Ecosystem'
 
-type Phase = 'welcome' | 'programme' | 'programLogin' | 'guestWelcome' | 'quiz' | 'results' | 'consent' | 'onboarding' | 'app'
+type Phase = 'welcome' | 'goals' | 'sources' | 'consent' | 'programCode' | 'programHome' | 'coachSignup' | 'app'
 
 function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   const {
     role, setRole, setName, setGuest, tab, setTab,
     hideExplorer, setHideExplorer, program,
-    setThreads, setQuizDomains, setPersonalization, reset,
-    setProgram, setConsent,
+    threads, setThreads, reset, setProgram,
   } = useStore()
   const [phase, setPhase] = useState<Phase>(initialPhase)
   const [coachTab, setCoachTab] = useState<CoachTab>('bord')
@@ -25,11 +26,15 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   const [coachView, setCoachView] = useState<Coach | null>(null)
   const [chatId, setChatId] = useState<string | null>(null)
   const [exerciseId, setExerciseId] = useState<string | null>(null)
-  const [savedResults, setSavedResults] = useState<Domain[]>([])
   const [eva, setEva] = useState<{ open: boolean; prefill?: string }>({ open: false })
   const openEva = (prefill?: string) => setEva({ open: true, prefill })
 
   const openChat = (coachId: string) => {
+    const groupThread = threads.find(t => t.id === coachId && t.group)
+    if (groupThread) {
+      setChatId(groupThread.id)
+      return
+    }
     setThreads(ts => {
       const cleared = ts.map(t => t.coachId === coachId ? { ...t, unread: 0 } : t)
       if (ts.some(t => !t.group && t.coachId === coachId)) return cleared
@@ -71,89 +76,62 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
       <CoachScreen
         coach={coachView}
         onBack={() => setCoachView(null)}
-        onBooked={() => { setCoachView(null); if (phase !== 'app') enterApp('Alex', false) }}
+        onBooked={() => { setCoachView(null); setPhase('app'); setTab('ecosystem') }}
         onChat={() => openChat(coachView.id)}
       />
       {floatingEva}
     </>
   )
 
-  /* création de compte : quiz results → consent → onboarding */
-  function enterApp(n: string, asGuest: boolean) {
-    setName(n.charAt(0).toUpperCase() + n.slice(1))
-    setGuest(asGuest)
-    setRole('coache')
-    setPhase('onboarding')
-  }
-
   if (phase === 'welcome') return (
-    <Welcome
-      onAccount={() => setPhase('consent')}
-      onProgramme={() => setPhase('programme')}
-      onCoach={() => { setRole('coach'); setPhase('app'); setTab('hub') }}
+    <WelcomeScreen
+      onAccount={() => { setGuest(false); setName('Alex'); setPhase('goals') }}
+      onCoach={() => setPhase('coachSignup')}
+      onProgramme={() => setPhase('programCode')}
     />
   )
 
-  if (phase === 'programme') return (
-    <Programme
+  if (phase === 'goals') return (
+    <GoalsScreen
       onBack={() => setPhase('welcome')}
-      onLogin={() => setPhase('programLogin')}
-      onGuest={() => { setGuest(true); setProgram(false); setHideExplorer(true); setPhase('guestWelcome') }}
+      onNext={() => setPhase('sources')}
     />
   )
 
-  if (phase === 'guestWelcome') return (
-    <GuestWelcome
-      onEnter={() => setPhase('app')}
-      onBack={() => setPhase('programme')}
-    />
-  )
-
-  if (phase === 'programLogin') return (
-    <ProgramAccess
-      onBack={() => setPhase('programme')}
-      onAccess={(n) => {
-        setGuest(false)
-        setHideExplorer(false)
-        setProgram(true)
-        /* programme encadré : toutes les options sont activées par défaut */
-        setConsent({ account: true, health: true, journal: true, shareCoach: true })
-        setName(n)
-        setRole('coache')
-        setTab('hub')
-        setPhase('app')
-      }}
-    />
-  )
-
-  if (phase === 'quiz') return (
-    <Quiz
-      onExit={() => setPhase('welcome')}
-      onDone={(domains, mode) => {
-        setQuizDomains(domains)
-        setSavedResults(domains)
-        if (mode) setPersonalization(p => ({ ...p, quizMode: mode }))
-        setPhase('results')
-      }}
-    />
-  )
-
-  if (phase === 'results') return (
-    <QuizResults
-      domains={savedResults}
-      onOpenCoach={c => setCoachView(c)}
-      onCreateAccount={() => setPhase('consent')}
+  if (phase === 'sources') return (
+    <SourcesScreen
+      onBack={() => setPhase('goals')}
+      onDone={() => setPhase('consent')}
     />
   )
 
   if (phase === 'consent') return (
-    <ConsentScreen
-      onBack={() => setPhase('welcome')}
-      onAccept={() => { setHideExplorer(false); enterApp('Alex', false) }}
+    <ConsentSpec
+      onBack={() => setPhase('sources')}
+      onDone={() => { setHideExplorer(false); setProgram(false); setRole('coache'); setTab('ecosystem'); setPhase('app') }}
     />
   )
 
-  if (phase === 'onboarding') return <Onboarding onDone={() => setPhase('app')} />
+  if (phase === 'programCode') return (
+    <ProgramCode
+      onBack={() => setPhase('welcome')}
+      onAccess={() => { setGuest(false); setProgram(true); setHideExplorer(true); setRole('coache'); setTab('ecosystem'); setPhase('programHome') }}
+    />
+  )
+
+  if (phase === 'programHome') return (
+    <ProgramHome
+      onBack={() => setPhase('programCode')}
+      onEnter={() => { setProgram(true); setHideExplorer(true); setTab('ecosystem'); setPhase('app') }}
+    />
+  )
+
+  if (phase === 'coachSignup') return (
+    <CoachSignup
+      onBack={() => setPhase('welcome')}
+      onEnter={() => { setRole('coach'); setCoachTab('vitrine'); setCoachVSub('creneaux'); setPhase('app') }}
+    />
+  )
 
   /* ---- APP ---- */
   if (role === 'coach') return (
@@ -203,31 +181,18 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   return (
     <div className="phone">
       <main className={'tab-content' + (tab === 'explorer' ? ' explorer-content' : '')} key={tab}>
-        {tab === 'hub' && (
-          <Hub
-            onOpenCoach={c => setCoachView(c)}
-            onOpenChat={openChat}
-            onOpenEva={openEva}
-          />
-        )}
         {tab === 'ecosystem' && (
-          <Ecosystem
-            onOpenCoach={c => setCoachView(c)}
-            onOpenChat={openChat}
-          />
+          <EcosystemSpec onOpenEva={openEva} />
         )}
         {tab === 'explorer' && !hideExplorer && <Explorer onOpenCoach={c => setCoachView(c)} />}
-        {tab === 'carnet' && <Carnet onOpenChat={openChat} onOpenEva={openEva} />}
         {tab === 'synergy' && <Synergy onOpenChat={openChat} />}
-        {tab === 'profile' && <Profile onGoCoach={() => setRole('coach')} />}
+        {tab === 'profile' && <Profile onGoCoach={() => setRole('coach')} onLogout={() => setPhase('welcome')} />}
       </main>
 
       {tab !== 'explorer' && floatingEva}
 
       <nav className="tabbar" aria-label="Navigation principale">
         {([
-          { id: 'hub', icon: 'home', label: 'Accueil' },
-          ...(program ? [{ id: 'carnet' as const, icon: 'file' as const, label: 'Carnet' }] : []),
           { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
           ...(!program && !hideExplorer ? [{ id: 'explorer' as const, icon: 'compass' as const, label: 'Explorer' }] : []),
           { id: 'synergy', icon: 'chat', label: 'Messages' },

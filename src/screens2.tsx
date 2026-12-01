@@ -2,10 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { Avatar } from './bits'
 import { useStore } from './store'
-import {
-  COACHES, SESSIONS,
-  type Coach, type Message, type Thread,
-} from './data'
+import { COACHES, type Coach, type Message, type Thread } from './data'
 
 /* =====================================================
    APPELS — audio & visio (spotlight) — partagé coaché / coach
@@ -316,13 +313,6 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
   const count = threads.filter(t => !t.group).length
   const markAll = () => setThreads(ts => ts.map(t => ({ ...t, unread: 0 })))
 
-  const next = SESSIONS[0]
-  const nextCoach = COACHES.find(c => c.id === next.coachId)!
-  const quick = useMemo(() => {
-    const ids = [...new Set(threads.filter(t => !t.group).map(t => t.coachId))]
-    return ids.map(id => COACHES.find(c => c.id === id)).filter((c): c is Coach => !!c)
-  }, [threads])
-
   const threadRow = (t: Thread) => {
     const c = COACHES.find(x => x.id === t.coachId)!
     const last = t.messages[t.messages.length - 1]
@@ -367,42 +357,10 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
     <div className="tab-page synergy-page">
       <header className="page-head">
         <div>
-          <div className="date-line">MESSAGERIE PRIVÉE</div>
           <h1>Messages</h1>
         </div>
         {totalUnread > 0 && <span className="tag mini">{totalUnread} non lus</span>}
       </header>
-
-      <div className="msg-next glass-lite">
-        <Avatar hue={nextCoach.hue} initials={nextCoach.initials} photo={nextCoach.photo} size={40} />
-        <span className="msg-next-body">
-          <span>PROCHAIN RENDEZ-VOUS</span>
-          <strong>{nextCoach.name.split(' ')[0]} · {next.day} {next.month.toLowerCase()} · {next.time}</strong>
-          <em>{next.title} · {next.duration} min · {next.mode}</em>
-        </span>
-      </div>
-
-      <div className="msg-people">
-        <div className="row between" style={{ marginTop: 0, marginBottom: 6 }}>
-          <h2 style={{ margin: 0 }}>Écrire à</h2>
-          <span className="dim" style={{ fontSize: 11 }}>Accès direct</span>
-        </div>
-        <div className="msg-people-row">
-          {quick.map(c => {
-            const u = threads.find(t => !t.group && t.coachId === c.id)?.unread ?? 0
-            return (
-              <button className="msg-person" key={c.id} onClick={() => onOpenChat(c.id)}>
-                <span className="msg-person-photo">
-                  <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={46} />
-                  {u > 0 && <span className="badge">{u}</span>}
-                </span>
-                <strong>{c.name.split(' ')[0]}</strong>
-                <span>{c.domains[0]}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
 
       <div className="search glass-lite">
         <Icon name="search" size={17} />
@@ -419,15 +377,25 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
         {unread > 0 && <button className="link-btn" style={{ marginLeft: 'auto' }} onClick={markAll}>Tout lire</button>}
       </div>
 
-      <div className={'thread-list' + (count >= 4 ? ' compact' : '')}>
-        {shown.map(threadRow)}
-        {shown.length === 0 && (
-          <div className="empty">
-            <Icon name="chat" size={26} />
-            <p>Aucune conversation ne correspond.</p>
+      {([
+        ['', shown.filter(t => !t.group)],
+        ['Groupes de coachs', shown.filter(t => t.group?.kind === 'coaches')],
+        ['Cours collectifs', shown.filter(t => t.group?.kind === 'class')],
+        ['Post-séance', shown.filter(t => t.group?.kind === 'post')],
+      ] as const).map(([label, items]) => items.length > 0 && (
+        <section className="spec-msg-section" key={label}>
+          {label && <div className="card-kicker">{label}</div>}
+          <div className={'thread-list' + (count >= 4 ? ' compact' : '')}>
+            {items.map(threadRow)}
           </div>
-        )}
-      </div>
+        </section>
+      ))}
+      {shown.length === 0 && (
+        <div className="empty">
+          <Icon name="chat" size={26} />
+          <p>Aucune conversation ne correspond.</p>
+        </div>
+      )}
 
       <div className="privacy block"><Icon name="shield" size={13} /> Canal privé · vous contrôlez les participants et les données partagées.</div>
       <footer className="tab-footer">Messages privés · échanges chiffrés de bout en bout</footer>
