@@ -576,12 +576,11 @@ function PhotoMealSheet({ onClose }: { onClose: () => void }) {
   ), document.body)
 }
 
-export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenSettings, onOpenCoach, onOpenDossier, onOpenCarnet, focusCoachId, onFocusHandled }: {
+export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenSettings, onOpenDossier, onOpenCarnet, focusCoachId, onFocusHandled }: {
   program?: boolean
   onContactCoach?: (coachId: string) => void
   onExplore?: () => void
   onOpenSettings?: () => void
-  onOpenCoach?: (coachId: string) => void
   onOpenDossier?: (coachId: string) => void
   onOpenCarnet?: () => void
   focusCoachId?: string | null
@@ -653,10 +652,10 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
         </header>
 
         <section className="eco-team-block" aria-label={program ? 'L’équipe EVOLIA' : 'Vos coachs actifs'}>
-          <div className="eco-team-kicker"><span>{program ? 'L’ÉQUIPE EVOLIA' : 'VOS COACHS'}</span><em>Touchez un profil pour ouvrir sa page</em></div>
+          <div className="eco-team-kicker"><span>{program ? 'L’ÉQUIPE EVOLIA' : 'VOS COACHS'}</span><em>Touchez un profil pour ouvrir son dossier</em></div>
           <div className="spec-active-coaches eco-team-row">
             {active.map(({ coach }, index) => (
-              <button key={coach.id} className={'spec-coach' + (selected === index ? ' sel' : '')} onClick={() => onOpenCoach ? onOpenCoach(coach.id) : setSelected(index)} aria-label={`Ouvrir la page de ${coach.name}`}>
+              <button key={coach.id} className={'spec-coach' + (selected === index ? ' sel' : '')} onClick={() => onOpenDossier ? onOpenDossier(coach.id) : setSelected(index)} aria-label={`Ouvrir le dossier de ${coach.name}`}>
                 <span className="spec-coach-photo"><Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={54} /></span>
                 <strong>{coach.firstName}</strong>
                 <em>{program && coach.id === 'camille' ? 'Référente' : dom(coach.domainId).shortLabel}</em>
@@ -680,7 +679,7 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
               <span><i className="momentum" /> {messages.ecosystem.momentum}</span>
             </div>
           )}
-          <p className="life-radar-hint">{active.length ? messages.ecosystem.vertexHint : 'Un coach suffit pour dessiner votre premier axe.'}</p>
+          {active.length === 0 && <p className="life-radar-hint">Un coach suffit pour dessiner votre premier axe.</p>}
         </section>
 
         {selectedActive ? (

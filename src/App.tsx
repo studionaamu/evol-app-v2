@@ -14,8 +14,7 @@ import { HomeSpec } from './spec/Home'
 import { EvoliaHome } from './spec/Evolia'
 import { CarnetPage } from './spec/Carnet'
 import { EvaImmersive } from './spec/Eva'
-import { coachProfile, explorerDomain } from './spec/explorerData'
-import { DomainPage } from './spec/Domain'
+import { coachProfile } from './spec/explorerData'
 import { SharedDossier } from './spec/Dossier'
 import { themeCssVariables, themeTokens } from './design/tokens'
 
@@ -27,7 +26,6 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     hideExplorer, setHideExplorer, program, goals,
     threads, setThreads, setProgram,
     setGoals, setObjectives, setSourceChoices,
-    extraCoachIds, setExtraCoachIds,
     theme,
   } = useStore()
   const [phase, setPhase] = useState<Phase>(initialPhase)
@@ -37,7 +35,6 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   const [coachView, setCoachView] = useState<Coach | null>(null)
   const [radarFocusCoachId, setRadarFocusCoachId] = useState<string | null>(null)
   const [dossierCoachId, setDossierCoachId] = useState<string | null>(null)
-  const [coachPageId, setCoachPageId] = useState<string | null>(null)
   const [chatId, setChatId] = useState<string | null>(null)
   const [exerciseId, setExerciseId] = useState<string | null>(null)
   const [eva, setEva] = useState<{ open: boolean; prefill?: string }>({ open: false })
@@ -121,21 +118,6 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
         coachId={dossierCoachId}
         onBack={() => setDossierCoachId(null)}
         onContact={coachId => { setDossierCoachId(null); setTab('synergy'); openChat(coachId) }}
-      />
-    )
-  }
-  if (coachPageId) {
-    const profile = coachProfile(coachPageId)
-    const domainId = (profile ? explorerDomain(profile) : 'Sport')?.toLowerCase() as 'sport' | 'nutrition' | 'mental' | 'organisation'
-    return (
-      <DomainPage
-        domainId={domainId}
-        focusCoachId={coachPageId}
-        followedIds={extraCoachIds}
-        onBack={() => setCoachPageId(null)}
-        onContact={coachId => { setCoachPageId(null); setTab('synergy'); openChat(coachId) }}
-        onOpenDossier={coachId => setDossierCoachId(coachId)}
-        onToggleFollow={coachId => setExtraCoachIds(current => current.includes(coachId) ? current.filter(id => id !== coachId) : [...current, coachId])}
       />
     )
   }
@@ -288,7 +270,6 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
           <EcosystemSpec
             program={program}
             onContactCoach={(coachId) => { setTab('synergy'); openChat(coachId) }}
-            onOpenCoach={coachId => setCoachPageId(coachId)}
             onOpenDossier={coachId => setDossierCoachId(coachId)}
             onExplore={() => setTab('explorer')}
             onOpenCarnet={() => setTab('carnet')}

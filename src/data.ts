@@ -211,7 +211,7 @@ export const COACHES: Coach[] = [
     reviews: 76,
     city: 'Lille',
     mode: 'Présentiel',
-    tags: ['Réinsertion', 'Carrière', 'Confiance'],
+    tags: ['Coaching carrière', 'Transition professionnelle', 'Confiance'],
     domains: ['Confiance', 'Mental'],
     price: 60,
     available: true,

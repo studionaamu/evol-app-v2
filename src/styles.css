@@ -611,12 +611,12 @@ html.dark .glass-lite {
 .thread-section-label:first-child { margin-top: 0; }
 .thread-section-label::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .thread-section-label.groups { margin-top: 20px; }
-.thread.evol-thread { border-left: 2px solid color-mix(in srgb, #65000B 42%, transparent); padding-left: 6px; }
-.thread-evolia { display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 6px; border: 1px solid color-mix(in srgb, #65000B 26%, transparent); border-radius: 999px; background: color-mix(in srgb, #65000B 7%, transparent); color: #65000B; font-size: 7px; font-weight: 600; letter-spacing: .06em; vertical-align: middle; }
-.thread .thread-top .thread-evolia { color: #65000B; font-size: 7px; letter-spacing: .06em; }
-html.dark .thread.evol-thread { border-left-color: rgba(255, 163, 176, .38); }
-html.dark .thread-evolia { border-color: rgba(255, 163, 176, .30); background: rgba(255, 163, 176, .10); color: #FFB3C0; }
-html.dark .thread .thread-top .thread-evolia { color: #FFB3C0; font-size: 7px; }
+.thread.evol-thread { border-left: 2px solid color-mix(in srgb, #1E3A5F 34%, transparent); padding-left: 6px; }
+.thread-evolia { display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 6px; border: 1px solid color-mix(in srgb, #1E3A5F 24%, transparent); border-radius: 999px; background: color-mix(in srgb, #1E3A5F 7%, transparent); color: #1E3A5F; font-size: 7px; font-weight: 600; letter-spacing: .06em; vertical-align: middle; }
+.thread .thread-top .thread-evolia { color: #1E3A5F; font-size: 7px; letter-spacing: .06em; }
+html.dark .thread.evol-thread { border-left-color: rgba(154, 165, 255, .38); }
+html.dark .thread-evolia { border-color: rgba(154, 165, 255, .30); background: rgba(154, 165, 255, .10); color: #C7CEFF; }
+html.dark .thread .thread-top .thread-evolia { color: #C7CEFF; font-size: 7px; }
 
 /* ---------- profile ---------- */
 .stat-row { display: flex; }
@@ -2195,7 +2195,7 @@ html:not(.dark) .coach-screen, html:not(.dark) .player-screen, html:not(.dark) .
 }
 
 /* ---- retours au toucher : uniformes et doux ---- */
-.chip:active, .subtab:active, .radar-score:active, .pick:active, .thread:active { transform: scale(0.97); }
+.chip:active, .subtab:active, .radar-score:active, .pick:active { transform: scale(0.97); }
 .send-btn:active { transform: scale(0.9); }
 .send-btn.ready { background: #17171D; color: #fff; border: 1px solid rgba(255,255,255,0.14); }
 
@@ -3849,7 +3849,7 @@ html:not(.dark) .tabbar {
 .session, .thread, .search, .chip, .tag, .btn-soft, .icon-btn, .glass-lite {
   transition: background .3s ease, border-color .3s ease, box-shadow .3s ease, transform .25s ease;
 }
-.session:active, .thread:active { transform: scale(.995); }
+.session:active { transform: scale(.995); }
 
 /* en clair, les surfaces restent claires et sans liseré */
 html:not(.dark) .glass-lite,
@@ -8187,7 +8187,7 @@ html.dark .xmarker-radius { border-color:rgba(250,250,250,.16); background:rgba(
 html.dark .xmarker-copy em { color:rgba(9,9,11,.64); }
 .xmarker-live { position:absolute; top:-2px; right:-2px; width:9px; height:9px; border:2px solid var(--xmarker-border); border-radius:50%; background:#15803D; }
 .xmarker.active { z-index:8; }
-.xmarker.active .xmarker-pin { transform:scale(1.05); box-shadow:0 8px 24px rgba(9,9,11,.28); }
+.xmarker.active .xmarker-pin { transform:none; box-shadow:0 8px 24px rgba(9,9,11,.28); }
 .xmarker:hover .xmarker-pin { transform:scale(1.04); }
 .xmarker:focus-visible { outline:2px solid var(--ink); outline-offset:5px; }
 
@@ -10261,3 +10261,85 @@ html:not(.dark) {
   font-size: 8px; letter-spacing: .02em; white-space: nowrap;
 }
 .suivi-metrics .metric-top .delta { display: none; }
+
+/* ============================================================
+   AJUSTEMENTS — espace coach, business et messagerie
+   ============================================================ */
+
+/* Le cercle du rendez-vous porte le visage de l’élève. */
+.today-launch.has-photo {
+  padding: 0;
+  overflow: visible;
+  border-color: transparent;
+  background: transparent;
+}
+.today-launch.has-photo .avatar {
+  width: 30px;
+  height: 30px;
+  box-shadow: 0 0 0 2px var(--bg-elev), 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+html.dark .today-launch.has-photo .avatar {
+  box-shadow: 0 0 0 2px #101013, 0 0 0 3px rgba(255, 255, 255, 0.16);
+}
+
+/* Business — historique des chiffres d’affaires mensuels. */
+.biz-history {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.biz-history-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.biz-history-head span {
+  color: var(--ink-3);
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: .1em;
+}
+.biz-history-head em {
+  color: var(--ink-3);
+  font-size: 9px;
+  font-style: normal;
+}
+.biz-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.biz-history-row:first-of-type { border-top: none; }
+.biz-history-row span { color: var(--ink-2); font-size: 11px; }
+.biz-history-row strong {
+  color: var(--ink);
+  font-family: var(--disp);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.biz-history-row em {
+  min-width: 44px;
+  color: var(--ink-3);
+  font-size: 9.5px;
+  font-style: normal;
+  text-align: right;
+}
+.biz-history-row em.up { color: #1E8E5A; }
+.biz-history-row em.down { color: #B45309; }
+html.dark .biz-history-row em.up { color: #7ED8A8; }
+html.dark .biz-history-row em.down { color: #FBBF77; }
+
+/* Une conversation ne déforme plus ses icônes au clic. */
+.thread,
+.thread:active {
+  transform: none;
+}
+.thread {
+  transition: background-color .2s ease;
+}

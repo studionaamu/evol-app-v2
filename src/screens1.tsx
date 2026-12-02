@@ -813,7 +813,6 @@ export function Hub({ onOpenCoach, onOpenChat, onOpenEva }: {
       </header>
 
       <section className="card card-quote">
-        <div className="quote-mark">“</div>
         <p key={quoteIdx}>{quote.text}</p>
         <div className="quote-src">— {quote.src}</div>
         <button className="quote-refresh" onClick={() => setQuoteIdx((quoteIdx + 1 + Math.floor(Math.random() * (QUOTES.length - 1))) % QUOTES.length)} aria-label="Nouvelle citation">
@@ -1678,18 +1677,15 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
     const row = cardsRef.current
     const card = row?.querySelector<HTMLElement>(`[data-coach-card="${activeId}"]`)
     if (!row || !card) return
-    row.scrollTo({ left: card.offsetLeft - (row.clientWidth - card.clientWidth) / 2, behavior: 'auto' })
+    row.scrollTo({ left: card.offsetLeft - (row.clientWidth - card.clientWidth) / 2, behavior: 'smooth' })
   }, [activeId, mode])
 
   const mapResults = results.filter(coach => coach.mode === 'Présentiel')
   const activeSpot = activeId ? EXPLORER_MAP_POSITIONS[activeId] : undefined
   const hasFilters = Boolean(query || domain || availability || priceCap !== null)
-  /* La carte et la fiche se sélectionnent mutuellement ; un second appui dézoome. */
+  /* La sélection reste stable : elle ne zoome plus la carte au clic. */
   const focusCoach = (id: string) => {
-    const spot = EXPLORER_MAP_POSITIONS[id]
     setActiveId(id)
-    if (!spot) { setZoom(1); return }
-    setZoom(current => activeId === id && current > 1.02 ? 1 : 1.45)
   }
   const changeMode = (next: ExplorerMode) => {
     setMode(next)

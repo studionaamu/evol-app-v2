@@ -91,7 +91,6 @@ export const messages = {
     photoNote: 'Photo supprimée après analyse. Seules les valeurs estimées sont conservées.',
     empty: 'Votre équipe est encore vide.',
     chooseCoach: 'Choisir mon premier coach',
-    vertexHint: 'Touchez un sommet pour mettre à jour la carte du coach.',
     noSelection: 'Sélectionnez un coach pour ouvrir son suivi.',
     connected: 'Synchronisé',
     manual: 'Manuel',

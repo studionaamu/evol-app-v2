@@ -1130,18 +1130,27 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
               </button>
             </div>
             <div className="today-timeline">
-              {todayAgenda.map(s => (
-                <button className={'today-slot' + (s.kind === 'group' ? ' group' : '')} key={s.time} onClick={() => setLiveVisio({ who: s.who, isGroup: s.kind === 'group' })}>
-                  <span className="today-time"><strong>{s.time}</strong><span>{s.dur} min</span></span>
-                  <span className={'today-dot ' + s.kind} />
-                  <span className="today-body">
-                    <span className="today-kind">{s.kind === 'group' ? 'Collectif' : 'Individuel'}</span>
-                    <strong>{s.who}</strong>
-                    <span>{s.label}</span>
-                  </span>
-                  <span className="today-launch"><Icon name="video" size={15} /></span>
-                </button>
-              ))}
+              {todayAgenda.map(s => {
+                const client = s.kind === 'group'
+                  ? null
+                  : COACH_CLIENTS.find(c => s.who.startsWith(c.name.split(' ')[0]))
+                return (
+                  <button className={'today-slot' + (s.kind === 'group' ? ' group' : '')} key={s.time} onClick={() => setLiveVisio({ who: s.who, isGroup: s.kind === 'group' })}>
+                    <span className="today-time"><strong>{s.time}</strong><span>{s.dur} min</span></span>
+                    <span className={'today-dot ' + s.kind} />
+                    <span className="today-body">
+                      <span className="today-kind">{s.kind === 'group' ? 'Collectif' : 'Individuel'}</span>
+                      <strong>{s.who}</strong>
+                      <span>{s.label}</span>
+                    </span>
+                    <span className={'today-launch' + (client ? ' has-photo' : '')}>
+                      {client
+                        ? <Avatar hue={client.hue} initials={client.initials} photo={client.photo} size={28} />
+                        : <Icon name="video" size={15} />}
+                    </span>
+                  </button>
+                )
+              })}
               {todayCustomSlots.map(cs => (
                 <div className="today-slot is-open" key={cs.id}>
                   <span className="today-time"><strong>{cs.start}</strong><span>{cs.dur} min</span></span>
@@ -1261,6 +1270,24 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
                         <strong className={row.share < 50 ? 'bad' : 'good'}>{row.share}%</strong>
                         <div className="group-meter"><span style={{ width: `${row.share}%` }} /></div>
                       </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="biz-history">
+                  <div className="biz-history-head">
+                    <span>CHIFFRE D'AFFAIRES · MOIS PRÉCÉDENTS</span>
+                    <em>Net de commission</em>
+                  </div>
+                  {[
+                    { month: 'Novembre 2026', amount: '6 105 €', delta: '+12,4 %', up: true },
+                    { month: 'Octobre 2026', amount: '5 430 €', delta: '+6,8 %', up: true },
+                    { month: 'Septembre 2026', amount: '5 085 €', delta: '−2,1 %', up: false },
+                    { month: 'Août 2026', amount: '4 720 €', delta: '+9,3 %', up: true },
+                  ].map(row => (
+                    <div className="biz-history-row" key={row.month}>
+                      <span>{row.month}</span>
+                      <strong>{row.amount}</strong>
+                      <em className={row.up ? 'up' : 'down'}>{row.delta}</em>
                     </div>
                   ))}
                 </div>
@@ -1647,7 +1674,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
                   </span>
                   <div>
                     <strong>{studioPreview ? 'Aperçu élève' : 'Édition directe'}</strong>
-                    <span>{studioPreview ? 'Votre page telle qu’elle est publiée aujourd’hui.' : 'Le profil public est la surface d’édition.'}</span>
+                    {studioPreview && <span>Votre page telle qu’elle est publiée aujourd’hui.</span>}
                   </div>
                 </div>
                 <button
@@ -1659,13 +1686,6 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
                   <span>{studioPreview ? 'Modifier' : 'Aperçu élève'}</span>
                 </button>
               </div>
-
-              {!studioPreview && (
-                <div className="studio-guidance">
-                  <Icon name="sparkle" size={13} />
-                  <span>Touchez un texte, une catégorie ou une visibilité. Tout se règle ici, sans quitter votre page.</span>
-                </div>
-              )}
 
               <div className="studio-overview" aria-label="Contenus de la vitrine">
                 <button onClick={() => document.getElementById('studio-offres')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>

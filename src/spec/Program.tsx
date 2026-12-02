@@ -112,12 +112,11 @@ export function ParcoursPage({ months = 6 }: { months?: 6 | 12 }) {
       <section className="card parcours-overview">
         <div className="card-kicker"><Icon name="users" size={13} /> VOTRE ÉQUIPE</div>
         <h2>Des interlocuteurs qui travaillent ensemble autour de vous.</h2>
-        <p>{referent.name}, votre référente de parcours, coordonne les séances, les points de suivi et les échanges avec les partenaires. Vous gardez la main sur ce qui est partagé.</p>
+        <p>{referent.name}, votre référente de parcours, coordonne les séances, les points de suivi et les échanges avec les partenaires.</p>
       </section>
 
       <section className="card parcours-journey-card">
         <div className="program-journey-head">
-          <span className="prog-kicker">VOTRE FRISE</span>
           <span>{months} mois d’accompagnement</span>
         </div>
         <div className="program-journey-list">
@@ -214,7 +213,6 @@ export function ProgramHome({ onBack, onEnter, months = 6 }: {
 
         <section className="program-journey" aria-label={`Frise du parcours ${months} mois`}>
           <div className="program-journey-head">
-            <span className="prog-kicker">VOTRE FRISE</span>
             <span>{months} mois d’accompagnement</span>
           </div>
           <div className="program-journey-list">

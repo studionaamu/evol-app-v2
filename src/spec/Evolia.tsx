@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { useStore } from '../store'
-import { JournalBlock, NotificationsSheet, QuoteCard, SessionCard, Testimonials } from './Home'
+import { NotificationsSheet, QuoteCard, SessionCard, Testimonials } from './Home'
 import {
   PROGRAM_INTERLOCUTORS, PROGRAM_TIMELINE, PROGRAM_TIMELINE_12, SPEC_EVOLIA_EVENTS, SPEC_EVOLIA_REFERENT,
   SPEC_NEXT_SESSION, type SpecEvent, type SpecNotification,
@@ -43,8 +43,8 @@ function EvoliaProgramSheet({ months, onClose }: { months: 6 | 12; onClose: () =
           <button className="evol-path-close" onClick={onClose} aria-label="Fermer le parcours"><Icon name="close" size={16} /></button>
         </div>
 
-        <h2 id="evol-path-title">Votre parcours,<br />en un coup d’œil.</h2>
-        <p className="evol-path-lede">{referent.name}, votre référente, coordonne les séances et les points de suivi. Vous gardez la main sur ce qui est partagé.</p>
+        <h2 id="evol-path-title">Votre parcours.</h2>
+        <p className="evol-path-lede">{referent.name}, votre référente, coordonne les séances et les points de suivi.</p>
 
         <div className="evol-path-meta">
           <div><span>Durée</span><strong>{months} mois</strong></div>
@@ -218,8 +218,6 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, onOpenSettings, mo
       />
 
       <Testimonials />
-
-      <JournalBlock empty={emptyPreview} />
 
       <NotificationsSheet open={notifOpen} items={notifications} onClose={() => setNotifOpen(false)} onAction={handleNotification} />
       {programOpen && <EvoliaProgramSheet months={months} onClose={() => setProgramOpen(false)} />}

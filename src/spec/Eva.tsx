@@ -8,7 +8,7 @@ import { useStore } from '../store'
    pilule de saisie flottante, suggestions contextuelles.
    ============================================================ */
 
-type EvaMsg = { id: string; from: 'me' | 'eva'; text: string }
+type EvaMsg = { id: string; from: 'me' | 'eva'; text: string; image?: string }
 
 const CLIENT_SUGGESTIONS = [
   'Je dors mal en ce moment',
@@ -75,22 +75,25 @@ export function EvaImmersive({ prefill, onClose }: { prefill?: string; onClose: 
   const [mic, setMic] = useState(false)
   const [orbState, setOrbState] = useState<'idle' | 'listening' | 'thinking' | 'replying'>('idle')
   const endRef = useRef<HTMLDivElement>(null)
+  const photoRef = useRef<HTMLInputElement>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const sentPrefill = useRef(false)
 
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current) }, [])
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages.length, typing])
 
-  const send = (raw?: string) => {
-    const text = (raw ?? draft).trim()
+  const send = (raw?: string, image?: string) => {
+    const text = (raw ?? draft).trim() || (image ? 'Photo de mon plat' : '')
     if (!text) return
     const id = 'm' + Date.now()
-    setMessages(current => [...current, { id, from: 'me', text }])
+    setMessages(current => [...current, { id, from: 'me', text, image }])
     setDraft('')
     setTyping(true)
     setOrbState('thinking')
     timerRef.current = setTimeout(() => {
-      const reply = coachMode ? coachReply(text) : clientReply(text)
+      const reply = image
+        ? 'Merci pour la photo. Je vois une assiette composée d’une portion de protéines, de légumes et d’un féculent. Estimation indicative : environ 520 kcal. Dites-moi si la portion vous semble plus petite ou plus grande, j’ajuste.'
+        : coachMode ? coachReply(text) : clientReply(text)
       setMessages(current => [...current, { id: id + '-r', from: 'eva', text: reply }])
       setTyping(false)
       setOrbState('replying')
@@ -137,7 +140,7 @@ export function EvaImmersive({ prefill, onClose }: { prefill?: string; onClose: 
             <EvaOrb size={38} state={orbState} />
           </span>
           <div className="eva-ihead-copy">
-            <span className="eva-badge">EVA · IA</span>
+            <span className="eva-badge-split"><span className="eva-badge">EVA</span><span className="eva-badge eva-badge-ia">IA</span></span>
             <span className="eva-ihead-state">{status}</span>
           </div>
         </div>
@@ -148,6 +151,7 @@ export function EvaImmersive({ prefill, onClose }: { prefill?: string; onClose: 
         {messages.map(message => (
           <div key={message.id} className={'eva-line ' + message.from}>
             {message.from === 'eva' && <span className="eva-line-label">EVA</span>}
+            {message.image && <img className="eva-line-image" src={message.image} alt="Photo partagée à EVA" />}
             <p>{message.text}</p>
           </div>
         ))}
@@ -163,7 +167,13 @@ export function EvaImmersive({ prefill, onClose }: { prefill?: string; onClose: 
       <div className="eva-bottom">
         <div className="eva-suggestions">
           {suggestions.map(suggestion => (
-            <button key={suggestion} onClick={() => send(suggestion)} disabled={typing}>{suggestion}</button>
+            <button
+              key={suggestion}
+              onClick={() => suggestion === 'Analyser mon repas' ? photoRef.current?.click() : send(suggestion)}
+              disabled={typing}
+            >
+              {suggestion}
+            </button>
           ))}
         </div>
         <div className="eva-pill">
@@ -174,6 +184,11 @@ export function EvaImmersive({ prefill, onClose }: { prefill?: string; onClose: 
             placeholder={mic ? 'Parlez, je transcris…' : 'Écrivez à EVA…'}
             aria-label="Message à EVA"
           />
+          {!coachMode && (
+            <button className="eva-photo" onClick={() => photoRef.current?.click()} aria-label="Prendre une photo d’un plat">
+              <Icon name="camera" size={18} />
+            </button>
+          )}
           <button className={'eva-mic' + (mic ? ' on' : '')} onClick={listen} aria-label={mic ? 'Arrêter le micro' : 'Parler à EVA'}>
             <Icon name="mic" size={18} />
           </button>
@@ -181,6 +196,19 @@ export function EvaImmersive({ prefill, onClose }: { prefill?: string; onClose: 
             <Icon name="arrow-right" size={17} />
           </button>
         </div>
+        <input
+          ref={photoRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          aria-label="Prendre une photo d’un plat"
+          onChange={event => {
+            const file = event.target.files?.[0]
+            if (file) send('Photo de mon plat', URL.createObjectURL(file))
+            event.target.value = ''
+          }}
+        />
       </div>
     </div>
   )

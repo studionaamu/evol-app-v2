@@ -4,8 +4,8 @@ import { Icon } from '../Icon'
 import { QUOTES } from '../data'
 import { useStore } from '../store'
 import {
-  SPEC_COACHES, SPEC_DOMAINS, SPEC_EVOLIA_EVENTS, SPEC_EVOLIA_REFERENT, SPEC_NEXT_SESSION,
-  type CarnetNote, type SpecDomainId, type SpecEvent, type SpecNotification, type SpecSession,
+  SPEC_COACHES, SPEC_DOMAINS, SPEC_EVOLIA_REFERENT, SPEC_NEXT_SESSION,
+  type CarnetNote, type SpecDomainId, type SpecNotification, type SpecSession,
 } from './data'
 import { messages } from '../content/messages'
 
@@ -27,7 +27,6 @@ export function QuoteCard() {
   const quote = QUOTES[quoteIdx]
   return (
     <section className="home-quote home-quote-clean" aria-label={messages.home.randomQuote}>
-      <span className="home-quote-mark" aria-hidden>“</span>
       <p key={quoteIdx}>“{quote.text}”</p>
       <div className="home-quote-foot">
         <span>— {quote.src}</span>
@@ -131,9 +130,9 @@ const STORIES: Story[] = [
     age: 38,
     context: 'Architecte',
     tag: 'Sport & Sommeil · 3 mois',
-    poster: videoAsset('meditation.jpg'),
-    video: videoAsset('meditation.mp4'),
-    duration: '0:15',
+    poster: videoAsset('julien.jpg'),
+    video: videoAsset('julien.mp4'),
+    duration: '0:11',
     preview: 'Je voulais arrêter de culpabiliser chaque semaine chargée. On a calé deux créneaux de 40 minutes, et la montre fait le reste.',
   },
   {
@@ -142,20 +141,20 @@ const STORIES: Story[] = [
     age: 31,
     context: 'Cheffe de projet',
     tag: 'Nutrition & Organisation · 2 mois',
-    poster: videoAsset('teacher.jpg'),
-    video: videoAsset('teacher.mp4'),
-    duration: '0:18',
+    poster: videoAsset('sarah.jpg'),
+    video: videoAsset('sarah.mp4'),
+    duration: '0:10',
     preview: 'Compter chaque gramme me prenait la tête. Je photographie mon assiette le midi ; on ajuste le vendredi, sans interdit.',
   },
   {
     id: 'nadia',
     name: 'Nadia',
-    age: 46,
-    context: 'Reprise progressive',
+    age: 29,
+    context: 'Reprise après un arrêt',
     tag: 'Programme EVOLIA · 6 mois',
-    poster: videoAsset('yoga.jpg'),
-    video: videoAsset('yoga.mp4'),
-    duration: '0:14',
+    poster: videoAsset('nadia.jpg'),
+    video: videoAsset('nadia.mp4'),
+    duration: '0:15',
     preview: 'Après huit mois d’arrêt, je redoutais la reprise. Le cadre était clair dès le début : qui voyait quoi, et à quel rythme on avançait.',
   },
 ]
@@ -269,58 +268,6 @@ export function Testimonials({ title = messages.home.testimonials }: { title?: s
             aria-current={active === index ? 'true' : undefined}
           />
         ))}
-      </div>
-    </section>
-  )
-}
-
-/* ---- événements : mes rendez-vous et les prochaines dates ---- */
-export function HomeEvents() {
-  const [events, setEvents] = useState<SpecEvent[]>(SPEC_EVOLIA_EVENTS)
-  const [tab, setTab] = useState<'mine' | 'upcoming'>('mine')
-  const mine = events.filter(event => event.joined)
-  const upcoming = events.filter(event => !event.joined)
-  const shown = tab === 'mine' ? mine : upcoming
-  const toggle = (id: string) => setEvents(current => current.map(event => event.id === id ? { ...event, joined: !event.joined } : event))
-
-  const card = (event: SpecEvent, joined: boolean) => (
-    <article className={'home-event-card' + (joined ? ' is-joined' : '')} key={event.id}>
-      <div className="home-event-media">
-        <img src={event.cover} alt="" loading="lazy" />
-        <span className="home-event-mode"><Icon name={event.mode === 'Visio' ? 'video' : 'location'} size={11} /> {event.mode}</span>
-      </div>
-      <div className="home-event-copy">
-        <span className="home-event-date">{event.date}</span>
-        <strong>{event.title}</strong>
-        <span className="home-event-place">{event.place}</span>
-        {joined
-          ? <span className="home-event-state"><Icon name="check" size={11} /> Inscrit·e</span>
-          : <button className="home-event-join" onClick={() => toggle(event.id)}>S’inscrire <Icon name="arrow-right" size={12} /></button>}
-      </div>
-    </article>
-  )
-
-  return (
-    <section className="home-events" aria-labelledby="home-events-title">
-      <div className="home-section-head">
-        <h2 id="home-events-title">Événements</h2>
-        <span>{mine.length} inscription{mine.length > 1 ? 's' : ''}</span>
-      </div>
-      <div className="evol-event-tabs home-events-tabs" role="tablist" aria-label="Vos événements">
-        <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>
-          Mes événements <em>{mine.length}</em>
-        </button>
-        <button role="tab" aria-selected={tab === 'upcoming'} className={tab === 'upcoming' ? 'on' : ''} onClick={() => setTab('upcoming')}>
-          À venir <em>{upcoming.length}</em>
-        </button>
-      </div>
-      <div className="home-event-rail" aria-label={tab === 'mine' ? 'Mes événements, défilement horizontal' : 'Événements à venir, défilement horizontal'}>
-        {shown.map(event => card(event, tab === 'mine'))}
-        {shown.length === 0 && (
-          <p className="home-event-empty">
-            {tab === 'mine' ? 'Aucun événement pour l’instant.' : 'Tous les événements à venir sont déjà dans votre agenda.'}
-          </p>
-        )}
       </div>
     </section>
   )
@@ -769,7 +716,6 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer, onOp
         <QuoteCard />
         <HomeNotifications items={notifications} onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
         <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
-        <HomeEvents />
         <Testimonials />
         <JournalBlock empty={emptyPreview} />
       </div>
