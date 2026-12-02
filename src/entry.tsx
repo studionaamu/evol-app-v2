@@ -507,7 +507,7 @@ const OB = [
   {
     tag: 'Découvrir EVOL · 1/3',
     title: 'Le suivi quotidien,\navec EVA.',
-    sub: 'Votre équipe, vos statistiques et votre suivi organisés selon vos objectifs.',
+    sub: 'votre évolution, vos succès',
     img: IMAGES.ob[0],
   },
   {

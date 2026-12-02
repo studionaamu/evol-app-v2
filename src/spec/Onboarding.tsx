@@ -31,7 +31,7 @@ export function WelcomeScreen({ onAccount, onCoach, onProgramme }: {
         <div className="login-logo" aria-label="Evol">
           <img src={logoUrl} alt="EVOL" />
         </div>
-        <p className="login-tagline">Votre équipe, vos statistiques et votre suivi organisés selon vos objectifs.</p>
+        <p className="login-tagline">votre évolution, vos succès</p>
       </div>
 
       <div className="login-actions">
