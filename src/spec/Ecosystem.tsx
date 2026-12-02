@@ -421,6 +421,8 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
   const { goals, extraCoachIds, setExtraCoachIds, goalProgress, advanceGoal, emptyPreview } = useStore()
   const [selected, setSelected] = useState<number | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
+  const radarRef = useRef<HTMLElement>(null)
+  const detailRef = useRef<HTMLElement>(null)
 
   const active = useMemo<Active[]>(
     () => emptyPreview ? [] : specActiveCoaches(goals, extraCoachIds, program),
@@ -445,6 +447,22 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
     if (selected === null) setDetailOpen(false)
   }, [selected])
 
+  useEffect(() => {
+    if (!detailOpen) return
+    const raf = requestAnimationFrame(() => {
+      const card = radarRef.current
+      const detail = detailRef.current
+      const scroller = detail?.closest<HTMLElement>('.tab-content')
+      if (!card || !detail || !scroller) return
+      const target = scroller.scrollTop + detail.getBoundingClientRect().top - card.getBoundingClientRect().height - 42
+      scroller.scrollTo({
+        top: Math.max(0, target),
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [detailOpen, selected])
+
   const followedIds = active.map(item => item.coach.id)
   const selectedActive = selected !== null ? active[selected] : null
 
@@ -455,6 +473,16 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
   const openCoachDetail = (index: number) => {
     setSelected(index)
     setDetailOpen(true)
+  }
+
+  const closeDetail = () => {
+    setDetailOpen(false)
+    setSelected(null)
+    const scroller = detailRef.current?.closest<HTMLElement>('.tab-content')
+    requestAnimationFrame(() => scroller?.scrollTo({
+      top: 0,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    }))
   }
 
   return (
@@ -501,10 +529,17 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
           </div>
         )}
 
-        <section className={'life-radar-card' + (detailOpen ? ' docked' : '')}>
+        <section ref={radarRef} className={'life-radar-card' + (detailOpen ? ' docked' : '')}>
           <div className="life-radar-top">
             <span className="kicker">RADAR DE VIE</span>
-            <span className="life-radar-count">{active.length} axe{active.length > 1 ? 's' : ''}</span>
+            <div className="life-radar-tools">
+              <span className="life-radar-count">{active.length} axe{active.length > 1 ? 's' : ''}</span>
+              {detailOpen && (
+                <button className="life-radar-close" onClick={closeDetail} aria-label="Fermer le détail du coach">
+                  <Icon name="close" size={13} />
+                </button>
+              )}
+            </div>
           </div>
           <LifeRadar
             coaches={active}
@@ -524,13 +559,13 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
         </section>
 
         {detailOpen && selectedActive && (
-          <section className="eco-detail" id="eco-detail" aria-label={`Détail du suivi ${dom(selectedActive.coach.domainId).label} avec ${selectedActive.coach.firstName}`}>
+          <section ref={detailRef} className="eco-detail" id="eco-detail" aria-label={`Détail du suivi ${dom(selectedActive.coach.domainId).label} avec ${selectedActive.coach.firstName}`}>
             <div className="eco-detail-head">
               <div>
                 <span className="kicker">DÉTAIL DU SUIVI</span>
                 <h2>{dom(selectedActive.coach.domainId).label} · {selectedActive.coach.firstName}</h2>
               </div>
-              <button className="icon-btn" onClick={() => { setDetailOpen(false); setSelected(null) }} aria-label="Fermer le détail">
+              <button className="icon-btn" onClick={closeDetail} aria-label="Fermer le détail">
                 <Icon name="close" size={16} />
               </button>
             </div>
@@ -545,7 +580,7 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore }: {
               domainId={selectedActive.coach.domainId}
               focusCoachId={selectedActive.coach.id}
               followedIds={followedIds}
-              onBack={() => { setDetailOpen(false); setSelected(null) }}
+              onBack={closeDetail}
               onContact={(coachId) => { setDetailOpen(false); onContactCoach?.(coachId) }}
               onToggleFollow={toggleExtra}
             />

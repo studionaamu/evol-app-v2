@@ -3046,6 +3046,32 @@ html.dark .home-notif-inline { border-color: rgba(255,255,255,.08); }
   box-shadow: 0 14px 38px color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
+.life-radar-tools { display: flex; align-items: center; gap: 7px; }
+
+.life-radar-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  padding: 0;
+  border: 1px solid #E4E4E7;
+  border-radius: 50%;
+  background: var(--bg-elev);
+  color: var(--ink-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.life-radar-close:hover { background: color-mix(in srgb, var(--ink) 6%, var(--bg-elev)); }
+.life-radar-close:active { transform: scale(.94); }
+.life-radar-close:focus-visible { outline: 2px solid #5B6BFF; outline-offset: 2px; }
+
+@media (pointer: coarse) {
+  .life-radar-close { width: 38px; height: 38px; }
+}
+
 .life-radar-card.docked .life-radar { animation: radarDock .46s cubic-bezier(.22,1,.36,1) both; }
 
 @keyframes radarDock {
@@ -3054,6 +3080,7 @@ html.dark .home-notif-inline { border-color: rgba(255,255,255,.08); }
 }
 
 html.dark .life-radar-card.docked { box-shadow: 0 14px 38px rgba(0,0,0,.38); }
+html.dark .life-radar-close { border-color: rgba(255,255,255,.14); }
 
 .eco-detail {
   margin-top: 16px;
