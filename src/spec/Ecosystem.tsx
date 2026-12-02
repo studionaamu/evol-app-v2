@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Avatar } from '../bits'
 import { Icon } from '../Icon'
-import { useStore, type RadarPlan, type SpecDevice, type SpecQuickState } from '../store'
+import { useStore, type RadarPlan } from '../store'
 import {
   SPEC_GOALS, SPEC_NEXT_SESSIONS, dom, specActiveCoaches,
   type SpecActiveCoach, type SpecCoach, type SpecGoal,
 } from './data'
-import { QuickEntrySheet } from './QuickEntry'
 import { messages } from '../content/messages'
 
 /* ============================================================
@@ -454,82 +452,10 @@ function GoalCard({ active, progress, plan, onAdvance }: {
 
 /* ============================================================
    ÉCOSYSTÈME V3 — rangée de coachs, radar sélecteur et carte
-   unique à trois onglets. Aucun défilement latéral.
+   unique à deux onglets. Aucun défilement latéral.
    ============================================================ */
 
-type EcoTab = 'goals' | 'data' | 'coach'
-
-function sourceLabel(domainId: SpecActiveCoach['domainId'], connected: boolean) {
-  if (!connected) return 'Saisie manuelle'
-  if (domainId === 'sport') return 'Auto · Apple Watch'
-  if (domainId === 'nutrition') return 'Auto · Balance connectée'
-  if (domainId === 'mental') return 'Auto · Bague Oura'
-  return 'Saisie manuelle'
-}
-
-function DataSourcesTab({ active, device, quick, progress, onQuick, onPhoto, onSettings }: {
-  active: Active
-  device?: SpecDevice
-  quick: SpecQuickState
-  progress: Record<string, number>
-  onQuick: () => void
-  onPhoto: () => void
-  onSettings?: () => void
-}) {
-  const domainId = active.coach.domainId
-  const goal = fallbackGoal(active.coach)
-  const done = Math.min(goal.total, progress[active.coach.id] ?? goal.done)
-  const connected = Boolean(device?.connected)
-  const sleep = `${Math.floor(quick.sleepHours)} h ${String(Math.round((quick.sleepHours % 1) * 60)).padStart(2, '0')}`
-  const rows = domainId === 'sport'
-    ? [
-        { label: 'Séances réalisées', value: `${done}/${goal.total}`, source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 08:42', action: 'Saisir', photo: false },
-        { label: 'Pas quotidiens', value: '8 420', source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 08:42', action: 'Saisir', photo: false },
-        { label: 'FC au repos', value: '58 bpm', source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 07:56', action: 'Saisir', photo: false },
-      ]
-    : domainId === 'nutrition'
-      ? [
-          { label: 'Poids du matin', value: '68,4 kg', source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 07:42', action: 'Saisir', photo: false },
-          { label: 'Repas du jour', value: `${quick.calories.toLocaleString('fr-FR')} kcal`, source: 'Photo IA · Estimation', time: 'Aujourd’hui · 12:28', action: 'Photo plat IA', photo: true },
-          { label: 'Hydratation', value: `${quick.hydration}/8 verres`, source: 'Saisie manuelle', time: 'Aujourd’hui · 12:30', action: 'Saisir', photo: false },
-        ]
-      : domainId === 'mental'
-        ? [
-            { label: 'Sommeil cette nuit', value: sleep, source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 07:18', action: 'Saisir', photo: false },
-            { label: 'Humeur du jour', value: `${quick.mood ?? '—'}/5`, source: 'Saisie manuelle', time: 'Aujourd’hui · 09:10', action: 'Saisir', photo: false },
-            { label: 'Énergie ressentie', value: `${quick.energy ?? '—'}/5`, source: 'Saisie manuelle', time: 'Aujourd’hui · 09:10', action: 'Saisir', photo: false },
-          ]
-        : [
-            { label: 'Tâches tenues', value: `${quick.tasks.filter(task => task.done).length}/${quick.tasks.length}`, source: 'Saisie manuelle', time: 'Aujourd’hui · 09:24', action: 'Saisir', photo: false },
-            { label: 'Clarté mentale', value: `${quick.mood ?? '—'}/5`, source: 'Saisie manuelle', time: 'Aujourd’hui · 09:10', action: 'Saisir', photo: false },
-            { label: 'Temps de focus', value: '42 min', source: 'Saisie manuelle', time: 'Aujourd’hui · 11:05', action: 'Saisir', photo: false },
-          ]
-
-  return (
-    <div className="eco-data-tab">
-      <div className="eco-panel-subhead">
-        <div><span className="eco-card-kicker">{messages.ecosystem.data}</span><h3>Les repères de votre {dom(domainId).shortLabel.toLowerCase()}</h3></div>
-        <span className={`eco-source-state${connected ? ' on' : ''}`}><i /> {connected ? messages.ecosystem.connected : messages.ecosystem.manual}</span>
-      </div>
-      <div className="eco-source-list">
-        {rows.map(row => (
-          <div className="eco-source-row" key={row.label}>
-            <div className="eco-source-main"><strong>{row.label}</strong><span>{row.value}</span></div>
-            <div className="eco-source-meta">
-              <span className={'eco-source-badge' + (row.photo ? ' photo' : '')}>{row.photo && <Icon name="camera" size={9} />} {row.source}</span>
-              <time>{row.time}</time>
-            </div>
-            <button className="eco-source-action" onClick={row.photo ? onPhoto : onQuick}>{row.action} <Icon name="arrow-right" size={11} /></button>
-          </div>
-        ))}
-      </div>
-      <div className="eco-source-foot">
-        <p><Icon name="shield" size={11} /> Chaque ligne indique sa source et son horodatage. Vous pouvez reprendre la main à tout moment.</p>
-        {!connected && onSettings && <button className="eco-text-action" onClick={onSettings}>Connecter une source <Icon name="arrow-right" size={12} /></button>}
-      </div>
-    </div>
-  )
-}
+type EcoTab = 'goals' | 'coach'
 
 function CoachFollowTab({ active, onOpenDossier, onContact }: {
   active: Active
@@ -564,49 +490,18 @@ function CoachFollowTab({ active, onOpenDossier, onContact }: {
   )
 }
 
-function PhotoMealSheet({ onClose }: { onClose: () => void }) {
-  const { updateQuick } = useStore()
-  const [portion, setPortion] = useState(100)
-  const [protein, setProtein] = useState(30)
-  const [veggies, setVeggies] = useState(50)
-  const kcal = Math.round(330 * portion / 100 + protein * 4 + veggies * 1.5)
-  return createPortal((
-    <div className="spec-sheet-backdrop" onClick={onClose}>
-      <div className="spec-sheet photo-meal-sheet" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Estimer un repas avec la photo IA">
-        <div className="spec-sheet-handle" />
-        <div className="spec-sheet-top"><span>PHOTO IA · ESTIMATION</span><button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="close" size={16} /></button></div>
-        <h2>Estimer votre plat</h2>
-        <p className="photo-meal-lede">Ajustez les portions, EVA garde une estimation indicative — sans jugement.</p>
-        <div className="photo-meal-fake"><span><Icon name="camera" size={18} /> Photo du plat</span><em>Estimation</em></div>
-        {[{ label: 'Portion principale', value: portion, set: setPortion, min: 50, max: 180, unit: '%' }, { label: 'Protéines', value: protein, set: setProtein, min: 0, max: 60, unit: 'g' }, { label: 'Légumes', value: veggies, set: setVeggies, min: 0, max: 150, unit: 'g' }].map(control => (
-          <label className="photo-meal-control" key={control.label}>
-            <span>{control.label}<strong>{control.value}{control.unit}</strong></span>
-            <input type="range" min={control.min} max={control.max} step={5} value={control.value} onChange={event => control.set(Number(event.target.value))} />
-          </label>
-        ))}
-        <div className="photo-meal-total"><span>{messages.common.estimate}</span><strong>{kcal} kcal</strong><em>Valeur indicative</em></div>
-        <p className="photo-meal-privacy"><Icon name="shield" size={11} /> {messages.ecosystem.photoNote}</p>
-        <button className="btn btn-primary checkin-submit" onClick={() => { updateQuick({ calories: kcal, meal: { title: 'Plat photographié', kcal } }); onClose() }}><Icon name="check" size={14} /><span>Enregistrer l’estimation</span></button>
-      </div>
-    </div>
-  ), document.body)
-}
-
-export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenSettings, onOpenDossier, onOpenCarnet, focusCoachId, onFocusHandled }: {
+export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenDossier, onOpenCarnet, focusCoachId, onFocusHandled }: {
   program?: boolean
   onContactCoach?: (coachId: string) => void
   onExplore?: () => void
-  onOpenSettings?: () => void
   onOpenDossier?: (coachId: string) => void
   onOpenCarnet?: () => void
   focusCoachId?: string | null
   onFocusHandled?: () => void
 }) {
-  const { goals, extraCoachIds, goalProgress, advanceGoal, emptyPreview, devices, quick, radarPlans, coachOverrides } = useStore()
+  const { goals, extraCoachIds, goalProgress, advanceGoal, emptyPreview, radarPlans, coachOverrides } = useStore()
   const [selected, setSelected] = useState<number | null>(0)
   const [tab, setTab] = useState<EcoTab>('goals')
-  const [quickOpen, setQuickOpen] = useState(false)
-  const [photoOpen, setPhotoOpen] = useState(false)
   const [justAdded, setJustAdded] = useState<string | null>(null)
   const radarRef = useRef<HTMLElement>(null)
 
@@ -649,7 +544,6 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
   }, [focusCoachId, active])
 
   const selectedActive = selected !== null ? active[selected] : active[0]
-  const selectedDevice = selectedActive ? devices.find(device => device.domainId === selectedActive.coach.domainId) : undefined
 
   return (
     <>
@@ -705,13 +599,12 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
               <span className="eco-single-objective">{fallbackGoal(selectedActive.coach).objective}</span>
             </div>
             <div className="eco-segmented" role="tablist" aria-label="Détail du suivi">
-              {([['goals', messages.ecosystem.goals], ['data', messages.ecosystem.data], ['coach', messages.ecosystem.coach]] as const).map(([id, label]) => (
+              {([['goals', messages.ecosystem.goals], ['coach', messages.ecosystem.coach]] as const).map(([id, label]) => (
                 <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
               ))}
             </div>
             <div className="eco-tab-body">
               {tab === 'goals' && <div className="eco-bare-goal"><GoalCard active={selectedActive} progress={goalProgress} plan={radarPlans[selectedActive.coach.domainId]} onAdvance={() => advanceGoal(selectedActive.coach.id)} /></div>}
-              {tab === 'data' && <DataSourcesTab active={selectedActive} device={selectedDevice} quick={quick} progress={goalProgress} onQuick={() => setQuickOpen(true)} onPhoto={() => setPhotoOpen(true)} onSettings={onOpenSettings} />}
               {tab === 'coach' && <CoachFollowTab active={selectedActive} onOpenDossier={onOpenDossier} onContact={onContactCoach} />}
             </div>
           </section>
@@ -720,8 +613,6 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
         )}
       </div>
 
-      <QuickEntrySheet open={quickOpen} onClose={() => setQuickOpen(false)} program={program} />
-      {photoOpen && <PhotoMealSheet onClose={() => setPhotoOpen(false)} />}
     </>
   )
 }

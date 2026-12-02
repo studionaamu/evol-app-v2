@@ -3676,7 +3676,7 @@ html.dark .journal-summary-edit textarea { color: #D4D4D8; }
 .eco-single-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .eco-single-head h2 { margin-top: 4px; color: #111827; font-family: var(--disp); font-size: 20px; font-weight: 400; letter-spacing: -.035em; }
 .eco-single-objective { max-width: 13ch; color: #A1A1AA; font-size: 8.5px; line-height: 1.35; text-align: right; }
-.eco-segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 15px 0 4px; padding: 3px; border-radius: 999px; background: #F4F4F5; }
+.eco-segmented { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; margin: 15px 0 4px; padding: 3px; border-radius: 999px; background: #F4F4F5; }
 .eco-segmented button { min-height: 31px; padding: 4px 5px; border-radius: 999px; color: #71717A; font-size: 9px; font-weight: 400; }
 .eco-segmented button.on { background: #09090B; color: #FFFFFF; }
 .eco-tab-body { padding-top: 13px; }

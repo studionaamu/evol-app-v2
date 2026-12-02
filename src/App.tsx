@@ -273,7 +273,6 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
             onOpenDossier={coachId => setDossierCoachId(coachId)}
             onExplore={() => setTab('explorer')}
             onOpenCarnet={() => setTab('carnet')}
-            onOpenSettings={() => setTab('profile')}
             focusCoachId={radarFocusCoachId}
             onFocusHandled={() => setRadarFocusCoachId(null)}
           />
