@@ -9,7 +9,7 @@ import {
 } from './spec/data'
 
 type Role = 'coache' | 'coach'
-type Tab = 'hub' | 'ecosystem' | 'explorer' | 'carnet' | 'synergy' | 'profile'
+type Tab = 'hub' | 'ecosystem' | 'explorer' | 'carnet' | 'program' | 'synergy' | 'profile'
 export type Theme = 'dark' | 'light'
 export type SourceChoice = 'connect' | 'manual'
 export type CoachSync = { agenda: boolean; signaux: boolean }

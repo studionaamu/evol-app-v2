@@ -86,20 +86,27 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     setChatId(coachId)
   }
 
-  type MainTab = { id: 'hub' | 'carnet' | 'ecosystem' | 'explorer' | 'synergy' | 'profile'; icon: 'home' | 'edit' | 'grid' | 'compass' | 'chat' | 'user'; label: string }
+  type MainTab = { id: 'hub' | 'carnet' | 'ecosystem' | 'explorer' | 'program' | 'synergy' | 'profile'; icon: 'home' | 'edit' | 'grid' | 'compass' | 'calendar' | 'chat' | 'user'; label: string }
   const coachTabs = [
-    { id: 'bord', icon: 'home', label: 'Accueil' },
-    { id: 'vitrine', icon: 'store', label: 'Vitrine' },
-    { id: 'clients', icon: 'chart', label: 'Suivi' },
+    { id: 'clients', icon: 'users', label: 'Cohorte' },
+    { id: 'bord', icon: 'calendar', label: 'Agenda' },
     { id: 'messagerie', icon: 'chat', label: 'Messages' },
+    { id: 'reglages', icon: 'user', label: 'Profil' },
   ] as const
-  /* Quatre entrées + l’orbe EVA : la barre reste lisible sur 360 px. */
-  const mainTabs: MainTab[] = [
-    { id: 'hub', icon: 'home', label: 'Accueil' },
-    { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
-    { id: 'synergy', icon: 'chat', label: 'Messages' },
-    { id: 'profile', icon: 'user', label: 'Réglages' },
-  ]
+  /* Deux entrées de chaque côté de l’orbe EVA : cinq emplacements partout. */
+  const mainTabs: MainTab[] = program
+    ? [
+        { id: 'hub', icon: 'home', label: 'Accueil' },
+        { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
+        { id: 'synergy', icon: 'chat', label: 'Messages' },
+        { id: 'profile', icon: 'user', label: 'Réglages' },
+      ]
+    : [
+        { id: 'hub', icon: 'home', label: 'Accueil' },
+        { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
+        { id: 'explorer', icon: 'compass', label: 'Explorer' },
+        { id: 'synergy', icon: 'chat', label: 'Messages' },
+      ]
 
   /* overlays */
   if (eva.open) return <EvaImmersive prefill={eva.prefill} onClose={() => setEva({ open: false })} />
@@ -196,7 +203,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   if (phase === 'coachSignup') return (
     <CoachSignup
       onBack={() => setPhase('welcome')}
-      onEnter={() => { setRole('coach'); setCoachTab('vitrine'); setCoachVSub('creneaux'); setPhase('app') }}
+      onEnter={() => { setRole('coach'); setCoachTab('bord'); setCoachVSub('creneaux'); setPhase('app') }}
     />
   )
 
@@ -233,7 +240,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
               </button>
             ))}
           </div>
-          <EvaNavButton onClick={() => openEva()} />
+          <EvaNavButton onClick={() => openEva()} label="EVA Business" business />
           <div className="tabbar-side">
             {coachTabs.slice(2).map(t => (
               <button
@@ -259,9 +266,9 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     <div className="phone">
       <main className={'tab-content' + (tab === 'explorer' ? ' explorer-content' : '')} key={tab}>
         {tab === 'hub' && (program
-          ? <EvoliaHome months={programMonths} onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} />
-          : <HomeSpec onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} onOpenExplorer={() => setTab('explorer')} />)}
-        {tab === 'carnet' && program && <CarnetPage />}
+          ? <EvoliaHome months={programMonths} onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} onOpenSettings={() => setTab('profile')} />
+          : <HomeSpec onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} onOpenExplorer={() => setTab('explorer')} onOpenSettings={() => setTab('profile')} />)}
+        {tab === 'carnet' && program && <CarnetPage onBack={() => setTab('ecosystem')} />}
         {tab === 'ecosystem' && (
           <EcosystemSpec
             program={program}
@@ -269,6 +276,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
             onOpenCoach={coachId => setCoachPageId(coachId)}
             onOpenDossier={coachId => setDossierCoachId(coachId)}
             onExplore={() => setTab('explorer')}
+            onOpenCarnet={() => setTab('carnet')}
             onOpenSettings={() => setTab('profile')}
           />
         )}
@@ -280,7 +288,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
           />
         )}
         {tab === 'synergy' && <Synergy onOpenChat={openChat} onExplore={() => setTab(program ? 'ecosystem' : 'explorer')} />}
-        {tab === 'profile' && <Profile onGoCoach={() => setRole('coach')} onLogout={() => setPhase('welcome')} />}
+        {tab === 'profile' && <Profile onBack={() => setTab('hub')} onGoCoach={() => setRole('coach')} onLogout={() => setPhase('welcome')} />}
       </main>
 
       <nav className={'tabbar eva-nav' + (program ? ' program-nav' : '')} aria-label="Navigation principale">
@@ -306,11 +314,11 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   )
 }
 
-function EvaNavButton({ onClick }: { onClick: () => void }) {
+function EvaNavButton({ onClick, label = 'EVA', business = false }: { onClick: () => void; label?: string; business?: boolean }) {
   return (
-    <button className="tab-eva" onClick={onClick} aria-label="Ouvrir EVA" title="Interroger EVA">
+    <button className={'tab-eva' + (business ? ' business' : '')} onClick={onClick} aria-label={`Ouvrir ${label}`} title={business ? 'Interroger EVA Business' : 'Interroger EVA'}>
       <EvaOrb size={37} state="idle" />
-      <span className="tab-eva-label">EVA</span>
+      <span className="tab-eva-label">{label}</span>
     </button>
   )
 }

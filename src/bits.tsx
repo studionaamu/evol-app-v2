@@ -42,9 +42,9 @@ export function EvaAvatar({ size = 46 }: { size?: number }) {
             <path d="M24 1.6c8 0 13.7 3.7 16.9 9.4 3.2 5.8 2.8 13.2-.7 19.3-3.5 6.1-9.4 9.6-16.6 9.6-7 0-12.9-3.3-16.4-9.3C3.6 24.5 3.8 17 7.2 11.1 10.4 5.5 16 1.6 24 1.6Z" />
           </clipPath>
           <linearGradient id={base} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="var(--color-radar-warm)" />
-            <stop offset="0.46" stopColor="var(--color-radar-violet)" />
-            <stop offset="1" stopColor="var(--color-radar-cool)" />
+            <stop offset="0" stopColor="var(--eva-stop-warm, var(--color-radar-warm))" />
+            <stop offset="0.46" stopColor="var(--eva-stop-violet, var(--color-radar-violet))" />
+            <stop offset="1" stopColor="var(--eva-stop-cool, var(--color-radar-cool))" />
           </linearGradient>
           <radialGradient id={`${base}-glow`} cx="32%" cy="24%" r="78%">
             <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.5" />

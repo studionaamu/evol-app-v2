@@ -4,11 +4,13 @@ import { Icon } from '../Icon'
 import { QUOTES } from '../data'
 import { useStore } from '../store'
 import {
-  SPEC_COACHES, SPEC_DOMAINS, SPEC_EVOLIA_REFERENT, SPEC_NEXT_SESSION, SPEC_NOTIFICATIONS, SPEC_TESTIMONIALS,
+  SPEC_COACHES, SPEC_DOMAINS, SPEC_EVOLIA_REFERENT, SPEC_NEXT_SESSION, SPEC_NOTIFICATIONS,
   type CarnetNote, type SpecDomainId, type SpecNotification, type SpecSession,
 } from './data'
-import { QuickEntrySheet } from './QuickEntry'
 import { messages } from '../content/messages'
+import julienStory from '../assets/stories/julien-story.jpg'
+import sarahStory from '../assets/stories/sarah-story.jpg'
+import nadiaStory from '../assets/stories/nadia-story.jpg'
 
 /* ============================================================
    ACCUEIL — quatre blocs essentiels, style éditorial aéré
@@ -108,70 +110,174 @@ export function SessionCard({ session = SPEC_NEXT_SESSION, onExplore }: {
   )
 }
 
-/* ---- témoignages : carrousel éditorial mono-carte ---- */
+/* ---- retours d’expérience : Short vertical, récits dépliables ---- */
+
+type Story = {
+  id: string
+  name: string
+  age: number
+  context: string
+  tag: string
+  support: string
+  poster: string
+  video: string
+  duration: string
+  preview: string
+  full: string
+}
+
+const STORIES: Story[] = [
+  {
+    id: 'julien',
+    name: 'Julien',
+    age: 38,
+    context: 'Architecte',
+    tag: 'Sport & Sommeil · 3 mois',
+    support: 'Suivi individuel · 2 créneaux de 40 min par semaine',
+    poster: julienStory,
+    video: 'https://videos.pexels.com/video-files/4994156/4994156-sd_540_960_25fps.mp4',
+    duration: '0:10',
+    preview: 'Je ne voulais plus d’une appli qui affiche une alerte rouge dès que je saute une séance. Avec mon coach, on a juste calé deux créneaux de 40 minutes...',
+    full: 'Je ne voulais plus d’une appli qui affiche une alerte rouge dès que je saute une séance. Avec mon coach, on a juste calé deux créneaux de 40 minutes dans ma semaine, et ma montre synchronise le reste toute seule. En trois mois, j’ai arrêté de culpabiliser pendant mes semaines de rendu et j’ai retrouvé un sommeil stable.',
+  },
+  {
+    id: 'sarah',
+    name: 'Sarah',
+    age: 31,
+    context: 'Cheffe de projet',
+    tag: 'Nutrition & Organisation · 2 mois',
+    support: 'Suivi coordonné · photo du midi et point diététique le vendredi',
+    poster: sarahStory,
+    video: 'https://videos.pexels.com/video-files/8873211/8873211-sd_540_960_25fps.mp4',
+    duration: '0:17',
+    preview: 'Compter chaque gramme me crispait plus qu’autre chose. Là, je prends juste mon assiette en photo le midi, l’estimation est ajustée avec ma diététicienne...',
+    full: 'Compter chaque gramme me crispait plus qu’autre chose. Là, je prends juste mon assiette en photo le midi, l’estimation est ajustée avec ma diététicienne le vendredi, et on adapte mes horaires de repas selon mes journées au bureau. C’est factuel, sans jugement, et ça tient sur la durée.',
+  },
+  {
+    id: 'nadia',
+    name: 'Nadia',
+    age: 46,
+    context: 'Reprise progressive',
+    tag: 'Programme EVOLIA · 6 mois',
+    support: 'Parcours coordonné · coach référent et équipe pluridisciplinaire',
+    poster: nadiaStory,
+    video: 'https://videos.pexels.com/video-files/8048249/8048249-sd_640_360_25fps.mp4',
+    duration: '0:14',
+    preview: 'Après huit mois d’arrêt, reprendre un rythme faisait peur. Ce qui m’a rassurée tout de suite, c’est de voir clairement qui avait accès à quoi et d’avoir...',
+    full: 'Après huit mois d’arrêt, reprendre un rythme faisait peur. Ce qui m’a rassurée tout de suite, c’est de voir clairement qui avait accès à quoi et d’avoir une équipe déjà coordonnée autour de moi. On avance par petits paliers, sans pression, et mon employeur n’a accès à aucune donnée de mon suivi.',
+  },
+]
+
+function StoryVideoModal({ story, onClose }: { story: Story; onClose: () => void }) {
+  useEffect(() => {
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previous
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+
+  return createPortal(
+    <div className="story-video-backdrop" onClick={onClose} role="presentation">
+      <div className="story-video-modal" role="dialog" aria-modal="true" aria-label={`Témoignage vidéo de ${story.name}`} onClick={event => event.stopPropagation()}>
+        <div className="story-video-top">
+          <span>RETOUR D’EXPÉRIENCE · VIDÉO</span>
+          <button className="story-video-close" onClick={onClose} aria-label="Fermer la vidéo"><Icon name="close" size={16} /></button>
+        </div>
+        <video
+          className="story-video-player"
+          src={story.video}
+          poster={story.poster}
+          controls
+          autoPlay
+          playsInline
+        />
+        <div className="story-video-body">
+          <span className="home-story-pill">{story.tag}</span>
+          <h2>{story.name}, {story.age} ans <span>· {story.context}</span></h2>
+          <span className="story-video-support">{story.support}</span>
+          <p>{story.full}</p>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 export function Testimonials({ title = messages.home.testimonials }: { title?: string }) {
   const railRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
+  const [selected, setSelected] = useState<Story | null>(null)
 
   const scrollTo = (index: number) => {
     const rail = railRef.current
     const card = rail?.children[index] as HTMLElement | undefined
     if (!rail || !card) return
-    rail.scrollTo({ left: card.offsetLeft - rail.offsetLeft, behavior: 'smooth' })
+    rail.scrollTo({ left: card.offsetLeft, behavior: 'auto' })
     setActive(index)
   }
 
   const trackActive = () => {
     const rail = railRef.current
     if (!rail) return
+    const origin = rail.getBoundingClientRect().left
     const cards = Array.from(rail.children) as HTMLElement[]
     let nearest = 0
     let distance = Number.POSITIVE_INFINITY
     cards.forEach((card, index) => {
-      const next = Math.abs(card.offsetLeft - rail.offsetLeft - rail.scrollLeft)
+      const next = Math.abs(card.getBoundingClientRect().left - origin)
       if (next < distance) { distance = next; nearest = index }
     })
     setActive(nearest)
   }
 
   return (
-    <section className="home-section home-testimonials-section">
-      <div className="home-section-head">
-        <h2>{title}</h2>
-        <span>{active + 1} / {SPEC_TESTIMONIALS.length}</span>
+    <section className="home-stories" aria-labelledby="home-stories-title">
+      <div className="home-stories-head">
+        <h2 id="home-stories-title">{title}</h2>
+        <span>{active + 1} / {STORIES.length} · vidéos</span>
       </div>
-      <div
-        className="home-testimonials home-testimonials-editorial"
-        ref={railRef}
-        onScroll={trackActive}
-        tabIndex={0}
-        aria-label="Témoignages inspirants"
-      >
-        {SPEC_TESTIMONIALS.map(item => (
-          <article className="home-testimonial home-testimonial-editorial" key={item.name}>
-            <div className="home-testimonial-portrait">
-              <img src={item.photo} alt={`Portrait de ${item.name}`} loading="lazy" />
-            </div>
-            <div className="home-testimonial-editorial-copy">
-              <strong className="home-testimonial-result">{item.result}</strong>
-              <span className="home-testimonial-open" aria-hidden>«</span>
-              <p className="home-testimonial-quote">{item.text}</p>
-              <div className="home-testimonial-signature">— {item.name}, <span>{item.domain}</span></div>
-            </div>
-          </article>
-        ))}
+      <div className="home-story-frame">
+        <div
+          className="home-story-rail"
+          ref={railRef}
+          onScroll={trackActive}
+          tabIndex={0}
+          aria-label="Témoignages vidéo, défilement horizontal"
+        >
+          {STORIES.map(story => (
+            <article className="home-story" key={story.id} aria-label={`Témoignage vidéo de ${story.name}`}>
+              <video className="home-story-video" src={story.video} poster={story.poster} muted playsInline preload="metadata" aria-hidden="true" />
+              <div className="home-story-shade" />
+              <span className="home-story-pill">{story.tag}</span>
+              <span className="home-story-duration"><Icon name="play" size={9} /> {story.duration}</span>
+              <button className="home-story-play" onClick={() => setSelected(story)} aria-label={`Lire la vidéo de ${story.name}`}>
+                <Icon name="play" size={18} />
+              </button>
+              <div className="home-story-copy">
+                <span className="home-story-identity">{story.name}, {story.age} ans · {story.context}</span>
+                <p className="home-story-preview">{story.preview}</p>
+                <button className="home-story-more" onClick={() => setSelected(story)}>... voir plus</button>
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="home-story-pagination" aria-label="Choisir un témoignage">
+          {STORIES.map((story, index) => (
+            <button
+              key={story.id}
+              className={'home-story-indicator' + (active === index ? ' on' : '')}
+              onClick={() => scrollTo(index)}
+              aria-label={`Témoignage ${index + 1} : ${story.name}`}
+              aria-current={active === index ? 'true' : undefined}
+            />
+          ))}
+        </div>
       </div>
-      <div className="home-testimonial-pagination" aria-label="Choisir un témoignage">
-        {SPEC_TESTIMONIALS.map((item, index) => (
-          <button
-            key={item.name}
-            className={'home-testimonial-mark' + (active === index ? ' on' : '')}
-            onClick={() => scrollTo(index)}
-            aria-label={`Témoignage ${index + 1} : ${item.name}`}
-            aria-current={active === index ? 'true' : undefined}
-          />
-        ))}
-      </div>
+      {selected && <StoryVideoModal story={selected} onClose={() => setSelected(null)} />}
     </section>
   )
 }
@@ -360,9 +466,8 @@ const VOICE_DEMOS: { domain: SpecDomainId; transcript: string; summary: string[]
 
 const formatVoiceTime = (seconds: number) => `0:${String(seconds % 60).padStart(2, '0')}`
 
-export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void; empty?: boolean }) {
+export function JournalBlock({ empty = false }: { empty?: boolean }) {
   const { carnetNotes: notes, addCarnetNote, removeCarnetNote, setEmptyPreview, setThreads, program } = useStore()
-  const [open, setOpen] = useState(true)
   const [filter, setFilter] = useState<SpecDomainId | 'all'>('all')
   const [draft, setDraft] = useState('')
   const [summary, setSummary] = useState('')
@@ -458,23 +563,21 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
   }
 
   return (
-    <section className={'home-journal home-journal-advanced' + (open ? ' open' : '')}>
+    <section className="home-journal home-journal-advanced open">
       <div className="home-section-head home-journal-head">
-        <button className="home-journal-toggle" onClick={() => setOpen(value => !value)} aria-expanded={open} aria-controls="home-journal-body">
-          <span className="home-journal-title">{empty ? 'Carnet d’évolution' : 'Carnet d’évolution'}</span>
+        <div className="home-journal-toggle home-journal-static">
+          <span className="home-journal-title">Carnet d’évolution</span>
           <span className="home-journal-count">{empty ? 0 : notes.length} entrées</span>
-          <Icon name="chevron-right" size={14} />
-        </button>
+        </div>
         <div className="home-journal-actions">
           <button className="home-journal-mic" onClick={recording ? finishRecording : startRecording} aria-label={recording ? 'Terminer l’enregistrement' : messages.home.record}>
             <Icon name={recording ? 'check' : 'mic'} size={13} />
             <span>{recording ? messages.home.finish : 'Note vocale'}</span>
           </button>
-          {onQuick && <button className="home-journal-quick" onClick={onQuick}><Icon name="plus" size={12} /> Saisir</button>}
         </div>
       </div>
 
-      {open && <div id="home-journal-body">
+      <div id="home-journal-body">
         <div className="home-journal-filters" aria-label="Filtrer le carnet par domaine">
           <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>Tous</button>
           {SPEC_DOMAINS.map(item => (
@@ -556,7 +659,7 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
             <Icon name={voiceMode ? 'check' : 'plus'} size={15} /><span>{voiceMode ? 'Enregistrer la note transcrite' : 'Ajouter au carnet'}</span>
           </button>
         </div>
-      </div>}
+      </div>
 
       {saved && createPortal(
         <div className="v1-checkin-toast" role="status">
@@ -573,21 +676,14 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
   )
 }
 
-export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
+export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer, onOpenSettings }: {
   onOpenMessages?: (coachId: string) => void
   onOpenEcosystem?: () => void
   onOpenExplorer?: () => void
+  onOpenSettings?: () => void
 }) {
   const { name, nextSession, emptyPreview } = useStore()
   const [notifOpen, setNotifOpen] = useState(false)
-  const [quickOpen, setQuickOpen] = useState(false)
-  const [quickSaved, setQuickSaved] = useState(false)
-
-  useEffect(() => {
-    if (!quickSaved) return
-    const timer = window.setTimeout(() => setQuickSaved(false), 2600)
-    return () => window.clearTimeout(timer)
-  }, [quickSaved])
 
   const onAction = (item: SpecNotification) => {
     if (item.action === 'message' && item.coachId) onOpenMessages?.(item.coachId)
@@ -611,20 +707,20 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
               <Icon name="bell" size={19} />
               <i />
             </button>
+            <button className="home-bell home-settings" onClick={onOpenSettings} aria-label="Profil et réglages">
+              <Icon name="gear" size={18} />
+            </button>
           </div>
         </header>
 
         <QuoteCard />
         <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
-        <JournalBlock empty={emptyPreview} onQuick={() => setQuickOpen(true)} />
+        <HomeNotifications onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
+        <Testimonials />
+        <JournalBlock empty={emptyPreview} />
       </div>
 
       <NotificationsSheet open={notifOpen} onClose={() => setNotifOpen(false)} onAction={onAction} />
-      <QuickEntrySheet open={quickOpen} onClose={() => setQuickOpen(false)} onSaved={() => setQuickSaved(true)} />
-      {quickSaved && createPortal(
-        <div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>{messages.home.savedToast}</span></div>,
-        document.body,
-      )}
     </>
   )
 }

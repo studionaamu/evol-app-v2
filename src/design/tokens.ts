@@ -57,14 +57,16 @@ const breakpoint = { compact: 360, reference: 390, phoneMax: 430, tablet: 768 } 
 
 /* Dégradé de marque historique : il porte la tagline, le prénom, le radar et EVA. */
 const signatureGradient = 'linear-gradient(100deg, #FF5B4D 0%, #C98AF2 46%, #5B6BFF 100%)'
+/* Variante plus lumineuse pour les surfaces sombres (#0D0F13). */
+const signatureGradientDark = 'linear-gradient(100deg, #FF9187 0%, #DDB8FF 46%, #9AA5FF 100%)'
 
 const light = {
   color: {
     bg: {
-      base: '#FAFAFA',
+      base: '#F4F4F6',
       elevated: '#FFFFFF',
-      soft: '#F4F4F5',
-      deep: '#F4F4F5',
+      soft: '#ECECF0',
+      deep: '#ECECF0',
     },
     text: {
       primary: '#111827',
@@ -73,8 +75,8 @@ const light = {
       inverse: '#FFFFFF',
     },
     border: {
-      subtle: '#E4E4E7',
-      strong: '#D4D4D8',
+      subtle: 'rgba(17, 24, 39, 0.06)',
+      strong: 'rgba(17, 24, 39, 0.12)',
     },
     radar: {
       warm: '#FF5B4D',
@@ -100,7 +102,7 @@ const light = {
     brandContrast: signatureGradient,
     glass: 'linear-gradient(145deg, rgba(255,255,255,0.72), rgba(255,255,255,0.42))',
     surface: 'linear-gradient(145deg, #FFFFFF 0%, #F4F4F5 100%)',
-    page: 'linear-gradient(180deg, #FAFAFA 0%, #F4F4F5 100%)',
+    page: 'linear-gradient(180deg, #F4F4F6 0%, #F4F4F6 100%)',
     secondary: 'linear-gradient(135deg, #334155 0%, #1F2937 100%)',
     program: 'linear-gradient(135deg, #65000B 0%, #26141E 100%)',
   },
@@ -149,8 +151,8 @@ const dark = {
   },
   gradient: {
     brand: 'linear-gradient(135deg, #1E3A5F 0%, #272B40 100%)',
-    signature: signatureGradient,
-    brandContrast: signatureGradient,
+    signature: signatureGradientDark,
+    brandContrast: signatureGradientDark,
     glass: 'linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))',
     surface: 'linear-gradient(145deg, #1B1F27 0%, #15181E 100%)',
     page: 'linear-gradient(180deg, #0D0F13 0%, #15181E 100%)',
@@ -256,6 +258,9 @@ export function themeCssVariables(theme: ThemeName): Record<string, string> {
     '--grad': t.gradient.brand,
     '--grad-signature': t.gradient.signature,
     '--grad-brand-contrast': t.gradient.brandContrast,
+    '--eva-stop-warm': theme === 'dark' ? '#FF9187' : '#FF5B4D',
+    '--eva-stop-violet': theme === 'dark' ? '#DDB8FF' : '#C98AF2',
+    '--eva-stop-cool': theme === 'dark' ? '#9AA5FF' : '#5B6BFF',
     '--login-tagline-grad': t.gradient.signature,
     '--accent-grad': t.gradient.brand,
     '--page-grad': t.gradient.page,

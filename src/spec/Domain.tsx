@@ -148,7 +148,7 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
     ? [...baseCoaches, { coach: SPEC_EVOLIA_REFERENT, secondary: true }].find(item => item.coach.id === focusCoachId)
     : undefined
   const coaches = focusCoach && focusCoach.coach.id !== coachFor(domainId).id
-    ? [focusCoach, ...baseCoaches]
+    ? [focusCoach, ...baseCoaches.filter(item => item.coach.id !== focusCoach.coach.id)]
     : baseCoaches
   const goalCoach = focusCoach?.coach ?? coachFor(domainId)
   const goalDef = SPEC_GOALS[goalCoach.id] ?? { objective: 'Avancer à votre rythme', done: 0, total: 3, unit: 'étapes', milestone: '3 étapes sur 3 semaines', next: '4 étapes sur 4 semaines' }
@@ -165,6 +165,7 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
   const nextSession = SPEC_NEXT_SESSIONS[goalCoach.id]
 
   const [manual, setManual] = useState(false)
+  const [dataTab, setDataTab] = useState<'devices' | 'data'>('devices')
   const [history, setHistory] = useState<'7' | '28' | '90'>('7')
   const [mealOpen, setMealOpen] = useState(false)
   const [checkinOpen, setCheckinOpen] = useState(false)
@@ -317,113 +318,142 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
             <h2>{coaches.length > 1 ? 'Vos coachs' : 'Votre coach'}</h2>
             <span>{domain.shortLabel}</span>
           </div>
-          {coaches.map(({ coach, secondary }) => (
-            <CoachCard
-              key={coach.id}
-              coach={coach}
-              secondary={secondary}
-              followed={followedIds.includes(coach.id)}
-              onToggle={() => onToggleFollow(coach.id)}
-              onContact={() => onContact(coach.id)}
-            />
-          ))}
-        </section>
-
-        <section className="domain-section">
-          <div className="domain-section-head">
-            <h2>Objets connectés</h2>
-            <span className={'domain-badge' + (connectedDevice ? ' connected' : '')}>
-              <i /> {domainId === 'organisation' ? 'Manuel' : connectedDevice ? 'Connecté' : 'Non connecté'}
-            </span>
+          <div className="domain-coaches-rail">
+            {coaches.map(({ coach, secondary }) => (
+              <CoachCard
+                key={coach.id}
+                coach={coach}
+                secondary={secondary}
+                followed={followedIds.includes(coach.id)}
+                onToggle={() => onToggleFollow(coach.id)}
+                onContact={() => onContact(coach.id)}
+              />
+            ))}
           </div>
-
-          <article className="domain-device">
-            <span className="domain-device-ico"><Icon name={domainId === 'nutrition' ? 'scale' : domainId === 'organisation' ? 'hand' : 'watch'} size={20} /></span>
-            <div>
-              <strong>{domainId === 'organisation' ? 'Aucun objet requis' : domainDevice?.name ?? 'Aucun appareil associé'}</strong>
-              <em>{domainId === 'organisation' ? FORMATS[domainId].note : connectedDevice ? connectedDevice.detail : 'Connectez un appareil depuis Réglages'}</em>
-            </div>
-            <span className={'domain-device-state' + (connectedDevice ? '' : ' off')}>{domainId === 'organisation' ? 'Manuel' : connectedDevice ? 'Synchronisé' : 'À connecter'}</span>
-          </article>
-
-          {domainId === 'sport' && (
-            <div className="domain-metric-grid">
-              <div><span>Pas aujourd’hui</span><strong>8 420</strong><small>Objectif libre</small></div>
-              <div><span>Séances synchronisées</span><strong>{goalDone} <em>/ {goalDef.total}</em></strong><small>Cette semaine</small></div>
-              <div><span>Fréquence cardiaque</span><strong>58 <em>bpm</em></strong><small>Au repos</small></div>
-            </div>
-          )}
-
-          {domainId === 'nutrition' && (
-            <>
-              <div className="domain-metric-grid two">
-                <div><span>Poids</span><strong>68,4 <em>kg</em></strong><small>Ce matin · balance</small></div>
-                <div><span>Masse grasse</span><strong>21 <em>%</em></strong><small>Composition corporelle</small></div>
-                <div><span>Masse musculaire</span><strong>31,8 <em>kg</em></strong><small>Évolution douce</small></div>
-                <div><span>Hydratation</span><strong>{quick.hydration} <em>/ 8 verres</em></strong><small>Aujourd’hui · saisie rapide</small></div>
-              </div>
-              <button className="domain-water" onClick={addWater}><Icon name="plus" size={13} /> 1 verre d’eau</button>
-              <div className="domain-toggle-line">
-                <span><Icon name="heart" size={13} /> Suivi calorique <small>Sans couleur ni verdict</small></span>
-                <button className={'switch' + (quick.caloriesEnabled ? ' on' : '')} onClick={() => updateQuick({ caloriesEnabled: !quick.caloriesEnabled })} aria-pressed={quick.caloriesEnabled} aria-label="Afficher le suivi calorique"><i /></button>
-              </div>
-              {quick.caloriesEnabled && <div className="domain-calorie"><strong>{quick.calories.toLocaleString('fr-FR')} <em>kcal</em></strong><span>Estimation du jour · modifiable</span></div>}
-              <button className="btn btn-soft spec-photo-btn" onClick={() => setMealOpen(true)}>
-                <Icon name="camera" size={16} /><span>Analyser un plat en photo (IA)</span>
-              </button>
-              <p className="spec-foot-note"><Icon name="shield" size={11} /> Estimation indicative · photo supprimée après analyse.</p>
-            </>
-          )}
-
-          {domainId === 'mental' && (
-            <div className="domain-metric-grid two">
-              <div><span>Sommeil</span><strong>{sleepLabel}</strong><small>Qualité {quick.sleepQuality} / 5</small></div>
-              <div><span>Humeur</span><strong>{quick.mood ?? '—'} <em>/ 5</em></strong><small>Saisie rapide du jour</small></div>
-              <div><span>Variabilité cardiaque</span><strong>62 <em>ms</em></strong><small>Récupération correcte</small></div>
-              <div><span>Énergie</span><strong>{quick.energy ?? '—'} <em>/ 5</em></strong><small>Dernier check-in</small></div>
-            </div>
-          )}
-
-          {domainId === 'organisation' && (
-            <div className="domain-task-summary">
-              <div><span>Tâches tenues</span><strong>{tasksDone} <em>/ {quick.tasks.length}</em></strong></div>
-              <div className="domain-task-bar"><i style={{ width: `${(tasksDone / Math.max(1, quick.tasks.length)) * 100}%` }} /></div>
-              <p>Une seule priorité par jour. Le reste peut attendre.</p>
-            </div>
-          )}
         </section>
 
-        <section className="domain-section">
-          <div className="domain-section-head">
-            <h2>Mes données</h2>
-            <button className="domain-edit" onClick={() => setManual(!manual)}>
-              <Icon name="edit" size={13} /> {manual ? 'Fermer' : 'Modifier'}
+        <section className="domain-section domain-data-section">
+          <div className="domain-data-tabs" role="tablist" aria-label="Objets connectés et mes données">
+            <button
+              role="tab"
+              id="domain-tab-devices"
+              aria-selected={dataTab === 'devices'}
+              aria-controls="domain-panel-devices"
+              className={dataTab === 'devices' ? 'on' : ''}
+              onClick={() => setDataTab('devices')}
+            >
+              <Icon name={domainId === 'nutrition' ? 'scale' : domainId === 'organisation' ? 'hand' : 'watch'} size={14} />
+              <span>Objets connectés</span>
+            </button>
+            <button
+              role="tab"
+              id="domain-tab-data"
+              aria-selected={dataTab === 'data'}
+              aria-controls="domain-panel-data"
+              className={dataTab === 'data' ? 'on' : ''}
+              onClick={() => setDataTab('data')}
+            >
+              <Icon name="edit" size={14} />
+              <span>Mes données</span>
             </button>
           </div>
 
-          {manual ? (
-            <div className="domain-manual">
-              {manualFields[domainId].map(field => (
-                <label key={field.key}>
-                  <span>{field.label}{field.suffix ? <em>{field.suffix}</em> : null}</span>
-                  <input
-                    value={values[field.key]}
-                    inputMode="text"
-                    onChange={e => setValues({ ...values, [field.key]: e.target.value })}
-                  />
-                </label>
-              ))}
-              <button className="btn btn-primary" onClick={() => { setManual(false); notify('Données mises à jour.') }}>
-                <Icon name="check" size={15} /><span>Enregistrer</span>
-              </button>
+          {dataTab === 'devices' ? (
+            <div className="domain-data-panel" id="domain-panel-devices" role="tabpanel" aria-labelledby="domain-tab-devices" tabIndex={0}>
+              <div className="domain-data-panel-head end">
+                <span className={'domain-badge' + (connectedDevice ? ' connected' : '')}>
+                  <i /> {domainId === 'organisation' ? 'Manuel' : connectedDevice ? 'Connecté' : 'Non connecté'}
+                </span>
+              </div>
+
+              <article className="domain-device">
+                <span className="domain-device-ico"><Icon name={domainId === 'nutrition' ? 'scale' : domainId === 'organisation' ? 'hand' : 'watch'} size={20} /></span>
+                <div>
+                  <strong>{domainId === 'organisation' ? 'Aucun objet requis' : domainDevice?.name ?? 'Aucun appareil associé'}</strong>
+                  <em>{domainId === 'organisation' ? FORMATS[domainId].note : connectedDevice ? connectedDevice.detail : 'Connectez un appareil depuis Réglages'}</em>
+                </div>
+                <span className={'domain-device-state' + (connectedDevice ? '' : ' off')}>{domainId === 'organisation' ? 'Manuel' : connectedDevice ? 'Synchronisé' : 'À connecter'}</span>
+              </article>
+
+              {domainId === 'sport' && (
+                <div className="domain-metric-grid">
+                  <div><span>Pas aujourd’hui</span><strong>8 420</strong><small>Objectif libre</small></div>
+                  <div><span>Séances synchronisées</span><strong>{goalDone} <em>/ {goalDef.total}</em></strong><small>Cette semaine</small></div>
+                  <div><span>Fréquence cardiaque</span><strong>58 <em>bpm</em></strong><small>Au repos</small></div>
+                </div>
+              )}
+
+              {domainId === 'nutrition' && (
+                <>
+                  <div className="domain-metric-grid two">
+                    <div><span>Poids</span><strong>68,4 <em>kg</em></strong><small>Ce matin · balance</small></div>
+                    <div><span>Masse grasse</span><strong>21 <em>%</em></strong><small>Composition corporelle</small></div>
+                    <div><span>Masse musculaire</span><strong>31,8 <em>kg</em></strong><small>Évolution douce</small></div>
+                    <div><span>Hydratation</span><strong>{quick.hydration} <em>/ 8 verres</em></strong><small>Aujourd’hui · saisie rapide</small></div>
+                  </div>
+                  <button className="domain-water" onClick={addWater}><Icon name="plus" size={13} /> 1 verre d’eau</button>
+                  <div className="domain-toggle-line">
+                    <span><Icon name="heart" size={13} /> Suivi calorique <small>Sans couleur ni verdict</small></span>
+                    <button className={'switch' + (quick.caloriesEnabled ? ' on' : '')} onClick={() => updateQuick({ caloriesEnabled: !quick.caloriesEnabled })} aria-pressed={quick.caloriesEnabled} aria-label="Afficher le suivi calorique"><i /></button>
+                  </div>
+                  {quick.caloriesEnabled && <div className="domain-calorie"><strong>{quick.calories.toLocaleString('fr-FR')} <em>kcal</em></strong><span>Estimation du jour · modifiable</span></div>}
+                  <button className="btn btn-soft spec-photo-btn" onClick={() => setMealOpen(true)}>
+                    <Icon name="camera" size={16} /><span>Analyser un plat en photo (IA)</span>
+                  </button>
+                  <p className="spec-foot-note"><Icon name="shield" size={11} /> Estimation indicative · photo supprimée après analyse.</p>
+                </>
+              )}
+
+              {domainId === 'mental' && (
+                <div className="domain-metric-grid two">
+                  <div><span>Sommeil</span><strong>{sleepLabel}</strong><small>Qualité {quick.sleepQuality} / 5</small></div>
+                  <div><span>Humeur</span><strong>{quick.mood ?? '—'} <em>/ 5</em></strong><small>Saisie rapide du jour</small></div>
+                  <div><span>Variabilité cardiaque</span><strong>62 <em>ms</em></strong><small>Récupération correcte</small></div>
+                  <div><span>Énergie</span><strong>{quick.energy ?? '—'} <em>/ 5</em></strong><small>Dernier check-in</small></div>
+                </div>
+              )}
+
+              {domainId === 'organisation' && (
+                <div className="domain-task-summary">
+                  <div><span>Tâches tenues</span><strong>{tasksDone} <em>/ {quick.tasks.length}</em></strong></div>
+                  <div className="domain-task-bar"><i style={{ width: `${(tasksDone / Math.max(1, quick.tasks.length)) * 100}%` }} /></div>
+                  <p>Une seule priorité par jour. Le reste peut attendre.</p>
+                </div>
+              )}
             </div>
           ) : (
-            <p className="domain-manual-hint">Saisissez ou ajustez à la main ce que vos objets ne mesurent pas. Vos corrections restent visibles.</p>
-          )}
+            <div className="domain-data-panel" id="domain-panel-data" role="tabpanel" aria-labelledby="domain-tab-data" tabIndex={0}>
+              <div className="domain-data-panel-head end">
+                <button className="domain-edit" onClick={() => setManual(!manual)}>
+                  <Icon name="edit" size={13} /> {manual ? 'Fermer' : 'Modifier'}
+                </button>
+              </div>
 
-          <button className="btn spec-btn-outline domain-checkin" onClick={() => setCheckinOpen(true)}>
-            <Icon name="plus" size={14} /><span>Check-in {domain.shortLabel.toLowerCase()}</span>
-          </button>
+              {manual ? (
+                <div className="domain-manual">
+                  {manualFields[domainId].map(field => (
+                    <label key={field.key}>
+                      <span>{field.label}{field.suffix ? <em>{field.suffix}</em> : null}</span>
+                      <input
+                        value={values[field.key]}
+                        inputMode="text"
+                        onChange={e => setValues({ ...values, [field.key]: e.target.value })}
+                      />
+                    </label>
+                  ))}
+                  <button className="btn btn-primary" onClick={() => { setManual(false); notify('Données mises à jour.') }}>
+                    <Icon name="check" size={15} /><span>Enregistrer</span>
+                  </button>
+                </div>
+              ) : (
+                <p className="domain-manual-hint">Saisissez ou ajustez à la main ce que vos objets ne mesurent pas. Vos corrections restent visibles.</p>
+              )}
+
+              <button className="btn spec-btn-outline domain-checkin" onClick={() => setCheckinOpen(true)}>
+                <Icon name="plus" size={14} /><span>Check-in {domain.shortLabel.toLowerCase()}</span>
+              </button>
+            </div>
+          )}
         </section>
       </div>
 

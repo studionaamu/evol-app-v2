@@ -547,13 +547,14 @@ function PhotoMealSheet({ onClose }: { onClose: () => void }) {
   ), document.body)
 }
 
-export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenSettings, onOpenCoach, onOpenDossier }: {
+export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenSettings, onOpenCoach, onOpenDossier, onOpenCarnet }: {
   program?: boolean
   onContactCoach?: (coachId: string) => void
   onExplore?: () => void
   onOpenSettings?: () => void
   onOpenCoach?: (coachId: string) => void
   onOpenDossier?: (coachId: string) => void
+  onOpenCarnet?: () => void
 }) {
   const { goals, extraCoachIds, goalProgress, advanceGoal, emptyPreview, devices, quick } = useStore()
   const [selected, setSelected] = useState<number | null>(0)
@@ -589,6 +590,11 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
           <div><div className="kicker">{messages.ecosystem.kicker}</div><h1>{program ? messages.ecosystem.team : messages.ecosystem.coaches}</h1></div>
           <div className="spec-eco-head-actions">
             <span className="spec-eco-count">{active.length} suivi{active.length > 1 ? 's' : ''}</span>
+            {program && onOpenCarnet && (
+              <button className="eco-head-explore eco-head-carnet" onClick={onOpenCarnet} aria-label="Ouvrir le carnet d’évolution">
+                <Icon name="edit" size={14} /><span>Carnet</span>
+              </button>
+            )}
             {!program && <button className="eco-head-explore" onClick={onExplore} aria-label="Explorer les coachs"><Icon name="compass" size={14} /><span>{messages.ecosystem.explore}</span></button>}
           </div>
         </header>

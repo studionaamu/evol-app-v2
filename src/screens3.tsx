@@ -20,7 +20,7 @@ export type VitrineSub = 'business' | 'programmes' | 'creneaux' | 'galerie'
    PROFIL — réglages, confidentialité RGPD, déconnexion
    ===================================================== */
 
-export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogout: () => void }) {
+export function Profile({ onBack, onGoCoach, onLogout }: { onBack?: () => void; onGoCoach: () => void; onLogout: () => void }) {
   const { name, avatar, setAvatar, guest, reset, role, theme, setTheme, program, devices, disconnectDevice, emptyPreview, setEmptyPreview } = useStore()
   const [openInfo, setOpenInfo] = useState<keyof Consent | null>(null)
   const [deviceId, setDeviceId] = useState<string | null>(null)
@@ -36,10 +36,17 @@ export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogo
   return (
     <div className="tab-page" data-zone="profile">
       <header className="page-head">
-        <div>
-          <div className="date-line">RÉGLAGES</div>
-          <h1>{guest ? 'Mode invité' : name}</h1>
-          {guest && <p>Vos données restent sur cet appareil.</p>}
+        <div className="profile-head-copy">
+          {onBack && (
+            <button className="icon-btn profile-back" onClick={onBack} aria-label="Retour à l’accueil">
+              <Icon name="chevron-left" size={18} />
+            </button>
+          )}
+          <div>
+            <div className="date-line">RÉGLAGES</div>
+            <h1>{guest ? 'Mode invité' : name}</h1>
+            {guest && <p>Vos données restent sur cet appareil.</p>}
+          </div>
         </div>
         <button className="profile-avatar-btn" type="button" onClick={() => avatarInput.current?.click()} aria-label="Changer la photo de profil">
           <Avatar hue="158" initials={guest ? '?' : name.slice(0, 1).toUpperCase()} photo={avatar ?? IMAGES.userPhoto} size={56} ring />
@@ -537,6 +544,37 @@ function addMinutesToTime(hhmm: string, mins: number): string {
   return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`
 }
 
+type CoachThreadSummary = {
+  id: string
+  name: string
+  hue: string
+  photo?: string
+  last: string
+  when: string
+  group: boolean
+}
+
+function CoachThreadButton({ item, onOpen }: { item: CoachThreadSummary; onOpen: (id: string) => void }) {
+  const firstMember = item.group ? clientById(COACH_GROUPS.find(group => group.id === item.id)!.memberIds[0]) : null
+  return (
+    <button className="thread" onClick={() => onOpen(item.id)}>
+      {item.group ? (
+        <div className="group-av">
+          {firstMember?.photo
+            ? <Avatar hue={firstMember.hue} initials="" photo={firstMember.photo} size={26} />
+            : <Avatar hue="152" initials="G" size={26} />}
+        </div>
+      ) : (
+        <Avatar hue={item.hue} initials={item.name.slice(0, 2).toUpperCase()} photo={item.photo} size={46} />
+      )}
+      <div className="thread-info">
+        <div className="thread-top"><strong>{item.name}</strong><span>{item.when}</span></div>
+        <p>{item.last}</p>
+      </div>
+    </button>
+  )
+}
+
 export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, activeThreadId, onChangeThread, vitrineSub, onChangeVitrineSub }: {
   coachTab: CoachTab
   onChangeCoachTab?: (t: CoachTab) => void
@@ -670,6 +708,26 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
       { from: 'coach', text: 'Pensez à relâcher les épaules avant la séance mobilité de jeudi 18:00.', time: 'lun' },
       { from: 'client', text: 'Bien reçu, merci Camille.', time: 'lun', author: 'David' },
     ],
+  })
+
+  const clientThreads: CoachThreadSummary[] = COACH_CLIENTS.map(c => {
+    const list = coachThreads[c.id] ?? []
+    const last = list[list.length - 1]
+    return {
+      id: c.id, name: c.name, hue: c.hue, photo: c.photo,
+      last: last ? (last.from === 'coach' ? `Vous : ${last.text}` : last.text) : c.program,
+      when: last?.time ?? 'hier', group: false,
+    }
+  })
+
+  const groupThreads: CoachThreadSummary[] = COACH_GROUPS.map(g => {
+    const list = coachThreads[g.id] ?? []
+    const last = list[list.length - 1]
+    return {
+      id: g.id, name: g.name, hue: '152',
+      last: last ? (last.from === 'coach' ? `Vous : ${last.text}` : `${last.author ?? 'Élève'} : ${last.text}`) : g.schedule,
+      when: last?.time ?? 'lun', group: true,
+    }
   })
 
   /* Ouvre la conversation : le fil de messages apparaît immédiatement */
@@ -2259,30 +2317,25 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
                 </section>
               )
             })() : (
-              <div className="thread-list">
-                {[...COACH_CLIENTS.map(c => {
-                  const list = coachThreads[c.id] ?? []
-                  const last = list[list.length - 1]
-                  return { id: c.id, name: c.name, hue: c.hue, photo: c.photo, last: last ? (last.from === 'coach' ? `Vous : ${last.text}` : last.text) : c.program, when: last?.time ?? 'hier', group: false }
-                }),
-                  ...COACH_GROUPS.map(g => {
-                    const list = coachThreads[g.id] ?? []
-                    const last = list[list.length - 1]
-                    return { id: g.id, name: g.name, hue: '152', photo: undefined as string | undefined, last: last ? (last.from === 'coach' ? `Vous : ${last.text}` : `${last.author ?? 'Élève'} : ${last.text}`) : g.schedule, when: last?.time ?? 'lun', group: true }
-                  })]
-                  .map(t => (
-                  <button className="thread" key={t.id} onClick={() => setActiveCoachThreadId(t.id)}>
-                    {t.group
-                      ? <div className="group-av">{clientById(COACH_GROUPS.find(g => g.id === t.id)!.memberIds[0]).photo
-                          ? <Avatar hue={clientById(COACH_GROUPS.find(g => g.id === t.id)!.memberIds[0]).hue} initials="" photo={clientById(COACH_GROUPS.find(g => g.id === t.id)!.memberIds[0]).photo} size={26} />
-                          : <Avatar hue="152" initials="G" size={26} />}</div>
-                      : <Avatar hue={t.hue} initials={t.name.slice(0, 2).toUpperCase()} photo={t.photo} size={46} />}
-                    <div className="thread-info">
-                      <div className="thread-top"><strong>{t.name}</strong><span>{t.when}</span></div>
-                      <p>{t.last}</p>
-                    </div>
-                  </button>
-                ))}
+              <div className="thread-list coach-thread-list">
+                <section className="coach-thread-section" aria-labelledby="coach-thread-clients">
+                  <div className="coach-thread-section-head">
+                    <span id="coach-thread-clients">Messages individuels</span>
+                    <em>{clientThreads.length} coachés</em>
+                  </div>
+                  {clientThreads.map(item => (
+                    <CoachThreadButton key={item.id} item={item} onOpen={setActiveCoachThreadId} />
+                  ))}
+                </section>
+                <section className="coach-thread-section" aria-labelledby="coach-thread-groups">
+                  <div className="coach-thread-section-head">
+                    <span id="coach-thread-groups">Groupes</span>
+                    <em>{groupThreads.length} conversations</em>
+                  </div>
+                  {groupThreads.map(item => (
+                    <CoachThreadButton key={item.id} item={item} onOpen={setActiveCoachThreadId} />
+                  ))}
+                </section>
               </div>
             )
           )}

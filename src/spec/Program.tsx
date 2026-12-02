@@ -92,6 +92,67 @@ export function ProgramCode({ onBack, onAccess }: {
   )
 }
 
+/* Page Parcours accessible depuis la navigation de l’espace EVOLIA. */
+export function ParcoursPage({ months = 6 }: { months?: 6 | 12 }) {
+  const [interlocutors, setInterlocutors] = useState(false)
+  const timeline = months === 12 ? PROGRAM_TIMELINE_12 : PROGRAM_TIMELINE
+  const referent = SPEC_EVOLIA_REFERENT
+
+  return (
+    <div className="tab-page parcours-page">
+      <header className="home-head">
+        <div>
+          <div className="kicker">PROGRAMME EVOLIA</div>
+          <p className="home-hello">{messages.program.months(months)}</p>
+          <span className="home-date">Un accompagnement coordonné, sans rupture.</span>
+        </div>
+        <span className="prog-badge"><Icon name="shield" size={11} /> {months} MOIS</span>
+      </header>
+
+      <section className="card parcours-overview">
+        <div className="card-kicker"><Icon name="users" size={13} /> VOTRE ÉQUIPE</div>
+        <h2>Des interlocuteurs qui travaillent ensemble autour de vous.</h2>
+        <p>{referent.name}, votre référente de parcours, coordonne les séances, les points de suivi et les échanges avec les partenaires. Vous gardez la main sur ce qui est partagé.</p>
+      </section>
+
+      <section className="card parcours-journey-card">
+        <div className="program-journey-head">
+          <span className="prog-kicker">VOTRE FRISE</span>
+          <span>{months} mois d’accompagnement</span>
+        </div>
+        <div className="program-journey-list">
+          {timeline.map((item, index) => (
+            <div className="program-journey-item" key={item.month + item.title}>
+              <span className="program-journey-dot">{index + 1}</span>
+              <div>
+                <em>{item.month}</em>
+                <strong>{item.title}</strong>
+                <p>{item.text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <button className="spec-interlocutors-toggle" onClick={() => setInterlocutors(value => !value)} aria-expanded={interlocutors}>
+        <span><Icon name="users" size={16} /><strong>{messages.program.interlocutors}</strong></span>
+        <Icon name="chevron-right" size={15} />
+      </button>
+      {interlocutors && (
+        <div className="spec-interlocutors">
+          {PROGRAM_INTERLOCUTORS.map(item => (
+            <div key={item.role}>
+              <span><strong>{item.role}</strong><em>{item.name}</em></span>
+              <p>{item.sees}</p>
+              <small><Icon name="lock" size={10} /> {item.scope}</small>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function ProgramHome({ onBack, onEnter, months = 6 }: {
   onBack: () => void
   onEnter: () => void

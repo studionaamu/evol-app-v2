@@ -67,7 +67,7 @@ export const messages = {
     finish: 'Terminer',
     transcribing: 'EVA transcrit votre note…',
     shareCoach: 'Partager à mon coach',
-    testimonials: 'Témoignages',
+    testimonials: 'Retours d’expérience',
     randomQuote: 'Citation aléatoire',
     newQuote: 'Nouvelle citation',
     undo: 'Annuler',
