@@ -298,7 +298,7 @@ const CAL_KINDS = {
   groupe: { label: 'Cours collectif', color: '#6D3EAD' },
   service: { label: 'Prestation / programme', color: '#1E8E5A' },
   libre: { label: 'Créneau réservable', color: '#E9A13B' },
-  off: { label: 'Indisponibilité', color: '#E92B1F' },
+  off: { label: 'Indisponibilité', color: '#EF4224' },
 } as const
 type CalKind = keyof typeof CAL_KINDS
 
@@ -326,7 +326,7 @@ function TrendBars({ data, invert = false }: { data: number[]; invert?: boolean 
           background: k === data.length - 1
             ? 'color-mix(in srgb, var(--ink) 26%, transparent)'
             : invert && b < 50
-              ? 'rgba(233,43,31,0.30)'
+              ? 'rgba(239,66,36,0.30)'
               : undefined,
         }} />
       ))}

@@ -265,7 +265,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
         {tab === 'hub' && (program
           ? <EvoliaHome months={programMonths} onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} onOpenSettings={() => setTab('profile')} />
           : <HomeSpec onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} onOpenExplorer={() => setTab('explorer')} onOpenSettings={() => setTab('profile')} />)}
-        {tab === 'carnet' && program && <CarnetPage onBack={() => setTab('ecosystem')} />}
+        {tab === 'carnet' && <CarnetPage onBack={() => setTab('ecosystem')} />}
         {tab === 'ecosystem' && (
           <EcosystemSpec
             program={program}

@@ -42,7 +42,7 @@ const V2_SCOPE_STYLE = {
   '--color-text-inverse': '#FFFFFF',
   '--color-border-subtle': 'var(--line)',
   '--color-border-strong': 'var(--line-strong)',
-  '--color-accent-mint': '#334155',
+  '--color-accent-mint': '#1B46FF',
   '--gradient-brand': EVA_GRADIENT,
   '--font-sans': 'var(--sans)',
   '--font-display': 'var(--disp)',

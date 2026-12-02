@@ -36,9 +36,9 @@ function RadarBrandGradient() {
   return (
     <defs>
       <linearGradient id="life-radar-brand" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="var(--color-radar-warm)" />
-        <stop offset="46%" stopColor="var(--color-radar-violet)" />
-        <stop offset="100%" stopColor="var(--color-radar-cool)" />
+        <stop offset="0%" stopColor="#FF5B4D" />
+        <stop offset="46%" stopColor="#C98AF2" />
+        <stop offset="100%" stopColor="#5B6BFF" />
       </linearGradient>
     </defs>
   )
@@ -642,7 +642,7 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
           <div><div className="kicker">{messages.ecosystem.kicker}</div><h1>{program ? messages.ecosystem.team : messages.ecosystem.coaches}</h1></div>
           <div className="spec-eco-head-actions">
             <span className="spec-eco-count">{active.length} suivi{active.length > 1 ? 's' : ''}</span>
-            {program && onOpenCarnet && (
+            {onOpenCarnet && (
               <button className="eco-head-explore eco-head-carnet" onClick={onOpenCarnet} aria-label="Ouvrir le carnet d’évolution">
                 <Icon name="edit" size={14} /><span>Carnet</span>
               </button>
