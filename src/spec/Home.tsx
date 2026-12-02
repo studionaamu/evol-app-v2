@@ -717,7 +717,6 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer, onOp
         <HomeNotifications items={notifications} onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
         <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
         <Testimonials />
-        <JournalBlock empty={emptyPreview} />
       </div>
 
       <NotificationsSheet open={notifOpen} items={notifications} onClose={() => setNotifOpen(false)} onAction={onAction} />

@@ -37,7 +37,9 @@ function RadarBrandGradient() {
     <defs>
       <linearGradient id="life-radar-brand" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stopColor="#FF5B4D" />
+        <stop offset="24%" stopColor="#E36A9A" />
         <stop offset="46%" stopColor="#C98AF2" />
+        <stop offset="72%" stopColor="#8E7CF6" />
         <stop offset="100%" stopColor="#5B6BFF" />
       </linearGradient>
     </defs>
@@ -297,7 +299,7 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
           return `${p.x},${p.y}`
         }).join(' ')}
         className="life-radar-shape"
-        style={{ fill: 'url(#life-radar-brand)', fillOpacity: .2, stroke: 'url(#life-radar-brand)', transformOrigin: `${cx}px ${cy}px` }}
+        style={{ fill: 'url(#life-radar-brand)', stroke: 'url(#life-radar-brand)', transformOrigin: `${cx}px ${cy}px` }}
       />
 
       {coaches.map(({ coach }, index) => {

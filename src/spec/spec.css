@@ -5614,13 +5614,19 @@ html.dark .account-delete-btn { background: #E5484D !important; border-color: #E
    ============================================================ */
 .life-radar-shape {
   fill: url(#life-radar-brand);
+  fill-opacity: .32;
   stroke: url(#life-radar-brand);
-  stroke-width: 2;
+  stroke-width: 2.4;
   stroke-linejoin: round;
   stroke-linecap: round;
+  filter: drop-shadow(0 4px 12px rgba(201, 138, 242, .26));
   transform-box: view-box;
   transform-origin: 50% 50%;
   animation: lifeRadarIn .95s .08s cubic-bezier(.2, .75, .25, 1) both;
+}
+html.dark .life-radar-shape {
+  fill-opacity: .38;
+  filter: drop-shadow(0 4px 14px rgba(201, 138, 242, .34));
 }
 .life-radar-acquired {
   stroke: url(#life-radar-brand);
