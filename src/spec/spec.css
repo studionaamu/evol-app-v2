@@ -3207,6 +3207,28 @@ html.dark .eco-card-count { border-color: rgba(255,255,255,.12); color: #D4D4D8;
 .eco-goal-foot > span { color: #71717A; font-size: 9.5px; }
 .eco-advance { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 33px; padding: 6px 11px; border-radius: 999px; background: #09090B; color: #FFFFFF; font-size: 9.5px; font-weight: 400; }
 .eco-advance.done { background: rgba(30,142,90,.1); color: #1E8E5A; }
+
+/* Atteinte d'un objectif : confirmation discrète, sans secousse de mise en page. */
+.eco-goal-card.is-celebrating .eco-progress i {
+  animation: goalBarDone .6s var(--ease-out) both;
+}
+.eco-goal-card.is-celebrating .eco-advance.done svg {
+  animation: goalCheckPop .4s var(--ease-out) both;
+  transform-origin: center;
+}
+@keyframes goalBarDone {
+  0%, 100% { filter: brightness(1); }
+  45% { filter: brightness(1.22); }
+}
+@keyframes goalCheckPop {
+  0% { opacity: 0; transform: scale(.5); }
+  70% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eco-goal-card.is-celebrating .eco-progress i,
+  .eco-goal-card.is-celebrating .eco-advance.done svg { animation: none; }
+}
 .eco-advance:disabled { opacity: .8; }
 .eco-next-step { margin-top: 15px; padding-top: 12px; border-top: 1px solid #F0F0F1; color: #52525B; font-size: 10px; line-height: 1.5; }
 .eco-next-step span { margin-right: 5px; color: #A1A1AA; font-size: 8.5px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
@@ -5622,7 +5644,7 @@ html.dark .account-delete-btn { background: #E5484D !important; border-color: #E
   filter: drop-shadow(0 4px 12px rgba(201, 138, 242, .26));
   transform-box: view-box;
   transform-origin: 50% 50%;
-  animation: lifeRadarIn .95s .08s cubic-bezier(.2, .75, .25, 1) both;
+  animation: lifeRadarIn .55s .05s ease both;
 }
 html.dark .life-radar-shape {
   fill-opacity: .38;
@@ -5673,9 +5695,8 @@ html.dark .life-radar-shape {
   animation: lifeRadarDot .5s .48s var(--ease-out) both;
 }
 @keyframes lifeRadarIn {
-  0% { transform: scale(.18) rotate(-10deg); opacity: 0; }
-  55% { opacity: 1; }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
+  0% { transform: scale(.97); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
 }
 @keyframes lifeRadarRing {
   from { opacity: 0; transform: scale(.72); }

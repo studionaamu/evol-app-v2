@@ -388,14 +388,28 @@ function GoalCard({ active, progress, plan, onAdvance }: {
   const done = Math.min(goal.total, progress[active.coach.id] ?? goal.done)
   const pct = Math.round((done / Math.max(1, goal.total)) * 100)
   const complete = done >= goal.total
+  const [celebrating, setCelebrating] = useState(false)
+  const wasComplete = useRef(complete)
   const [domainLabel, firstName] = splitLabel(active.coach)
   const objective = plan?.objective || goal.objective
   const milestones = plan?.milestones ?? []
   const activeMilestone = milestones.length
     ? Math.min(milestones.length - 1, Math.floor((done / Math.max(1, goal.total)) * milestones.length))
     : -1
+
+  useEffect(() => {
+    if (!complete || wasComplete.current) {
+      wasComplete.current = complete
+      return
+    }
+    wasComplete.current = true
+    setCelebrating(true)
+    const timer = window.setTimeout(() => setCelebrating(false), 900)
+    return () => window.clearTimeout(timer)
+  }, [complete])
+
   return (
-    <section className="eco-detail-card eco-goal-card" aria-live="polite">
+    <section className={'eco-detail-card eco-goal-card' + (celebrating ? ' is-celebrating' : '')} aria-live="polite">
       <div className="eco-card-head">
         <div>
           <span className="eco-card-kicker">OBJECTIFS & PALIERS</span>
