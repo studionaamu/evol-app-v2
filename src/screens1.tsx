@@ -1628,6 +1628,7 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
   const [availability, setAvailability] = useState<'today' | 'tomorrow' | '3d' | null>(null)
   const [priceCap, setPriceCap] = useState<number | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [zoom, setZoom] = useState(1)
   const [sheetExpanded, setSheetExpanded] = useState(false)
   const [drag, setDrag] = useState(0)
   const dragStart = useRef<number | null>(null)
@@ -1681,11 +1682,19 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
   }, [activeId, mode])
 
   const mapResults = results.filter(coach => coach.mode === 'Présentiel')
+  const activeSpot = activeId ? EXPLORER_MAP_POSITIONS[activeId] : undefined
   const hasFilters = Boolean(query || domain || availability || priceCap !== null)
+  /* La carte et la fiche se sélectionnent mutuellement ; un second appui dézoome. */
+  const focusCoach = (id: string) => {
+    const spot = EXPLORER_MAP_POSITIONS[id]
+    setActiveId(id)
+    if (!spot) { setZoom(1); return }
+    setZoom(current => activeId === id && current > 1.02 ? 1 : 1.45)
+  }
   const changeMode = (next: ExplorerMode) => {
     setMode(next)
     setDomainOpen(false)
-    if (next === 'distance') setSheetExpanded(false)
+    if (next === 'distance') { setSheetExpanded(false); setZoom(1) }
   }
   const nextPrice = () => {
     const index = EXPLORER_PRICE_CAPS.indexOf(priceCap)
@@ -1842,38 +1851,58 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
       {mode !== 'distance' ? (
         <>
           <div className="xmap" role="region" aria-label="Carte indicative des coachs en présentiel">
-            <ExplorerMapArt />
-            <span className="xmap-place xmap-place-park" aria-hidden="true">Parc</span>
-            <span className="xmap-place xmap-place-center" aria-hidden="true">Centre</span>
-            <span className="xmap-origin" aria-hidden="true"><i /><em>Vous</em></span>
+            <div
+              className="xmap-canvas"
+              style={{ transform: `scale(${zoom})`, transformOrigin: activeSpot ? `${activeSpot.x}% ${activeSpot.y}%` : '50% 50%' }}
+            >
+              <ExplorerMapArt />
+              <span className="xmap-place xmap-place-park" aria-hidden="true">Parc</span>
+              <span className="xmap-place xmap-place-center" aria-hidden="true">Centre</span>
+              <span className="xmap-origin" aria-hidden="true"><i /><em>Vous</em></span>
 
-            {mapResults.map(coach => {
-              const spot = EXPLORER_MAP_POSITIONS[coach.id]
-              if (!spot) return null
-              const today = EXPLORER_TODAY_IDS.has(coach.id)
-              const active = activeId === coach.id
-              return (
-                <button
-                  type="button"
-                  key={coach.id}
-                  className={'xmarker' + (active ? ' active' : '')}
-                  style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-                  aria-label={`${coach.name}, ${coach.tags[0]}, ${coach.price} euros${today ? ', disponible aujourd’hui' : ''}, à ${spot.distance}`}
-                  aria-pressed={active}
-                  onClick={() => setActiveId(coach.id)}
-                >
-                  <span className="xmarker-radius" aria-hidden="true" />
-                  <span className="xmarker-pin">
-                    {!textOnly && <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={24} />}
-                    <span className="xmarker-copy">
-                      <strong>{coach.price} €</strong>
-                      <em>{coach.tags[0]}</em>
+              {mapResults.map(coach => {
+                const spot = EXPLORER_MAP_POSITIONS[coach.id]
+                if (!spot) return null
+                const today = EXPLORER_TODAY_IDS.has(coach.id)
+                const active = activeId === coach.id
+                return (
+                  <button
+                    type="button"
+                    key={coach.id}
+                    className={'xmarker' + (active ? ' active' : '')}
+                    style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                    aria-label={`${coach.name}, ${coach.tags[0]}, ${coach.price} euros${today ? ', disponible aujourd’hui' : ''}, à ${spot.distance}`}
+                    aria-pressed={active}
+                    onClick={() => focusCoach(coach.id)}
+                  >
+                    <span className="xmarker-radius" aria-hidden="true" />
+                    <span className="xmarker-pin">
+                      {!textOnly && <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={24} />}
+                      <span className="xmarker-copy">
+                        <strong>{coach.price} €</strong>
+                        <em>{coach.tags[0]}</em>
+                      </span>
+                      {today && <span className="xmarker-live" aria-hidden="true" />}
                     </span>
-                    {today && <span className="xmarker-live" aria-hidden="true" />}
-                  </span>
-                </button>
-              )
-            })}
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="xmap-zoom" role="group" aria-label="Zoom de la carte">
+              <button
+                type="button"
+                onClick={() => setZoom(current => Math.min(1.9, Math.round((current + 0.2) * 10) / 10))}
+                aria-label="Zoomer sur la carte"
+                disabled={zoom >= 1.9}
+              >+</button>
+              <button
+                type="button"
+                onClick={() => setZoom(current => Math.max(1, Math.round((current - 0.2) * 10) / 10))}
+                aria-label="Dézoomer sur la carte"
+                disabled={zoom <= 1}
+              >−</button>
+            </div>
 
             {mapResults.length === 0 && (
               <div className="xmap-empty" role="status">
@@ -1930,7 +1959,7 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
                   textOnly={textOnly}
                   variant="sheet"
                   quizDomains={quizDomains}
-                  onSelect={setActiveId}
+                  onSelect={focusCoach}
                   onOpenCoach={onOpenCoach}
                 />
               ))}

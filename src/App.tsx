@@ -35,6 +35,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   const [coachThreadId, setCoachThreadId] = useState<string | null>(null)
   const [coachVSub, setCoachVSub] = useState<VitrineSub>('business')
   const [coachView, setCoachView] = useState<Coach | null>(null)
+  const [radarFocusCoachId, setRadarFocusCoachId] = useState<string | null>(null)
   const [dossierCoachId, setDossierCoachId] = useState<string | null>(null)
   const [coachPageId, setCoachPageId] = useState<string | null>(null)
   const [chatId, setChatId] = useState<string | null>(null)
@@ -43,11 +44,9 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   const [explorerPreset, setExplorerPreset] = useState<string[] | null>(null)
   const [programMonths, setProgramMonths] = useState<6 | 12>(6)
 
-  /* Le parcours coach reprend l’interface sombre sans modifier la préférence
-     enregistrée du parcours coaché. Les tokens sont appliqués au document. */
+  /* Le parcours coach suit la même préférence de thème que le parcours coaché. */
   useEffect(() => {
-    const isCoachSurface = role === 'coach' || phase === 'coachSignup'
-    const effectiveTheme = isCoachSurface ? 'dark' : theme
+    const effectiveTheme = theme
     const root = document.documentElement
     root.classList.toggle('dark', effectiveTheme === 'dark')
     root.dataset.theme = effectiveTheme
@@ -88,8 +87,9 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
 
   type MainTab = { id: 'hub' | 'carnet' | 'ecosystem' | 'explorer' | 'program' | 'synergy' | 'profile'; icon: 'home' | 'edit' | 'grid' | 'compass' | 'calendar' | 'chat' | 'user'; label: string }
   const coachTabs = [
-    { id: 'clients', icon: 'users', label: 'Cohorte' },
-    { id: 'bord', icon: 'calendar', label: 'Agenda' },
+    { id: 'bord', icon: 'home', label: 'Accueil' },
+    { id: 'clients', icon: 'users', label: 'Suivi' },
+    { id: 'vitrine', icon: 'chart', label: 'Hub' },
     { id: 'messagerie', icon: 'chat', label: 'Messages' },
     { id: 'reglages', icon: 'user', label: 'Profil' },
   ] as const
@@ -143,7 +143,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     <CoachScreen
       coach={coachView}
       onBack={() => setCoachView(null)}
-      onBooked={() => { setCoachView(null); setPhase('app'); setTab('hub') }}
+      onBooked={() => { setRadarFocusCoachId(coachView.id); setCoachView(null); setPhase('app'); setTab('ecosystem') }}
       onChat={() => openChat(coachView.id)}
     />
   )
@@ -215,6 +215,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
           coachTab={coachTab}
           onChangeCoachTab={setCoachTab}
           onExit={() => { setCoachThreadId(null); setRole('coache') }}
+          onLogout={() => { setCoachThreadId(null); setRole('coache'); setPhase('welcome') }}
           onOpenEva={openEva}
           activeThreadId={coachThreadId}
           onChangeThread={setCoachThreadId}
@@ -231,6 +232,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
                 className={'tab' + (coachTab === t.id ? ' on' : '')}
                 onClick={() => {
                   setCoachTab(t.id)
+                  if (t.id === 'vitrine') setCoachVSub('business')
                   if (t.id === 'messagerie') setCoachThreadId(null)
                 }}
                 aria-label={t.label}
@@ -248,6 +250,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
                 className={'tab' + (coachTab === t.id ? ' on' : '')}
                 onClick={() => {
                   setCoachTab(t.id)
+                  if (t.id === 'vitrine') setCoachVSub('business')
                   if (t.id === 'messagerie') setCoachThreadId(null)
                 }}
                 aria-label={t.label}
@@ -278,6 +281,8 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
             onExplore={() => setTab('explorer')}
             onOpenCarnet={() => setTab('carnet')}
             onOpenSettings={() => setTab('profile')}
+            focusCoachId={radarFocusCoachId}
+            onFocusHandled={() => setRadarFocusCoachId(null)}
           />
         )}
         {tab === 'explorer' && !hideExplorer && (
@@ -288,7 +293,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
           />
         )}
         {tab === 'synergy' && <Synergy onOpenChat={openChat} onExplore={() => setTab(program ? 'ecosystem' : 'explorer')} />}
-        {tab === 'profile' && <Profile onBack={() => setTab('hub')} onGoCoach={() => setRole('coach')} onLogout={() => setPhase('welcome')} />}
+        {tab === 'profile' && <Profile onBack={() => setTab('hub')} onLogout={() => setPhase('welcome')} />}
       </main>
 
       <nav className={'tabbar eva-nav' + (program ? ' program-nav' : '')} aria-label="Navigation principale">

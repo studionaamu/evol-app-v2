@@ -32,9 +32,9 @@ export function QuickEntrySheet({ open, onClose, onSaved, program = false }: {
   program?: boolean
 }) {
   const {
-    goals, extraCoachIds, quick, addWater, toggleTask, updateQuick, advanceGoal,
+    goals, extraCoachIds, coachOverrides, quick, addWater, toggleTask, updateQuick, advanceGoal,
   } = useStore()
-  const active = useMemo(() => specActiveCoaches(goals, extraCoachIds, program), [goals, extraCoachIds, program])
+  const active = useMemo(() => specActiveCoaches(goals, extraCoachIds, program, coachOverrides), [goals, extraCoachIds, program, coachOverrides])
   const domains = useMemo(() => specActiveDomains(active), [active])
 
   const [session, setSession] = useState<string | null>(quick.session)

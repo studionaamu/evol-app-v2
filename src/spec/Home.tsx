@@ -4,13 +4,10 @@ import { Icon } from '../Icon'
 import { QUOTES } from '../data'
 import { useStore } from '../store'
 import {
-  SPEC_COACHES, SPEC_DOMAINS, SPEC_EVOLIA_REFERENT, SPEC_NEXT_SESSION, SPEC_NOTIFICATIONS,
-  type CarnetNote, type SpecDomainId, type SpecNotification, type SpecSession,
+  SPEC_COACHES, SPEC_DOMAINS, SPEC_EVOLIA_EVENTS, SPEC_EVOLIA_REFERENT, SPEC_NEXT_SESSION,
+  type CarnetNote, type SpecDomainId, type SpecEvent, type SpecNotification, type SpecSession,
 } from './data'
 import { messages } from '../content/messages'
-import julienStory from '../assets/stories/julien-story.jpg'
-import sarahStory from '../assets/stories/sarah-story.jpg'
-import nadiaStory from '../assets/stories/nadia-story.jpg'
 
 /* ============================================================
    ACCUEIL — quatre blocs essentiels, style éditorial aéré
@@ -29,8 +26,9 @@ export function QuoteCard() {
   const [quoteIdx, setQuoteIdx] = useState(() => Math.floor(Math.random() * QUOTES.length))
   const quote = QUOTES[quoteIdx]
   return (
-    <section className="home-quote home-quote-clean">
-      <p key={quoteIdx}>{quote.text}</p>
+    <section className="home-quote home-quote-clean" aria-label={messages.home.randomQuote}>
+      <span className="home-quote-mark" aria-hidden>“</span>
+      <p key={quoteIdx}>“{quote.text}”</p>
       <div className="home-quote-foot">
         <span>— {quote.src}</span>
         <button
@@ -110,7 +108,9 @@ export function SessionCard({ session = SPEC_NEXT_SESSION, onExplore }: {
   )
 }
 
-/* ---- retours d’expérience : Short vertical, récits dépliables ---- */
+/* ---- retours d’expérience : témoignages vidéo horizontaux ---- */
+
+const videoAsset = (file: string) => `${import.meta.env.BASE_URL}testimonials/${file}`
 
 type Story = {
   id: string
@@ -118,12 +118,10 @@ type Story = {
   age: number
   context: string
   tag: string
-  support: string
   poster: string
   video: string
   duration: string
   preview: string
-  full: string
 }
 
 const STORIES: Story[] = [
@@ -133,12 +131,10 @@ const STORIES: Story[] = [
     age: 38,
     context: 'Architecte',
     tag: 'Sport & Sommeil · 3 mois',
-    support: 'Suivi individuel · 2 créneaux de 40 min par semaine',
-    poster: julienStory,
-    video: 'https://videos.pexels.com/video-files/4994156/4994156-sd_540_960_25fps.mp4',
-    duration: '0:10',
-    preview: 'Je ne voulais plus d’une appli qui affiche une alerte rouge dès que je saute une séance. Avec mon coach, on a juste calé deux créneaux de 40 minutes...',
-    full: 'Je ne voulais plus d’une appli qui affiche une alerte rouge dès que je saute une séance. Avec mon coach, on a juste calé deux créneaux de 40 minutes dans ma semaine, et ma montre synchronise le reste toute seule. En trois mois, j’ai arrêté de culpabiliser pendant mes semaines de rendu et j’ai retrouvé un sommeil stable.',
+    poster: videoAsset('meditation.jpg'),
+    video: videoAsset('meditation.mp4'),
+    duration: '0:15',
+    preview: 'Je voulais arrêter de culpabiliser chaque semaine chargée. On a calé deux créneaux de 40 minutes, et la montre fait le reste.',
   },
   {
     id: 'sarah',
@@ -146,12 +142,10 @@ const STORIES: Story[] = [
     age: 31,
     context: 'Cheffe de projet',
     tag: 'Nutrition & Organisation · 2 mois',
-    support: 'Suivi coordonné · photo du midi et point diététique le vendredi',
-    poster: sarahStory,
-    video: 'https://videos.pexels.com/video-files/8873211/8873211-sd_540_960_25fps.mp4',
-    duration: '0:17',
-    preview: 'Compter chaque gramme me crispait plus qu’autre chose. Là, je prends juste mon assiette en photo le midi, l’estimation est ajustée avec ma diététicienne...',
-    full: 'Compter chaque gramme me crispait plus qu’autre chose. Là, je prends juste mon assiette en photo le midi, l’estimation est ajustée avec ma diététicienne le vendredi, et on adapte mes horaires de repas selon mes journées au bureau. C’est factuel, sans jugement, et ça tient sur la durée.',
+    poster: videoAsset('teacher.jpg'),
+    video: videoAsset('teacher.mp4'),
+    duration: '0:18',
+    preview: 'Compter chaque gramme me prenait la tête. Je photographie mon assiette le midi ; on ajuste le vendredi, sans interdit.',
   },
   {
     id: 'nadia',
@@ -159,64 +153,24 @@ const STORIES: Story[] = [
     age: 46,
     context: 'Reprise progressive',
     tag: 'Programme EVOLIA · 6 mois',
-    support: 'Parcours coordonné · coach référent et équipe pluridisciplinaire',
-    poster: nadiaStory,
-    video: 'https://videos.pexels.com/video-files/8048249/8048249-sd_640_360_25fps.mp4',
+    poster: videoAsset('yoga.jpg'),
+    video: videoAsset('yoga.mp4'),
     duration: '0:14',
-    preview: 'Après huit mois d’arrêt, reprendre un rythme faisait peur. Ce qui m’a rassurée tout de suite, c’est de voir clairement qui avait accès à quoi et d’avoir...',
-    full: 'Après huit mois d’arrêt, reprendre un rythme faisait peur. Ce qui m’a rassurée tout de suite, c’est de voir clairement qui avait accès à quoi et d’avoir une équipe déjà coordonnée autour de moi. On avance par petits paliers, sans pression, et mon employeur n’a accès à aucune donnée de mon suivi.',
+    preview: 'Après huit mois d’arrêt, je redoutais la reprise. Le cadre était clair dès le début : qui voyait quoi, et à quel rythme on avançait.',
   },
 ]
 
-function StoryVideoModal({ story, onClose }: { story: Story; onClose: () => void }) {
-  useEffect(() => {
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = previous
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [onClose])
-
-  return createPortal(
-    <div className="story-video-backdrop" onClick={onClose} role="presentation">
-      <div className="story-video-modal" role="dialog" aria-modal="true" aria-label={`Témoignage vidéo de ${story.name}`} onClick={event => event.stopPropagation()}>
-        <div className="story-video-top">
-          <span>RETOUR D’EXPÉRIENCE · VIDÉO</span>
-          <button className="story-video-close" onClick={onClose} aria-label="Fermer la vidéo"><Icon name="close" size={16} /></button>
-        </div>
-        <video
-          className="story-video-player"
-          src={story.video}
-          poster={story.poster}
-          controls
-          autoPlay
-          playsInline
-        />
-        <div className="story-video-body">
-          <span className="home-story-pill">{story.tag}</span>
-          <h2>{story.name}, {story.age} ans <span>· {story.context}</span></h2>
-          <span className="story-video-support">{story.support}</span>
-          <p>{story.full}</p>
-        </div>
-      </div>
-    </div>,
-    document.body,
-  )
-}
-
 export function Testimonials({ title = messages.home.testimonials }: { title?: string }) {
   const railRef = useRef<HTMLDivElement>(null)
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({})
   const [active, setActive] = useState(0)
-  const [selected, setSelected] = useState<Story | null>(null)
+  const [playing, setPlaying] = useState<string | null>(null)
 
   const scrollTo = (index: number) => {
     const rail = railRef.current
     const card = rail?.children[index] as HTMLElement | undefined
     if (!rail || !card) return
-    rail.scrollTo({ left: card.offsetLeft, behavior: 'auto' })
+    rail.scrollTo({ left: card.offsetLeft, behavior: 'smooth' })
     setActive(index)
   }
 
@@ -234,61 +188,152 @@ export function Testimonials({ title = messages.home.testimonials }: { title?: s
     setActive(nearest)
   }
 
+  const togglePlay = (story: Story) => {
+    const video = videoRefs.current[story.id]
+    if (!video) return
+    if (playing === story.id) {
+      video.pause()
+      setPlaying(null)
+      return
+    }
+    for (const [id, item] of Object.entries(videoRefs.current)) {
+      if (id !== story.id) item?.pause()
+    }
+    const started = video.play()
+    if (started) started.then(() => setPlaying(story.id)).catch(() => setPlaying(null))
+  }
+
   return (
-    <section className="home-stories" aria-labelledby="home-stories-title">
+    <section className="home-stories home-video-stories" aria-labelledby="home-stories-title">
       <div className="home-stories-head">
         <h2 id="home-stories-title">{title}</h2>
-        <span>{active + 1} / {STORIES.length} · vidéos</span>
+        <span>Témoignages vidéo</span>
       </div>
-      <div className="home-story-frame">
-        <div
-          className="home-story-rail"
-          ref={railRef}
-          onScroll={trackActive}
-          tabIndex={0}
-          aria-label="Témoignages vidéo, défilement horizontal"
-        >
-          {STORIES.map(story => (
-            <article className="home-story" key={story.id} aria-label={`Témoignage vidéo de ${story.name}`}>
-              <video className="home-story-video" src={story.video} poster={story.poster} muted playsInline preload="metadata" aria-hidden="true" />
-              <div className="home-story-shade" />
-              <span className="home-story-pill">{story.tag}</span>
-              <span className="home-story-duration"><Icon name="play" size={9} /> {story.duration}</span>
-              <button className="home-story-play" onClick={() => setSelected(story)} aria-label={`Lire la vidéo de ${story.name}`}>
-                <Icon name="play" size={18} />
-              </button>
-              <div className="home-story-copy">
-                <span className="home-story-identity">{story.name}, {story.age} ans · {story.context}</span>
-                <p className="home-story-preview">{story.preview}</p>
-                <button className="home-story-more" onClick={() => setSelected(story)}>... voir plus</button>
+      <div
+        className="home-video-rail"
+        ref={railRef}
+        onScroll={trackActive}
+        tabIndex={0}
+        aria-label="Témoignages vidéo, défilement horizontal"
+      >
+        {STORIES.map(story => {
+          const isPlaying = playing === story.id
+          return (
+            <article className="home-video-card" key={story.id} aria-label={`Témoignage vidéo de ${story.name}`}>
+              <div
+                className="home-video-frame"
+                role="button"
+                tabIndex={0}
+                aria-label={`${isPlaying ? 'Mettre en pause' : 'Lire'} le témoignage de ${story.name}`}
+                onClick={() => togglePlay(story)}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    togglePlay(story)
+                  }
+                }}
+              >
+                <video
+                  ref={element => { videoRefs.current[story.id] = element }}
+                  src={story.video}
+                  poster={story.poster}
+                  muted
+                  playsInline
+                  loop
+                  preload="metadata"
+                />
+                <span className="home-video-shade" />
+                <span className="home-video-badge"><Icon name="play" size={10} /> Témoignage vidéo · {story.duration}</span>
+                <span className={'home-video-play' + (isPlaying ? ' playing' : '')}>
+                  <Icon name={isPlaying ? 'pause' : 'play'} size={21} />
+                </span>
+              </div>
+              <div className="home-video-copy">
+                <div className="home-video-person">
+                  <strong>{story.name}, {story.age} ans</strong>
+                  <span>{story.context} · {story.tag}</span>
+                </div>
+                <p>« {story.preview} »</p>
               </div>
             </article>
-          ))}
-        </div>
-        <div className="home-story-pagination" aria-label="Choisir un témoignage">
-          {STORIES.map((story, index) => (
-            <button
-              key={story.id}
-              className={'home-story-indicator' + (active === index ? ' on' : '')}
-              onClick={() => scrollTo(index)}
-              aria-label={`Témoignage ${index + 1} : ${story.name}`}
-              aria-current={active === index ? 'true' : undefined}
-            />
-          ))}
-        </div>
+          )
+        })}
       </div>
-      {selected && <StoryVideoModal story={selected} onClose={() => setSelected(null)} />}
+      <div className="home-story-pagination" aria-label="Choisir un témoignage">
+        {STORIES.map((story, index) => (
+          <button
+            key={story.id}
+            className={'home-story-indicator' + (active === index ? ' on' : '')}
+            onClick={() => scrollTo(index)}
+            aria-label={`Témoignage ${index + 1} : ${story.name}`}
+            aria-current={active === index ? 'true' : undefined}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/* ---- événements : mes rendez-vous et les prochaines dates ---- */
+export function HomeEvents() {
+  const [events, setEvents] = useState<SpecEvent[]>(SPEC_EVOLIA_EVENTS)
+  const [tab, setTab] = useState<'mine' | 'upcoming'>('mine')
+  const mine = events.filter(event => event.joined)
+  const upcoming = events.filter(event => !event.joined)
+  const shown = tab === 'mine' ? mine : upcoming
+  const toggle = (id: string) => setEvents(current => current.map(event => event.id === id ? { ...event, joined: !event.joined } : event))
+
+  const card = (event: SpecEvent, joined: boolean) => (
+    <article className={'home-event-card' + (joined ? ' is-joined' : '')} key={event.id}>
+      <div className="home-event-media">
+        <img src={event.cover} alt="" loading="lazy" />
+        <span className="home-event-mode"><Icon name={event.mode === 'Visio' ? 'video' : 'location'} size={11} /> {event.mode}</span>
+      </div>
+      <div className="home-event-copy">
+        <span className="home-event-date">{event.date}</span>
+        <strong>{event.title}</strong>
+        <span className="home-event-place">{event.place}</span>
+        {joined
+          ? <span className="home-event-state"><Icon name="check" size={11} /> Inscrit·e</span>
+          : <button className="home-event-join" onClick={() => toggle(event.id)}>S’inscrire <Icon name="arrow-right" size={12} /></button>}
+      </div>
+    </article>
+  )
+
+  return (
+    <section className="home-events" aria-labelledby="home-events-title">
+      <div className="home-section-head">
+        <h2 id="home-events-title">Événements</h2>
+        <span>{mine.length} inscription{mine.length > 1 ? 's' : ''}</span>
+      </div>
+      <div className="evol-event-tabs home-events-tabs" role="tablist" aria-label="Vos événements">
+        <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>
+          Mes événements <em>{mine.length}</em>
+        </button>
+        <button role="tab" aria-selected={tab === 'upcoming'} className={tab === 'upcoming' ? 'on' : ''} onClick={() => setTab('upcoming')}>
+          À venir <em>{upcoming.length}</em>
+        </button>
+      </div>
+      <div className="home-event-rail" aria-label={tab === 'mine' ? 'Mes événements, défilement horizontal' : 'Événements à venir, défilement horizontal'}>
+        {shown.map(event => card(event, tab === 'mine'))}
+        {shown.length === 0 && (
+          <p className="home-event-empty">
+            {tab === 'mine' ? 'Aucun événement pour l’instant.' : 'Tous les événements à venir sont déjà dans votre agenda.'}
+          </p>
+        )}
+      </div>
     </section>
   )
 }
 
 /* ---- liste de notifications directement sur l’accueil ---- */
-export function HomeNotifications({ onAction, onOpenAll, empty = false }: {
+export function HomeNotifications({ items, onAction, onOpenAll, empty = false }: {
+  items: SpecNotification[]
   onAction: (item: SpecNotification) => void
   onOpenAll: () => void
   empty?: boolean
 }) {
-  if (empty) return null
+  if (empty || items.length === 0) return null
   return (
     <section className="home-notifs" aria-label="Notifications récentes">
       <div className="home-section-head">
@@ -298,7 +343,7 @@ export function HomeNotifications({ onAction, onOpenAll, empty = false }: {
         </button>
       </div>
       <div className="home-notif-list home-notif-inline">
-        {SPEC_NOTIFICATIONS.map(item => (
+        {items.map(item => (
           <button
             className={'home-notif' + (item.fresh ? ' new' : '')}
             key={item.id}
@@ -315,8 +360,9 @@ export function HomeNotifications({ onAction, onOpenAll, empty = false }: {
 }
 
 /* ---- notifications actionnables ---- */
-export function NotificationsSheet({ open, onClose, onAction }: {
+export function NotificationsSheet({ open, items, onClose, onAction }: {
   open: boolean
+  items: SpecNotification[]
   onClose: () => void
   onAction: (item: SpecNotification) => void
 }) {
@@ -330,7 +376,7 @@ export function NotificationsSheet({ open, onClose, onAction }: {
           <button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="close" size={16} /></button>
         </div>
         <div className="home-notif-list">
-          {SPEC_NOTIFICATIONS.map(item => (
+          {items.map(item => (
             <button
               className={'home-notif' + (item.fresh ? ' new' : '')}
               key={item.id}
@@ -341,6 +387,7 @@ export function NotificationsSheet({ open, onClose, onAction }: {
               {item.fresh ? <i className="home-notif-dot" /> : <Icon name="chevron-right" size={14} />}
             </button>
           ))}
+          {items.length === 0 && <p className="home-empty">Aucune notification pour le moment.</p>}
         </div>
         <button className="spec-skip" onClick={onClose}>Fermer</button>
       </div>
@@ -469,6 +516,7 @@ const formatVoiceTime = (seconds: number) => `0:${String(seconds % 60).padStart(
 export function JournalBlock({ empty = false }: { empty?: boolean }) {
   const { carnetNotes: notes, addCarnetNote, removeCarnetNote, setEmptyPreview, setThreads, program } = useStore()
   const [filter, setFilter] = useState<SpecDomainId | 'all'>('all')
+  const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [summary, setSummary] = useState('')
   const [domain, setDomain] = useState<SpecDomainId>('mental')
@@ -497,6 +545,7 @@ export function JournalBlock({ empty = false }: { empty?: boolean }) {
 
   const startRecording = () => {
     if (recording) return
+    setOpen(true)
     setRecording(true)
     setVoiceMode(false)
     setDetectedDomain(null)
@@ -563,21 +612,24 @@ export function JournalBlock({ empty = false }: { empty?: boolean }) {
   }
 
   return (
-    <section className="home-journal home-journal-advanced open">
+    <section className={'home-journal home-journal-advanced' + (open ? ' open' : '')}>
       <div className="home-section-head home-journal-head">
-        <div className="home-journal-toggle home-journal-static">
+        <button className="home-journal-toggle" onClick={() => setOpen(value => !value)} aria-expanded={open} aria-controls="home-journal-body">
           <span className="home-journal-title">Carnet d’évolution</span>
           <span className="home-journal-count">{empty ? 0 : notes.length} entrées</span>
-        </div>
+          <Icon name="chevron-right" size={14} />
+        </button>
         <div className="home-journal-actions">
-          <button className="home-journal-mic" onClick={recording ? finishRecording : startRecording} aria-label={recording ? 'Terminer l’enregistrement' : messages.home.record}>
-            <Icon name={recording ? 'check' : 'mic'} size={13} />
-            <span>{recording ? messages.home.finish : 'Note vocale'}</span>
-          </button>
+          {open && (
+            <button className="home-journal-mic" onClick={recording ? finishRecording : startRecording} aria-label={recording ? 'Terminer l’enregistrement' : messages.home.record}>
+              <Icon name={recording ? 'check' : 'mic'} size={13} />
+              <span>{recording ? messages.home.finish : messages.home.record}</span>
+            </button>
+          )}
         </div>
       </div>
 
-      <div id="home-journal-body">
+      {open && <div id="home-journal-body">
         <div className="home-journal-filters" aria-label="Filtrer le carnet par domaine">
           <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>Tous</button>
           {SPEC_DOMAINS.map(item => (
@@ -600,7 +652,7 @@ export function JournalBlock({ empty = false }: { empty?: boolean }) {
 
         {transcribing && (
           <div className="journal-transcribing" role="status" aria-live="polite">
-            <span className="journal-transcribing-orb" /> <strong>EVA transcrit votre note…</strong>
+            <span className="journal-transcribing-orb" /> <strong>EVA transcrit la note…</strong>
             <small>Synthèse factuelle et tag du domaine en cours.</small>
           </div>
         )}
@@ -659,7 +711,7 @@ export function JournalBlock({ empty = false }: { empty?: boolean }) {
             <Icon name={voiceMode ? 'check' : 'plus'} size={15} /><span>{voiceMode ? 'Enregistrer la note transcrite' : 'Ajouter au carnet'}</span>
           </button>
         </div>
-      </div>
+      </div>}
 
       {saved && createPortal(
         <div className="v1-checkin-toast" role="status">
@@ -682,10 +734,11 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer, onOp
   onOpenExplorer?: () => void
   onOpenSettings?: () => void
 }) {
-  const { name, nextSession, emptyPreview } = useStore()
+  const { name, nextSession, emptyPreview, notifications, dismissNotification } = useStore()
   const [notifOpen, setNotifOpen] = useState(false)
 
   const onAction = (item: SpecNotification) => {
+    dismissNotification(item.id)
     if (item.action === 'message' && item.coachId) onOpenMessages?.(item.coachId)
     else if (item.action === 'ecosystem') onOpenEcosystem?.()
     else if (item.action === 'session') {
@@ -705,7 +758,7 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer, onOp
           <div className="home-head-actions">
             <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label={messages.common.notifications}>
               <Icon name="bell" size={19} />
-              <i />
+              {notifications.length > 0 && <i />}
             </button>
             <button className="home-bell home-settings" onClick={onOpenSettings} aria-label="Profil et réglages">
               <Icon name="gear" size={18} />
@@ -714,13 +767,14 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer, onOp
         </header>
 
         <QuoteCard />
+        <HomeNotifications items={notifications} onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
         <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
-        <HomeNotifications onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
+        <HomeEvents />
         <Testimonials />
         <JournalBlock empty={emptyPreview} />
       </div>
 
-      <NotificationsSheet open={notifOpen} onClose={() => setNotifOpen(false)} onAction={onAction} />
+      <NotificationsSheet open={notifOpen} items={notifications} onClose={() => setNotifOpen(false)} onAction={onAction} />
     </>
   )
 }

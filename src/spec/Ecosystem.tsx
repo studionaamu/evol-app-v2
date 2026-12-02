@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Avatar } from '../bits'
 import { Icon } from '../Icon'
-import { useStore, type SpecDevice, type SpecQuickState } from '../store'
+import { useStore, type RadarPlan, type SpecDevice, type SpecQuickState } from '../store'
 import {
   SPEC_GOALS, SPEC_NEXT_SESSIONS, dom, specActiveCoaches,
   type SpecActiveCoach, type SpecCoach, type SpecGoal,
@@ -254,6 +254,9 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
   const viewBoxHeight = Math.max(300, Math.round(
     Math.max(...coaches.map((_, index) => cy + Math.sin(angles[index]) * (radius + 30) + 21)) + 15,
   ))
+  const reveal = selected !== null && coaches[selected]
+    ? { end: point(selected, 100), dot: point(selected, scoreAt(selected)) }
+    : null
 
   return (
     <svg className="life-radar" viewBox={`0 0 ${size} ${viewBoxHeight}`} role="img" aria-label={`Radar de vie sur ${count} suivis : ${coaches.map(item => `${splitLabel(item.coach)[1]} ${Math.round(scores[item.coach.id] ?? 0)} sur 100`).join(', ')}`}>
@@ -283,6 +286,13 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
         )
       })}
 
+      {reveal && (
+        <g key={'reveal-' + selected} className="life-radar-reveal" aria-hidden>
+          <line x1={cx} y1={cy} x2={reveal.end.x} y2={reveal.end.y} className="life-radar-beam" />
+          <circle cx={reveal.dot.x} cy={reveal.dot.y} r="8" className="life-radar-halo" />
+        </g>
+      )}
+
       <polygon
         points={coaches.map((_, index) => {
           const p = point(index, Math.max(0, scoreAt(index) - 6))
@@ -298,7 +308,7 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
           return `${p.x},${p.y}`
         }).join(' ')}
         className="life-radar-shape"
-        style={{ fill: 'url(#life-radar-brand)', fillOpacity: .14, stroke: 'url(#life-radar-brand)' }}
+        style={{ fill: 'url(#life-radar-brand)', fillOpacity: .2, stroke: 'url(#life-radar-brand)', transformOrigin: `${cx}px ${cy}px` }}
       />
 
       {coaches.map(({ coach }, index) => {
@@ -374,9 +384,16 @@ function LifeRadar({ coaches, scores, progress, selected, onSelect, onExplore }:
 }
 
 /* ---- carte 1 : objectif clé & avancement ---- */
-function GoalCard({ active, progress, onAdvance }: {
+function validationLabel(validation: RadarPlan['milestones'][number]['validation']) {
+  if (validation === 'auto') return 'Validation capteur'
+  if (validation === 'eleve') return 'Saisie élève'
+  return 'Validation coach'
+}
+
+function GoalCard({ active, progress, plan, onAdvance }: {
   active: Active
   progress: Record<string, number>
+  plan?: RadarPlan
   onAdvance: () => void
 }) {
   const goal = fallbackGoal(active.coach)
@@ -384,24 +401,50 @@ function GoalCard({ active, progress, onAdvance }: {
   const pct = Math.round((done / Math.max(1, goal.total)) * 100)
   const complete = done >= goal.total
   const [domainLabel, firstName] = splitLabel(active.coach)
+  const objective = plan?.objective || goal.objective
+  const milestones = plan?.milestones ?? []
+  const activeMilestone = milestones.length
+    ? Math.min(milestones.length - 1, Math.floor((done / Math.max(1, goal.total)) * milestones.length))
+    : -1
   return (
     <section className="eco-detail-card eco-goal-card" aria-live="polite">
       <div className="eco-card-head">
         <div>
-          <span className="eco-card-kicker">OBJECTIF CLÉ</span>
-          <h3>{goal.objective}</h3>
+          <span className="eco-card-kicker">OBJECTIFS & PALIERS</span>
+          <h3>{objective}</h3>
         </div>
         <span className="eco-card-count">{done}/{goal.total}</span>
       </div>
       <div className="eco-progress"><i style={{ width: `${pct}%` }} /></div>
-      <p className="eco-goal-agreement"><Icon name="check" size={11} /> {messages.ecosystem.goalAgreement(firstName, goal.agreedOn)}</p>
+      <p className="eco-goal-agreement"><Icon name="check" size={11} /> {messages.ecosystem.goalAgreement(plan?.coachName ?? firstName, plan ? undefined : goal.agreedOn)}</p>
+
+      {milestones.length > 0 && (
+        <div className="eco-milestones">
+          {milestones.map((milestone, index) => {
+            const state = index < activeMilestone ? 'done' : index === activeMilestone ? 'active' : 'next'
+            const current = Math.max(0, Math.min(milestone.target, Math.round((done / Math.max(1, goal.total)) * milestone.target)))
+            return (
+              <div className={`eco-milestone ${state}`} key={milestone.id}>
+                <span className="eco-milestone-dot">{state === 'done' ? <Icon name="check" size={10} /> : index + 1}</span>
+                <div className="eco-milestone-copy">
+                  <div className="eco-milestone-top"><span>Palier {index + 1}</span><em>{validationLabel(milestone.validation)}</em></div>
+                  <strong>{milestone.label}</strong>
+                  <small>{current} / {milestone.target} {milestone.unit}</small>
+                  {state === 'active' && <div className="eco-milestone-bar"><i style={{ width: `${Math.round((current / Math.max(1, milestone.target)) * 100)}%` }} /></div>}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
       <div className="eco-goal-foot">
         <span>{pct}% · {done}/{goal.total} {goal.unit}</span>
         <button className={'eco-advance' + (complete ? ' done' : '')} onClick={onAdvance} disabled={complete}>
           {complete && <Icon name="check" size={12} />} {complete ? 'Palier atteint' : messages.ecosystem.advance}
         </button>
       </div>
-      <p className="eco-next-step"><span>Prochain palier</span> {goal.next}</p>
+      <p className="eco-next-step"><span>Prochain palier</span> {milestones[Math.min(milestones.length - 1, activeMilestone + 1)]?.label ?? goal.next}</p>
       <p className="eco-card-signature">{domainLabel} · {firstName}</p>
     </section>
   )
@@ -547,7 +590,7 @@ function PhotoMealSheet({ onClose }: { onClose: () => void }) {
   ), document.body)
 }
 
-export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenSettings, onOpenCoach, onOpenDossier, onOpenCarnet }: {
+export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenSettings, onOpenCoach, onOpenDossier, onOpenCarnet, focusCoachId, onFocusHandled }: {
   program?: boolean
   onContactCoach?: (coachId: string) => void
   onExplore?: () => void
@@ -555,16 +598,20 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
   onOpenCoach?: (coachId: string) => void
   onOpenDossier?: (coachId: string) => void
   onOpenCarnet?: () => void
+  focusCoachId?: string | null
+  onFocusHandled?: () => void
 }) {
-  const { goals, extraCoachIds, goalProgress, advanceGoal, emptyPreview, devices, quick } = useStore()
+  const { goals, extraCoachIds, goalProgress, advanceGoal, emptyPreview, devices, quick, radarPlans, coachOverrides } = useStore()
   const [selected, setSelected] = useState<number | null>(0)
   const [tab, setTab] = useState<EcoTab>('goals')
   const [quickOpen, setQuickOpen] = useState(false)
   const [photoOpen, setPhotoOpen] = useState(false)
+  const [justAdded, setJustAdded] = useState<string | null>(null)
+  const radarRef = useRef<HTMLElement>(null)
 
   const active = useMemo<Active[]>(
-    () => emptyPreview ? [] : specActiveCoaches(goals, extraCoachIds, program),
-    [goals, extraCoachIds, program, emptyPreview],
+    () => emptyPreview ? [] : specActiveCoaches(goals, extraCoachIds, program, coachOverrides),
+    [goals, extraCoachIds, program, emptyPreview, coachOverrides],
   )
   const scores = useMemo(() => {
     const out: Record<string, number> = {}
@@ -579,6 +626,26 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
       return current
     })
   }, [active.length])
+
+  /* Après une réservation : sélectionner le coach ajouté et amener le radar à l'écran. */
+  useEffect(() => {
+    if (!focusCoachId) return
+    const index = active.findIndex(item => item.coach.id === focusCoachId)
+    if (index < 0) return
+    setSelected(index)
+    setTab('goals')
+    setJustAdded(active[index].coach.firstName)
+    const scroll = window.setTimeout(() => radarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 140)
+    const release = window.setTimeout(() => onFocusHandled?.(), 1100)
+    /* Le message « a rejoint votre radar » garde son propre minuteur,
+       même lorsque le focus est relâché par le parent. */
+    window.setTimeout(() => setJustAdded(null), 4600)
+    return () => {
+      window.clearTimeout(scroll)
+      window.clearTimeout(release)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusCoachId, active])
 
   const selectedActive = selected !== null ? active[selected] : active[0]
   const selectedDevice = selectedActive ? devices.find(device => device.domainId === selectedActive.coach.domainId) : undefined
@@ -612,8 +679,14 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
           </div>
         </section>
 
-        <section className="life-radar-card eco-radar-selector">
+        <section className="life-radar-card eco-radar-selector" ref={radarRef}>
           <div className="life-radar-top"><span className="kicker">RADAR DE VIE</span><span className="life-radar-count">{active.length} axe{active.length > 1 ? 's' : ''}</span></div>
+          {justAdded && (
+            <div className="eco-radar-added" role="status">
+              <span className="eco-radar-added-ico"><Icon name="check" size={11} /></span>
+              <span><strong>{justAdded}</strong> a rejoint votre radar.</span>
+            </div>
+          )}
           <LifeRadar coaches={active} scores={scores} progress={goalProgress} selected={selected} onSelect={index => setSelected(index)} onExplore={onExplore} />
           {active.length > 0 && (
             <div className="life-radar-legend">
@@ -636,7 +709,7 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
               ))}
             </div>
             <div className="eco-tab-body">
-              {tab === 'goals' && <div className="eco-bare-goal"><GoalCard active={selectedActive} progress={goalProgress} onAdvance={() => advanceGoal(selectedActive.coach.id)} /></div>}
+              {tab === 'goals' && <div className="eco-bare-goal"><GoalCard active={selectedActive} progress={goalProgress} plan={radarPlans[selectedActive.coach.domainId]} onAdvance={() => advanceGoal(selectedActive.coach.id)} /></div>}
               {tab === 'data' && <DataSourcesTab active={selectedActive} device={selectedDevice} quick={quick} progress={goalProgress} onQuick={() => setQuickOpen(true)} onPhoto={() => setPhotoOpen(true)} onSettings={onOpenSettings} />}
               {tab === 'coach' && <CoachFollowTab active={selectedActive} onOpenDossier={onOpenDossier} onContact={onContactCoach} />}
             </div>

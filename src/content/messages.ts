@@ -81,7 +81,7 @@ export const messages = {
     coaches: 'Vos coachs',
     team: 'L’équipe EVOLIA',
     radar: 'RADAR DE VIE',
-    goals: 'Objectifs',
+    goals: 'Objectifs & Paliers',
     data: 'Données & Sources',
     coach: 'Suivi Coach',
     advance: '+ Enregistrer une avancée',
@@ -101,8 +101,8 @@ export const messages = {
     acq: 'Acquis',
     momentum: 'Élan',
     goalAgreement: (name: string, date?: string) => date
-      ? `Convenu avec ${name} · ${date}`
-      : `Convenu avec ${name} lors du premier bilan`,
+      ? `Défini avec ${name} · ${date}`
+      : `Défini avec ${name} lors du premier bilan`,
   },
   dossier: {
     kicker: 'DOSSIER COMPLET',
@@ -142,6 +142,6 @@ export const messages = {
   coach: {
     dossier: 'DOSSIER COACHÉ',
     ficheTab: 'Fiche J-24h & Données',
-    notesTab: 'Notes privées chiffrées & Compte-rendu partagé',
+    notesTab: 'Compte-rendu partagé',
   },
 } as const

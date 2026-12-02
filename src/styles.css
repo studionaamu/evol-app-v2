@@ -607,6 +607,16 @@ html.dark .glass-lite {
 .thread-top strong { font-size: 14.5px; }
 .thread-top span { font-size: 11px; color: var(--ink-3); }
 .thread-info p { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thread-section-label { display: flex; align-items: center; gap: 8px; margin: 10px 8px 2px; color: var(--ink-3); font-size: 8.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.thread-section-label:first-child { margin-top: 0; }
+.thread-section-label::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.thread-section-label.groups { margin-top: 20px; }
+.thread.evol-thread { border-left: 2px solid color-mix(in srgb, #65000B 42%, transparent); padding-left: 6px; }
+.thread-evolia { display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 6px; border: 1px solid color-mix(in srgb, #65000B 26%, transparent); border-radius: 999px; background: color-mix(in srgb, #65000B 7%, transparent); color: #65000B; font-size: 7px; font-weight: 600; letter-spacing: .06em; vertical-align: middle; }
+.thread .thread-top .thread-evolia { color: #65000B; font-size: 7px; letter-spacing: .06em; }
+html.dark .thread.evol-thread { border-left-color: rgba(255, 163, 176, .38); }
+html.dark .thread-evolia { border-color: rgba(255, 163, 176, .30); background: rgba(255, 163, 176, .10); color: #FFB3C0; }
+html.dark .thread .thread-top .thread-evolia { color: #FFB3C0; font-size: 7px; }
 
 /* ---------- profile ---------- */
 .stat-row { display: flex; }
@@ -8084,7 +8094,7 @@ html.dark .xsearch-clear { background:#27272A; color:#D4D4D8; }
 }
 .xseg-btn {
   min-height:31px; border:0; border-radius:9px; background:transparent;
-  color:#52525B; font-family:var(--sans); font-size:11px; font-weight: 400;
+  color:#09090B; font-family:var(--sans); font-size:11px; font-weight: 400;
   transition:background-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
 .xseg-btn.on { background:#09090B; color:#FFFFFF; box-shadow:0 2px 8px rgba(9,9,11,.16); }
@@ -8124,6 +8134,19 @@ html.dark .xchip { background:#1C1C21; border-color:#3F3F46; color:#D4D4D8; }
 html.dark .xchip.on { background:#FAFAFA; border-color:#FAFAFA; color:#09090B; }
 
 .xmap { position:absolute; inset:0; overflow:hidden; }
+.xmap-canvas { position:absolute; inset:0; transition:transform .45s cubic-bezier(.22,1,.36,1); will-change:transform; }
+.xmap-zoom {
+  position:absolute; z-index:14; top:44%; right:12px; display:flex; flex-direction:column; overflow:hidden;
+  border:1px solid rgba(9,9,11,.12); border-radius:12px; background:rgba(255,255,255,.9);
+  box-shadow:0 6px 18px rgba(9,9,11,.12);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+}
+.xmap-zoom button { width:34px; height:34px; display:grid; place-items:center; border:0; background:transparent; color:#09090B; font-size:18px; line-height:1; }
+.xmap-zoom button + button { border-top:1px solid rgba(9,9,11,.08); }
+.xmap-zoom button:disabled { opacity:.32; }
+html.dark .xmap-zoom { background:rgba(23,23,27,.9); border-color:rgba(255,255,255,.12); box-shadow:0 6px 18px rgba(0,0,0,.35); }
+html.dark .xmap-zoom button { color:#FAFAFA; }
+html.dark .xmap-zoom button + button { border-top-color:rgba(255,255,255,.1); }
 .xmap-art { display:block; width:100%; height:100%; }
 .xmap-ground { fill:var(--xmap-ground); }
 .xmap-blocks rect { fill:var(--xmap-land); stroke:var(--xmap-line); stroke-width:1; }
@@ -9638,9 +9661,9 @@ html.dark .tab.on .tab-label { color: #FFFFFF !important; }
 
 html:not(.dark) :is(.subtab.on, .chip.on, .msg-filter.on, .xseg-btn.on, .xpill.on, .xchip.on, .eva-pref-chip.on),
 html.dark :is(.subtab.on, .chip.on, .msg-filter.on, .xseg-btn.on, .xpill.on, .xchip.on, .eva-pref-chip.on) {
-  background: var(--accent-grad) !important;
-  background-image: var(--accent-grad) !important;
-  border-color: transparent !important;
+  background: #09090B !important;
+  background-image: none !important;
+  border-color: #09090B !important;
   color: #FFFFFF !important;
 }
 html:not(.dark) .xpill.on em,
@@ -9675,8 +9698,8 @@ html.dark .call-booked {
 html:not(.dark) .call-booked-ico,
 html.dark .call-booked-ico { background: var(--accent-grad) !important; }
 
-html:not(.dark) :is(.switch.on, .cbox.on, .booked-ring, .profile-avatar-edit, .mic-btn.rec, .theme-toggle.on, .goal-bubble.on .goal-bubble-photo),
-html.dark :is(.switch.on, .cbox.on, .booked-ring, .profile-avatar-edit, .mic-btn.rec, .theme-toggle.on, .goal-bubble.on .goal-bubble-photo) {
+html:not(.dark) :is(.switch.on, .cbox.on, .booked-ring, .profile-avatar-edit, .mic-btn.rec, .goal-bubble.on .goal-bubble-photo),
+html.dark :is(.switch.on, .cbox.on, .booked-ring, .profile-avatar-edit, .mic-btn.rec, .goal-bubble.on .goal-bubble-photo) {
   background: var(--accent-grad) !important;
   background-image: var(--accent-grad) !important;
   border-color: transparent !important;
@@ -9685,7 +9708,21 @@ html.dark :is(.switch.on, .cbox.on, .booked-ring, .profile-avatar-edit, .mic-btn
 html:not(.dark) .theme-toggle.on .theme-toggle-knob,
 html.dark .theme-toggle.on .theme-toggle-knob {
   background: #FFFFFF !important;
-  color: #1E3A5F !important;
+  color: #09090B !important;
+}
+html:not(.dark) .theme-toggle.on,
+html.dark .theme-toggle.on {
+  background: #09090B !important;
+  background-image: none !important;
+  border-color: #09090B !important;
+  box-shadow: 0 4px 14px rgba(9,9,11,.18) !important;
+}
+html:not(.dark) .send-btn.ready,
+html.dark .send-btn.ready {
+  background: #09090B !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 12px 26px -16px rgba(9,9,11,.55) !important;
 }
 html:not(.dark) .carnet-day.on i,
 html.dark .carnet-day.on i { background: var(--accent-grad) !important; }
@@ -9791,7 +9828,7 @@ html:not(.dark) .explorer-screen {
   --xmap-road: #FFFFFF;
   --xmap-water: #E2E6EC;
   --xmap-place: #4B5563;
-  --xmarker-bg: #1E3A5F;
+  --xmarker-bg: #09090B;
   --xmarker-ink: #FFFFFF;
   --xmarker-border: #FFFFFF;
   --xsheet-bg: #FFFFFF;
@@ -9806,8 +9843,8 @@ html.dark .explorer-screen[data-view="distance"] {
   --xmap-road: #1A202B;
   --xmap-water: #151A23;
   --xmap-place: #94A3B8;
-  --xmarker-bg: #1E3A5F;
-  --xmarker-ink: #FFFFFF;
+  --xmarker-bg: #FAFAFA;
+  --xmarker-ink: #09090B;
   --xmarker-border: #151A23;
   --xsheet-bg: #151A23;
   --xcard-bg: #1A202B;
@@ -9819,7 +9856,7 @@ html.dark .xsearch {
   color: var(--ink-2) !important;
 }
 html:not(.dark) .xsearch:focus-within,
-html.dark .xsearch:focus-within { border-color: #1E3A5F !important; }
+html.dark .xsearch:focus-within { border-color: var(--ink) !important; }
 html:not(.dark) .xsearch input,
 html.dark .xsearch input { color: var(--ink) !important; }
 html:not(.dark) .xmap-empty button,
@@ -9830,16 +9867,16 @@ html.dark .xmap-empty button {
 }
 html:not(.dark) .xcoach-card.active,
 html.dark .xcoach-card.active {
-  border-color: #1E3A5F !important;
-  box-shadow: 0 0 0 1px #1E3A5F, 0 8px 24px rgba(30,58,95,0.12) !important;
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 1px var(--ink), 0 8px 24px rgba(9,9,11,0.10) !important;
 }
 html:not(.dark) .xmarker-radius,
 html.dark .xmarker-radius {
-  border-color: rgba(30,58,95,0.22) !important;
-  background: rgba(30,58,95,0.04) !important;
+  border-color: color-mix(in srgb, var(--ink) 18%, transparent) !important;
+  background: color-mix(in srgb, var(--ink) 4%, transparent) !important;
 }
 html:not(.dark) .xmap-origin i,
-html.dark .xmap-origin i { border-color: #FFFFFF !important; background: #1E3A5F !important; }
+html.dark .xmap-origin i { border-color: var(--bg) !important; background: var(--ink) !important; }
 
 /* ---------- espace Programme Evolia ---------- */
 html:not(.dark) .screen.auth.program,
@@ -10174,3 +10211,53 @@ html:not(.dark) {
   --surface-grad: linear-gradient(145deg, #FFFFFF 0%, #FFFFFF 100%);
   --accent-grad: linear-gradient(135deg, #09090B 0%, #09090B 100%);
 }
+
+/* ============================================================
+   TÉMOIGNAGES — défilement horizontal (profil coach & vitrine)
+   ============================================================ */
+.reviews {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.reviews::-webkit-scrollbar { display: none; }
+.reviews .review {
+  flex: 0 0 82%;
+  scroll-snap-align: start;
+}
+
+.public-testimonial-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.public-testimonial-rail::-webkit-scrollbar { display: none; }
+.public-testimonial-rail blockquote {
+  flex: 0 0 84%;
+  scroll-snap-align: start;
+  margin: 0;
+}
+.reviews .review:only-child { flex-basis: 100%; }
+.public-testimonial-rail blockquote:only-child { flex-basis: 100%; }
+
+/* ---------- Suivi coach : élèves & cours ---------- */
+.suivi-subtabs { margin-top: 2px; }
+.suivi-subtabs .subtab {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 8px 6px;
+  font-size: 10px; line-height: 1.15; white-space: normal;
+}
+.coach-tabbar .tabbar-side:last-of-type .tab-label { font-size: 8px; letter-spacing: 0; }
+.suivi-metrics .metric-top > span:first-child {
+  font-size: 8px; letter-spacing: .02em; white-space: nowrap;
+}
+.suivi-metrics .metric-top .delta { display: none; }

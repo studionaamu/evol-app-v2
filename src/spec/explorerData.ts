@@ -24,22 +24,147 @@ export const EXPLORER_DOMAIN_BY_ID: Record<string, ExplorerDomainId> = {
 }
 
 export const EXPLORER_SUBDOMAIN_BY_ID: Record<string, string> = {
-  marc: 'Mobilité & Sport-Santé (APA)',
-  thomas: 'Préparation physique',
-  lea: 'Course à pied & endurance',
-  sofiane: 'Remise en forme',
-  nora: 'Rééquilibrage sans régime',
-  claire: 'Diététique clinique (RPPS)',
-  hugo: 'Nutrition du sportif',
-  salome: 'Digestion & micronutrition',
-  camille: 'Gestion du stress & charge mentale',
-  elodie: 'Psychologie clinique (ADELI)',
-  lucas: 'Sommeil & récupération',
-  ines: 'Préparation mentale',
-  karim: 'Passage à l’action',
-  nadia: 'Gestion du temps & priorisation',
-  julien: 'Clarté mentale & méthodes de travail',
-  manon: 'Équilibre pro / perso',
+  marc: 'Préparateur physique · Diplômé STAPS',
+  thomas: 'Coach course à pied & trail',
+  lea: 'Enseignante en Activité Physique Adaptée (APA)',
+  sofiane: 'Coach mobilité & renforcement postural',
+  nora: 'Diététicienne-nutritionniste · Diplômée d’État (RPPS)',
+  claire: 'Nutritionniste du sport',
+  hugo: 'Diététicien · Rééquilibrage sans régime',
+  salome: 'Nutrition & santé digestive (RPPS)',
+  camille: 'Préparatrice mentale & gestion du stress',
+  elodie: 'Psychologue clinicienne (ADELI)',
+  lucas: 'Psychologue · Sommeil et récupération',
+  ines: 'Coach en régulation émotionnelle',
+  karim: 'Coach en organisation & gestion du temps',
+  nadia: 'Consultante méthodes de travail & priorisation',
+  julien: 'Coach équilibre professionnel et personnel',
+  manon: 'Accompagnement passage à l’action',
+}
+
+type ExplorerCredential = {
+  role: string
+  subdomain: string
+  photo: string
+  bio: string
+  experience: string[]
+}
+
+/* Qualifications et portraits vérifiables, alignés sur les intitulés métier
+   français. Les profils Explorer héritent de ces informations. */
+const EXPLORER_CREDENTIALS: Record<string, ExplorerCredential> = {
+  marc: {
+    role: 'Préparateur physique · Diplômé STAPS',
+    subdomain: 'Préparation physique & retour au mouvement',
+    photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=900&q=85&auto=format&fit=crop',
+    bio: 'Préparateur physique diplômé STAPS, il travaille la force et la mobilité avec des progressions mesurées, en cabinet à Bordeaux et en visio.',
+    experience: ['Diplôme STAPS · Activité physique adaptée', 'Préparateur physique en cabinet depuis 2014', 'Formation renforcement & retour au mouvement'],
+  },
+  thomas: {
+    role: 'Coach course à pied & trail',
+    subdomain: 'Course à pied, trail et endurance',
+    photo: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=900&q=85&auto=format&fit=crop',
+    bio: 'Entraîneur de course à pied et de trail, il construit des semaines réalistes autour de vos contraintes, sans surcharge inutile.',
+    experience: ['Licence STAPS · Entraînement sportif', 'Entraîneur course à pied et trail depuis 2016', 'Suivi de coureurs débutants et confirmés'],
+  },
+  lea: {
+    role: 'Enseignante en Activité Physique Adaptée (APA)',
+    subdomain: 'Activité physique adaptée et reprise',
+    photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=900&q=85&auto=format&fit=crop',
+    bio: 'Enseignante APA, elle adapte le mouvement aux limitations physiques et aux reprises après une longue pause.',
+    experience: ['Master STAPS · Activité physique adaptée', 'Enseignante APA en maison de santé', 'Spécialiste des reprises après blessure'],
+  },
+  sofiane: {
+    role: 'Coach mobilité & renforcement postural',
+    subdomain: 'Mobilité, posture et renforcement',
+    photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=900&q=85&auto=format&fit=crop',
+    bio: 'Coach mobilité et posture, il privilégie les gestes utiles, la respiration et un renforcement progressif du dos et des hanches.',
+    experience: ['BPJEPS · Activités de la forme', 'Certification mobilité et posture', '8 ans en accompagnement individuel'],
+  },
+  nora: {
+    role: 'Diététicienne-nutritionniste · Diplômée d’État (RPPS)',
+    subdomain: 'Rythmes alimentaires et satiété',
+    photo: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=900&q=85&auto=format&fit=crop',
+    bio: 'Diététicienne-nutritionniste inscrite au RPPS, elle travaille les rythmes alimentaires et la satiété sans régime restrictif.',
+    experience: ['Diplôme d’État de diététicien', 'Inscription RPPS', '11 ans en consultation adulte'],
+  },
+  claire: {
+    role: 'Nutritionniste du sport',
+    subdomain: 'Nutrition de l’effort',
+    photo: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=900&q=85&auto=format&fit=crop',
+    bio: 'Diététicienne du sport, elle ajuste les apports autour des entraînements et des compétitions, en lien avec votre médecin du sport.',
+    experience: ['Diplôme d’État de diététicien', 'Nutrition du sportif endurance', 'Coordination avec médecins du sport'],
+  },
+  hugo: {
+    role: 'Diététicien · Rééquilibrage sans régime',
+    subdomain: 'Rééquilibrage alimentaire durable',
+    photo: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=900&q=85&auto=format&fit=crop',
+    bio: 'Diététicien, il aide à stabiliser les repas et les portions sans interdit, avec des objectifs tenables sur plusieurs semaines.',
+    experience: ['Diplôme d’État de diététicien', 'Rééquilibrage alimentaire sans restriction', 'Consultations visio et cabinet'],
+  },
+  salome: {
+    role: 'Nutrition & santé digestive (RPPS)',
+    subdomain: 'Digestion et tolérances alimentaires',
+    photo: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=900&q=85&auto=format&fit=crop',
+    bio: 'Diététicienne spécialisée en santé digestive, elle explore les tolérances alimentaires et les habitudes de repas, sans liste d’exclusions arbitraire.',
+    experience: ['Diplôme d’État de diététicien', 'Nutrition digestive et micronutrition', 'Travail avec gastro-entérologues'],
+  },
+  camille: {
+    role: 'Préparatrice mentale & gestion du stress',
+    subdomain: 'Stress, récupération psychologique',
+    photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=900&q=85&auto=format&fit=crop',
+    bio: 'Préparatrice mentale, elle accompagne la gestion du stress et la récupération psychologique des sportifs et des parcours EVOLIA.',
+    experience: ['Master psychologie du sport', 'Préparation mentale certifiée', 'Référente parcours EVOLIA'],
+  },
+  elodie: {
+    role: 'Psychologue clinicienne (ADELI)',
+    subdomain: 'Anxiété, confiance et thérapie TCC',
+    photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=900&q=85&auto=format&fit=crop',
+    bio: 'Psychologue clinicienne (ADELI), elle reçoit en visio pour un travail structuré sur l’anxiété, le sommeil et la confiance.',
+    experience: ['Psychologue clinicienne · ADELI', 'Thérapies cognitivo-comportementales', '12 ans de pratique'],
+  },
+  lucas: {
+    role: 'Psychologue · Sommeil et récupération',
+    subdomain: 'Insomnie et rythmes veille-sommeil',
+    photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=900&q=85&auto=format&fit=crop',
+    bio: 'Psychologue spécialisé dans le sommeil, il utilise les thérapies comportementales de l’insomnie et le suivi des rythmes veille-sommeil.',
+    experience: ['Psychologue clinicien · spécialité sommeil', 'Thérapie cognitivo-comportementale de l’insomnie', 'Suivi des rythmes veille-sommeil'],
+  },
+  ines: {
+    role: 'Coach en régulation émotionnelle',
+    subdomain: 'Charge mentale et transitions',
+    photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=900&q=85&auto=format&fit=crop',
+    bio: 'Coach en régulation émotionnelle, elle propose des outils concrets pour les périodes de charge et les transitions professionnelles.',
+    experience: ['Coach certifiée en régulation émotionnelle', 'Formation pleine conscience MBSR', 'Accompagnement individuel et groupes'],
+  },
+  karim: {
+    role: 'Coach en organisation & gestion du temps',
+    subdomain: 'Priorisation et organisation',
+    photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=900&q=85&auto=format&fit=crop',
+    bio: 'Coach en organisation, il aide à hiérarchiser les tâches et à construire une semaine qui résiste aux imprévus.',
+    experience: ['Coach professionnel certifié RNCP', 'Organisation et gestion des priorités', '10 ans en accompagnement d’équipes'],
+  },
+  nadia: {
+    role: 'Consultante méthodes de travail & priorisation',
+    subdomain: 'Méthodes de travail et charge mentale',
+    photo: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=900&q=85&auto=format&fit=crop',
+    bio: 'Consultante en méthodes de travail, elle intervient sur la priorisation, les rituels de journée et la charge mentale.',
+    experience: ['Consultante en méthodes de travail', 'Certifiée priorisation et gestion du temps', '6 ans auprès de dirigeants'],
+  },
+  julien: {
+    role: 'Coach équilibre professionnel et personnel',
+    subdomain: 'Limites et prévention de l’épuisement',
+    photo: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=900&q=85&auto=format&fit=crop',
+    bio: 'Coach équilibre professionnel et personnel, il travaille les limites, les horaires et la prévention de l’épuisement.',
+    experience: ['Coach équilibre professionnel et personnel', 'Prévention de l’épuisement professionnel', '8 ans en entreprise'],
+  },
+  manon: {
+    role: 'Accompagnement passage à l’action',
+    subdomain: 'Intentions et mise en mouvement',
+    photo: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=900&q=85&auto=format&fit=crop',
+    bio: 'Coach en passage à l’action, elle transforme une intention en étapes simples, avec un suivi régulier et sans pression.',
+    experience: ['Coach certifiée · passage à l’action', 'Entretien motivationnel', '7 ans d’accompagnement'],
+  },
 }
 
 export const EXPLORER_COACH_IDS = [
@@ -286,12 +411,25 @@ const EXPLORER_EXTRA_COACHES: Coach[] = [
   },
 ]
 
+function withCredential(coach: Coach): Coach {
+  const credential = EXPLORER_CREDENTIALS[coach.id]
+  if (!credential) return coach
+  return {
+    ...coach,
+    role: credential.role,
+    subdomain: credential.subdomain,
+    photo: credential.photo,
+    bio: credential.bio,
+    experience: credential.experience,
+  }
+}
+
 export const EXPLORER_COACHES: Coach[] = [
   ...EXPLORER_COACH_IDS
     .map(id => COACHES.find(coach => coach.id === id))
     .filter((coach): coach is Coach => Boolean(coach)),
   ...EXPLORER_EXTRA_COACHES,
-]
+].map(withCredential)
 
 export const explorerDomain = (coach: Coach): ExplorerDomainId | undefined =>
   coach.explorerDomain ?? EXPLORER_DOMAIN_BY_ID[coach.id]

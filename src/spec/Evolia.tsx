@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { useStore } from '../store'
-import { NotificationsSheet, QuoteCard, SessionCard, Testimonials } from './Home'
+import { JournalBlock, NotificationsSheet, QuoteCard, SessionCard, Testimonials } from './Home'
 import {
   PROGRAM_INTERLOCUTORS, PROGRAM_TIMELINE, PROGRAM_TIMELINE_12, SPEC_EVOLIA_EVENTS, SPEC_EVOLIA_REFERENT,
-  SPEC_NOTIFICATIONS, SPEC_NEXT_SESSION, type SpecEvent, type SpecNotification,
+  SPEC_NEXT_SESSION, type SpecEvent, type SpecNotification,
 } from './data'
 import { messages } from '../content/messages'
 
@@ -101,12 +101,14 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, onOpenSettings, mo
   onOpenSettings?: () => void
   months?: 6 | 12
 }) {
-  const { name, emptyPreview } = useStore()
+  const { name, emptyPreview, notifications, dismissNotification } = useStore()
   const [events, setEvents] = useState<SpecEvent[]>(SPEC_EVOLIA_EVENTS)
+  const [eventTab, setEventTab] = useState<'mine' | 'all'>('mine')
   const [notifOpen, setNotifOpen] = useState(false)
   const [programOpen, setProgramOpen] = useState(false)
 
   const handleNotification = (item: SpecNotification) => {
+    dismissNotification(item.id)
     if (item.action === 'message' && item.coachId) onOpenMessages?.(item.coachId)
     else if (item.action === 'ecosystem') onOpenEcosystem?.()
     else if (item.action === 'events') document.getElementById('evol-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -136,7 +138,7 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, onOpenSettings, mo
           </button>
           <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label={messages.common.notifications}>
             <Icon name="bell" size={19} />
-            <i />
+            {notifications.length > 0 && <i />}
           </button>
           <button className="home-bell home-settings" onClick={onOpenSettings} aria-label="Profil et réglages">
             <Icon name="gear" size={18} />
@@ -146,72 +148,80 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, onOpenSettings, mo
 
       <QuoteCard />
 
+      {/* notifications visibles et actionnables */}
+      {notifications.length > 0 && (
+        <section className="evol-notifs">
+          <div className="home-section-head">
+            <h2>{messages.common.notifications}</h2>
+            <span>{notifications.filter(n => n.fresh).length} nouvelles</span>
+          </div>
+          <div className="home-notif-list">
+            {notifications.map(item => (
+              <button
+                className={'home-notif' + (item.fresh ? ' new' : '')}
+                key={item.id}
+                onClick={() => handleNotification(item)}
+              >
+                <span className="home-notif-ico"><Icon name={item.icon} size={16} /></span>
+                <div><strong>{item.title}</strong><span>{item.text}</span></div>
+                <Icon name="chevron-right" size={14} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="home-section" id="evol-events">
+        <div className="home-section-head">
+          <h2>Événements</h2>
+          <span>{mine.length} inscription{mine.length > 1 ? 's' : ''}</span>
+        </div>
+        <div className="evol-event-tabs" role="tablist" aria-label="Événements">
+          <button role="tab" aria-selected={eventTab === 'mine'} className={eventTab === 'mine' ? 'on' : ''} onClick={() => setEventTab('mine')}>
+            Mes événements <em>{mine.length}</em>
+          </button>
+          <button role="tab" aria-selected={eventTab === 'all'} className={eventTab === 'all' ? 'on' : ''} onClick={() => setEventTab('all')}>
+            À venir <em>{available.length}</em>
+          </button>
+        </div>
+        <div className="evol-events">
+          {eventTab === 'mine'
+            ? mine.map(event => (
+                <article className="evol-event" key={event.id}>
+                  <img className="evol-event-cover" src={event.cover} alt="" loading="lazy" />
+                  <div className="evol-event-copy">
+                    <strong>{event.title}</strong>
+                    <span>{event.date} · {event.place}</span>
+                  </div>
+                  <span className="evol-event-badge"><Icon name="check" size={11} /> Inscrit·e</span>
+                  <button className="evol-event-btn" onClick={() => toggleEvent(event.id)}>Se désinscrire</button>
+                </article>
+              ))
+            : available.map(event => (
+                <article className="evol-event" key={event.id}>
+                  <img className="evol-event-cover" src={event.cover} alt="" loading="lazy" />
+                  <div className="evol-event-copy">
+                    <strong>{event.title}</strong>
+                    <span>{event.date} · {event.place}</span>
+                  </div>
+                  <button className="evol-event-btn on" onClick={() => toggleEvent(event.id)}>S’inscrire</button>
+                </article>
+              ))}
+          {eventTab === 'mine' && mine.length === 0 && <p className="home-empty">Aucun événement pour l’instant.</p>}
+          {eventTab === 'all' && available.length === 0 && <p className="home-empty">Vous êtes inscrit·e à tous les événements à venir.</p>}
+        </div>
+      </section>
+
       <SessionCard
         session={emptyPreview ? null : { ...SPEC_NEXT_SESSION, coachId: 'camille', coach: 'Camille', title: 'Point de parcours', format: 'Distanciel', place: 'Visio sécurisée Evolia' }}
         onExplore={onOpenEcosystem}
       />
 
-      {/* notifications visibles et actionnables */}
-      <section className="evol-notifs">
-        <div className="home-section-head">
-          <h2>{messages.common.notifications}</h2>
-          <span>{SPEC_NOTIFICATIONS.filter(n => n.fresh).length} nouvelles</span>
-        </div>
-        <div className="home-notif-list">
-          {SPEC_NOTIFICATIONS.map(item => (
-            <button
-              className={'home-notif' + (item.fresh ? ' new' : '')}
-              key={item.id}
-              onClick={() => handleNotification(item)}
-            >
-              <span className="home-notif-ico"><Icon name={item.icon} size={16} /></span>
-              <div><strong>{item.title}</strong><span>{item.text}</span></div>
-              <Icon name="chevron-right" size={14} />
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-section" id="evol-events">
-        <div className="home-section-head">
-          <h2>Mes événements</h2>
-          <span>{mine.length} inscription{mine.length > 1 ? 's' : ''}</span>
-        </div>
-        <div className="evol-events">
-          {mine.map(event => (
-            <article className="evol-event" key={event.id}>
-              <div className="evol-event-copy">
-                <strong>{event.title}</strong>
-                <span>{event.date} · {event.place}</span>
-              </div>
-              <span className="evol-event-badge"><Icon name="check" size={11} /> Inscrit·e</span>
-              <button className="evol-event-btn" onClick={() => toggleEvent(event.id)}>Se désinscrire</button>
-            </article>
-          ))}
-          {mine.length === 0 && <p className="home-empty">Aucun événement pour l’instant.</p>}
-        </div>
-
-        <div className="home-section-head evol-events-head">
-          <h2>Les événements</h2>
-          <span>À venir</span>
-        </div>
-        <div className="evol-events">
-          {available.map(event => (
-            <article className="evol-event" key={event.id}>
-              <div className="evol-event-copy">
-                <strong>{event.title}</strong>
-                <span>{event.date} · {event.place}</span>
-              </div>
-              <button className="evol-event-btn on" onClick={() => toggleEvent(event.id)}>S’inscrire</button>
-            </article>
-          ))}
-          {available.length === 0 && <p className="home-empty">Vous êtes inscrit·e à tous les événements à venir.</p>}
-        </div>
-      </section>
-
       <Testimonials />
 
-      <NotificationsSheet open={notifOpen} onClose={() => setNotifOpen(false)} onAction={handleNotification} />
+      <JournalBlock empty={emptyPreview} />
+
+      <NotificationsSheet open={notifOpen} items={notifications} onClose={() => setNotifOpen(false)} onAction={handleNotification} />
       {programOpen && <EvoliaProgramSheet months={months} onClose={() => setProgramOpen(false)} />}
     </div>
   )

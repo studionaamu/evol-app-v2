@@ -29,8 +29,8 @@ export const SPEC_COACHES: Record<SpecDomainId, SpecCoach> = {
     domainId: 'sport',
     firstName: 'Marc',
     name: 'Marc Lefèvre',
-    role: 'Sport & récupération',
-    photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&q=80&auto=format&fit=crop',
+    role: 'Préparateur physique · Diplômé STAPS',
+    photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=900&q=85&auto=format&fit=crop',
     initials: 'ML',
     hue: '208',
   },
@@ -39,8 +39,8 @@ export const SPEC_COACHES: Record<SpecDomainId, SpecCoach> = {
     domainId: 'nutrition',
     firstName: 'Nora',
     name: 'Nora Benali',
-    role: 'Nutrition & équilibre',
-    photo: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=500&q=80&auto=format&fit=crop',
+    role: 'Diététicienne-nutritionniste · Diplômée d’État (RPPS)',
+    photo: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=900&q=85&auto=format&fit=crop',
     initials: 'NB',
     hue: '36',
   },
@@ -49,8 +49,8 @@ export const SPEC_COACHES: Record<SpecDomainId, SpecCoach> = {
     domainId: 'mental',
     firstName: 'Élodie',
     name: 'Élodie Martin',
-    role: 'Mental & sommeil',
-    photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=500&q=80&auto=format&fit=crop',
+    role: 'Psychologue clinicienne (ADELI)',
+    photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=900&q=85&auto=format&fit=crop',
     initials: 'EM',
     hue: '268',
   },
@@ -59,8 +59,8 @@ export const SPEC_COACHES: Record<SpecDomainId, SpecCoach> = {
     domainId: 'organisation',
     firstName: 'Karim',
     name: 'Karim Bensaïd',
-    role: 'Organisation & productivité',
-    photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=500&q=80&auto=format&fit=crop',
+    role: 'Coach en organisation & gestion du temps',
+    photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=900&q=85&auto=format&fit=crop',
     initials: 'KB',
     hue: '24',
   },
@@ -182,8 +182,8 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'mental',
     firstName: 'Hélène',
     name: 'Hélène Vasseur',
-    role: 'Psychologue · espace confidentiel',
-    photo: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=500&q=80&auto=format&fit=crop',
+    role: 'Psychologue clinicienne (ADELI)',
+    photo: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=900&q=85&auto=format&fit=crop',
     initials: 'HV',
     hue: '282',
   },
@@ -192,8 +192,8 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'sport',
     firstName: 'Thomas',
     name: 'Thomas Rivière',
-    role: 'Préparation physique',
-    photo: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=500&q=80&auto=format&fit=crop',
+    role: 'Coach course à pied & trail',
+    photo: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=900&q=85&auto=format&fit=crop',
     initials: 'TR',
     hue: '18',
   },
@@ -202,8 +202,8 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'sport',
     firstName: 'Léa',
     name: 'Léa Fontaine',
-    role: 'Course à pied & endurance',
-    photo: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=500&q=80&auto=format&fit=crop',
+    role: 'Enseignante en Activité Physique Adaptée (APA)',
+    photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=900&q=85&auto=format&fit=crop',
     initials: 'LF',
     hue: '168',
   },
@@ -212,8 +212,8 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'sport',
     firstName: 'Sofiane',
     name: 'Sofiane Aït',
-    role: 'Remise en forme',
-    photo: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=500&q=80&auto=format&fit=crop',
+    role: 'Coach mobilité & renforcement postural',
+    photo: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=900&q=85&auto=format&fit=crop',
     initials: 'SA',
     hue: '34',
   },
@@ -222,8 +222,8 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'nutrition',
     firstName: 'Claire',
     name: 'Claire Morel',
-    role: 'Diététique clinique (RPPS)',
-    photo: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=500&q=80&auto=format&fit=crop',
+    role: 'Nutritionniste du sport',
+    photo: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=900&q=85&auto=format&fit=crop',
     initials: 'CM',
     hue: '146',
   },
@@ -232,8 +232,8 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'nutrition',
     firstName: 'Hugo',
     name: 'Hugo Marchand',
-    role: 'Nutrition du sportif',
-    photo: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=500&q=80&auto=format&fit=crop',
+    role: 'Diététicien · Rééquilibrage sans régime',
+    photo: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=900&q=85&auto=format&fit=crop',
     initials: 'HM',
     hue: '26',
   },
@@ -242,8 +242,8 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'nutrition',
     firstName: 'Salomé',
     name: 'Salomé Benhamou',
-    role: 'Digestion & micronutrition',
-    photo: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=500&q=80&auto=format&fit=crop',
+    role: 'Nutrition & santé digestive (RPPS)',
+    photo: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=900&q=85&auto=format&fit=crop',
     initials: 'SB',
     hue: '94',
   },
@@ -252,8 +252,8 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'organisation',
     firstName: 'Nadia',
     name: 'Nadia Cherif',
-    role: 'Gestion du temps & priorisation',
-    photo: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=500&q=80&auto=format&fit=crop',
+    role: 'Consultante méthodes de travail & priorisation',
+    photo: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=900&q=85&auto=format&fit=crop',
     initials: 'NC',
     hue: '224',
   },
@@ -262,8 +262,8 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'organisation',
     firstName: 'Julien',
     name: 'Julien Roy',
-    role: 'Clarté mentale & méthodes de travail',
-    photo: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=500&q=80&auto=format&fit=crop',
+    role: 'Coach équilibre professionnel et personnel',
+    photo: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=900&q=85&auto=format&fit=crop',
     initials: 'JR',
     hue: '206',
   },
@@ -272,10 +272,30 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     domainId: 'organisation',
     firstName: 'Manon',
     name: 'Manon Petit',
-    role: 'Équilibre pro / perso',
-    photo: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=500&q=80&auto=format&fit=crop',
+    role: 'Accompagnement passage à l’action',
+    photo: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=900&q=85&auto=format&fit=crop',
     initials: 'MP',
     hue: '316',
+  },
+  {
+    id: 'lucas',
+    domainId: 'mental',
+    firstName: 'Lucas',
+    name: 'Lucas Moreau',
+    role: 'Psychologue · Sommeil et récupération',
+    photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=900&q=85&auto=format&fit=crop',
+    initials: 'LM',
+    hue: '192',
+  },
+  {
+    id: 'ines',
+    domainId: 'mental',
+    firstName: 'Inès',
+    name: 'Inès Khelifi',
+    role: 'Coach en régulation émotionnelle',
+    photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=900&q=85&auto=format&fit=crop',
+    initials: 'IK',
+    hue: '310',
   },
 ]
 
@@ -295,6 +315,8 @@ export const SPEC_NEXT_SESSIONS: Record<string, { date: string; time: string; fo
   nadia: { date: 'Mercredi 9 décembre', time: '16:00', format: 'Visio' },
   julien: { date: 'Vendredi 11 décembre', time: '15:00', format: 'Présentiel' },
   manon: { date: 'Samedi 12 décembre', time: '12:00', format: 'Visio' },
+  lucas: { date: 'Lundi 7 décembre', time: '09:00', format: 'Visio' },
+  ines: { date: 'Mardi 8 décembre', time: '18:30', format: 'Visio' },
 }
 
 /* Métriques proposées lors de la connexion guidée d’un objet. */
@@ -385,6 +407,8 @@ export const SPEC_GOALS: Record<string, SpecGoal> = {
   nadia: { objective: 'Prioriser trois jours de suite', done: 2, total: 4, unit: 'journées claires', milestone: '4 journées claires sur 4 jours', next: '5 journées claires sur 5 jours' },
   julien: { objective: 'Protéger mes temps de focus', done: 1, total: 3, unit: 'blocs de focus', milestone: '3 blocs de focus par semaine', next: '4 blocs de focus par semaine' },
   manon: { objective: 'Poser une limite utile', done: 1, total: 2, unit: 'limites posées', milestone: '2 limites posées sur 2 semaines', next: '3 limites posées sur 3 semaines' },
+  lucas: { objective: 'Stabiliser mes horaires de sommeil', done: 2, total: 5, unit: 'nuits régulières', milestone: '5 nuits régulières sur 7 jours', next: '6 nuits régulières sur 7 jours' },
+  ines: { objective: 'Réguler la charge émotionnelle', done: 1, total: 4, unit: 'exercices pratiqués', milestone: '4 exercices sur 2 semaines', next: '5 exercices sur 2 semaines' },
 }
 
 /* Prochaine séance — carte d’accès en un tap */
@@ -421,9 +445,9 @@ export type SpecNotification = {
 }
 
 export const SPEC_NOTIFICATIONS: SpecNotification[] = [
-  { id: 'n1', icon: 'calendar', title: 'Prochaine séance jeudi à 18:00', text: 'Sport · Marc · 35 min en visio', action: 'session', coachId: 'marc', fresh: true },
-  { id: 'n2', icon: 'chat', title: 'Nora vous a répondu', text: '« Votre repas de midi était très équilibré. »', action: 'message', coachId: 'nora', fresh: true },
-  { id: 'n3', icon: 'sparkle', title: 'Votre radar s’est mis à jour', text: 'Le suivi du sommeil progresse cette semaine.', action: 'ecosystem', fresh: false },
+  { id: 'n1', icon: 'calendar', title: 'Séance jeudi à 18:00', text: 'Mobilité & souffle avec Marc · visio, 35 min', action: 'session', coachId: 'marc', fresh: true },
+  { id: 'n2', icon: 'chat', title: 'Nora a répondu', text: 'Votre déjeuner correspondait à vos repères. On en parle vendredi.', action: 'message', coachId: 'nora', fresh: true },
+  { id: 'n3', icon: 'sparkle', title: 'Nouvelle mesure de sommeil', text: '7 h 40 cette nuit, au-dessus de votre moyenne des sept derniers jours.', action: 'ecosystem', fresh: false },
 ]
 
 /* ------------------------------------------------------------
@@ -435,8 +459,8 @@ export const SPEC_EVOLIA_REFERENT: SpecCoach = {
   domainId: 'mental',
   firstName: 'Camille',
   name: 'Camille Durand',
-  role: 'Coach référent · parcours 6 mois',
-  photo: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&q=80&auto=format&fit=crop',
+  role: 'Préparatrice mentale & gestion du stress · référente EVOLIA',
+  photo: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=900&q=85&auto=format&fit=crop',
   initials: 'CD',
   hue: '196',
 }
@@ -451,13 +475,13 @@ export const SPEC_EVOLIA_TEAM: SpecTeamMember[] = [
   { coach: SPEC_COACHES.organisation, role: 'Organisation · reprise du rythme' },
 ]
 
-export type SpecEvent = { id: string; title: string; date: string; place: string; joined: boolean }
+export type SpecEvent = { id: string; title: string; date: string; place: string; joined: boolean; mode: 'Visio' | 'Présentiel'; cover: string }
 
 export const SPEC_EVOLIA_EVENTS: SpecEvent[] = [
-  { id: 'ev1', title: 'Atelier sommeil & récupération', date: 'Jeu. 4 déc. · 18:00', place: 'Visio · 45 min', joined: true },
-  { id: 'ev2', title: 'Café parcours · échange entre bénéficiaires', date: 'Mar. 9 déc. · 10:00', place: 'Paris 11e · 1 h', joined: true },
-  { id: 'ev3', title: 'Reprendre confiance après une pause', date: 'Jeu. 11 déc. · 12:30', place: 'Visio · 1 h', joined: false },
-  { id: 'ev4', title: 'Mieux dormir en période de stress', date: 'Lun. 15 déc. · 19:00', place: 'Visio · 45 min', joined: false },
+  { id: 'ev1', title: 'Atelier sommeil & récupération', date: 'Jeu. 4 déc. · 18:00', place: 'Visio · 45 min', joined: true, mode: 'Visio', cover: 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?w=640&q=80&auto=format&fit=crop' },
+  { id: 'ev2', title: 'Café parcours · échange entre bénéficiaires', date: 'Mar. 9 déc. · 10:00', place: 'Paris 11e · 1 h', joined: true, mode: 'Présentiel', cover: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=640&q=80&auto=format&fit=crop' },
+  { id: 'ev3', title: 'Reprendre confiance après une pause', date: 'Jeu. 11 déc. · 12:30', place: 'Visio · 1 h', joined: false, mode: 'Visio', cover: 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=640&q=80&auto=format&fit=crop' },
+  { id: 'ev4', title: 'Mieux dormir en période de stress', date: 'Lun. 15 déc. · 19:00', place: 'Visio · 45 min', joined: false, mode: 'Visio', cover: 'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=640&q=80&auto=format&fit=crop' },
 ]
 
 /* Carnet d’évolution — partagé entre l’accueil et Messages */
@@ -498,13 +522,22 @@ export const specDomainLabel = (id: SpecDomainId) => dom(id).label
 /* Coachs réellement actifs : domaines choisis, coachs supplémentaires et
    équipe EVOLIA lorsque le parcours est activé. Sert au radar comme au tiroir
    de saisie, afin que les deux surfaces restent synchronisées. */
-export function specActiveCoaches(goals: string[], extraIds: string[], program = false): SpecActiveCoach[] {
+export function specActiveCoaches(
+  goals: string[],
+  extraIds: string[],
+  program = false,
+  overrides: Record<string, string> = {},
+): SpecActiveCoach[] {
   if (program) {
     return SPEC_EVOLIA_TEAM.map(member => ({ coach: member.coach, domainId: member.coach.domainId, secondary: !member.referent }))
   }
   const domains = goals.filter((goal): goal is SpecDomainId => SPEC_DOMAINS.some(domain => domain.id === goal))
-  const primary: SpecActiveCoach[] = domains.map(domainId => ({ coach: coachFor(domainId), domainId, secondary: false }))
   const registry = [...Object.values(SPEC_COACHES), ...SPEC_EXTRA_COACHES, SPEC_EVOLIA_REFERENT]
+  const primary: SpecActiveCoach[] = domains.map(domainId => ({
+    coach: registry.find(coach => coach.id === overrides[domainId]) ?? coachFor(domainId),
+    domainId,
+    secondary: false,
+  }))
   const seen = new Set(primary.map(item => item.coach.id))
   const extras: SpecActiveCoach[] = extraIds
     .map(id => registry.find(coach => coach.id === id))

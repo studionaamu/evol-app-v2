@@ -67,7 +67,7 @@ export function EvaImmersive({ prefill, onClose }: { prefill?: string; onClose: 
       from: 'eva',
       text: coachMode
         ? `Bonjour ${name === 'Alex' ? 'Camille' : name}. Je suis EVA, votre assistante d’activité. Comment puis-je vous faire gagner du temps aujourd’hui ?`
-        : `Bonjour ${name}. Je suis EVA, votre repère dans l’application. Comment puis-je vous aider aujourd’hui ?`,
+        : `Bonjour ${name}. Je suis EVA, Comment puis-je vous aider aujourd’hui ?`,
     },
   ])
   const [draft, setDraft] = useState('')

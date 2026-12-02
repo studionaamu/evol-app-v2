@@ -464,7 +464,7 @@ export function CoachSignup({ onBack, onEnter }: { onBack: () => void; onEnter: 
       {step === 0 && (
         <div className="coach-signup-body">
           <div className="kicker">VOTRE IDENTITÉ</div>
-          <h1>Qui êtes-vous<br />derrière le profil ?</h1>
+          <h1>Votre identité<br />professionnelle.</h1>
           <p>Ces informations restent privées. Seuls votre nom et votre spécialité seront visibles.</p>
           {previewMini}
           <label className="spec-field"><span>Nom complet</span><input value={identity.name} onChange={e => setIdentity({ ...identity, name: e.target.value })} /></label>
@@ -481,10 +481,10 @@ export function CoachSignup({ onBack, onEnter }: { onBack: () => void; onEnter: 
         <div className="coach-signup-body">
           <div className="kicker">VOTRE OFFRE</div>
           <h1>Ce que verront<br />vos futurs coachés.</h1>
-          <p>Votre vitrine professionnelle prend vie en temps réel. Ajustez votre positionnement à tout moment pour attirer les clients qui correspondent à votre expertise.</p>
+          <p>Votre page publique se met à jour au fil de vos modifications.</p>
           <div className="coach-signup-value">
             <Icon name="clock" size={15} />
-            <span>Libérez-vous de l’administratif : créneaux synchronisés, paiements sécurisés et suivi structuré pour pérenniser votre carrière en toute sérénité.</span>
+            <span>Vos créneaux, paiements et comptes rendus restent regroupés au même endroit.</span>
           </div>
           <div className="coach-offer-preview">
             <span className="coach-offer-cover" />
@@ -511,7 +511,7 @@ export function CoachSignup({ onBack, onEnter }: { onBack: () => void; onEnter: 
           {previewMini}
           <div className="coach-signup-value">
             <Icon name="clock" size={15} />
-            <span>Libérez-vous de l’administratif : créneaux synchronisés, paiements sécurisés et suivi structuré pour pérenniser votre carrière en toute sérénité.</span>
+            <span>Vos créneaux, paiements et comptes rendus restent regroupés au même endroit.</span>
           </div>
           <button className={'spec-stripe' + (stripe ? ' on' : '')} onClick={() => setStripe(true)}>
             <span className="spec-stripe-logo">stripe</span>

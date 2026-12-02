@@ -446,12 +446,12 @@ export const INTENTIONS = [
 ]
 
 export const QUOTES = [
-  { text: 'La discipline est le pont entre les objectifs et les accomplissements.', src: 'Jim Rohn' },
-  { text: 'Un voyage de mille lieues commence toujours par un premier pas.', src: 'Lao Tseu' },
-  { text: 'La seule façon de faire un excellent travail est d’aimer ce que vous faites.', src: 'Steve Jobs' },
+  { text: 'Ce qui n’est pas bon pour l’essaim n’est pas bon pour l’abeille.', src: 'Marc Aurèle' },
+  { text: 'Ce n’est pas parce que les choses sont difficiles que nous n’osons pas ; c’est parce que nous n’osons pas qu’elles sont difficiles.', src: 'Sénèque' },
+  { text: 'On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.', src: 'Antoine de Saint-Exupéry' },
+  { text: 'Vous ne pouvez pas utiliser votre créativité si vous ne vous trompez jamais.', src: 'Maya Angelou' },
+  { text: 'La douleur est inévitable. La souffrance est optionnelle.', src: 'Haruki Murakami' },
   { text: 'Le succès, c’est tomber sept fois et se relever huit.', src: 'Proverbe japonais' },
-  { text: 'La meilleure façon de prédire l’avenir, c’est de le créer.', src: 'Peter Drucker' },
-  { text: 'Fais de ta vie un rêve, et d’un rêve une réalité.', src: 'Antoine de Saint-Exupéry' },
 ]
 
 /* --- Espace coach : clients, groupes, agenda, appels --- */
@@ -790,7 +790,7 @@ export const EVA_SESSION_REPORTS: EvaSessionReport[] = [
       'Couper les écrans lumineux dès 21h45',
       'Partager le relevé de pouls au repos avec Nora',
     ],
-    sentiment: 'Apaisé & engagé',
+    sentiment: 'Régulier & engagé',
     timeSaved: '22 min d’admin économisées (80%)',
   },
   {

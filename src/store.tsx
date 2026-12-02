@@ -5,7 +5,8 @@ import { localDayKey } from './lib/radar'
 import type { EntryRecord } from './types/evol'
 import {
   CARNET_KEY, CARNET_SEED, SPEC_COACHES, SPEC_EVOLIA_REFERENT, SPEC_EXTRA_COACHES, SPEC_GOALS,
-  SPEC_NEXT_SESSION, readCarnetNotes, type CarnetNote, type DeviceMetric, type SpecDomainId, type SpecSession,
+  SPEC_NEXT_SESSION, SPEC_NOTIFICATIONS, dom, readCarnetNotes, type CarnetNote, type DeviceMetric,
+  type SpecDomainId, type SpecNotification, type SpecSession,
 } from './spec/data'
 
 type Role = 'coache' | 'coach'
@@ -50,6 +51,23 @@ export type SpecDevice = {
   metric?: DeviceMetric
 }
 
+export type RadarMilestone = {
+  id: string
+  label: string
+  target: number
+  unit: string
+  validation: 'auto' | 'eleve' | 'coach'
+}
+
+export type RadarPlan = {
+  objective: string
+  milestones: RadarMilestone[]
+  clientName?: string
+  coachId?: string
+  coachName?: string
+  publishedAt: string
+}
+
 type Store = {
   role: Role
   setRole: (r: Role) => void
@@ -65,6 +83,9 @@ type Store = {
   setProgram: (p: boolean) => void
   nextSession: SpecSession
   bookSession: (session: SpecSession) => void
+  radarPlans: Record<string, RadarPlan>
+  publishRadarPlan: (domainId: SpecDomainId, plan: RadarPlan) => void
+  coachOverrides: Record<string, string>
   emptyPreview: boolean
   setEmptyPreview: (value: boolean) => void
   coachSync: CoachSync
@@ -82,6 +103,8 @@ type Store = {
   toggleTheme: () => void
   tab: Tab
   setTab: (t: Tab) => void
+  notifications: SpecNotification[]
+  dismissNotification: (id: string) => void
   threads: Thread[]
   setThreads: React.Dispatch<React.SetStateAction<Thread[]>>
   followedCoachIds: string[]
@@ -161,6 +184,8 @@ const QUICK_KEY = 'evol-v1-quick'
 const DEVICES_KEY = 'evol-v1-devices'
 const NEXT_SESSION_KEY = 'evol-v1-next-session'
 const EMPTY_PREVIEW_KEY = 'evol-v1-empty-preview'
+const RADAR_PLANS_KEY = 'evol-v1-radar-plans'
+const COACH_OVERRIDES_KEY = 'evol-v1-coach-overrides'
 
 const DEFAULT_QUICK: SpecQuickState = {
   session: null,
@@ -205,6 +230,37 @@ function initialNextSession(): SpecSession {
 function initialEmptyPreview(): boolean {
   if (typeof window === 'undefined') return false
   try { return window.localStorage.getItem(EMPTY_PREVIEW_KEY) === '1' } catch { return false }
+}
+
+function initialRadarPlans(): Record<string, RadarPlan> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(RADAR_PLANS_KEY)
+    const parsed = raw ? JSON.parse(raw) as unknown : null
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, RadarPlan] => {
+        const plan = entry[1] as Partial<RadarPlan> | null
+        return Boolean(plan && typeof plan.objective === 'string' && Array.isArray(plan.milestones))
+      }),
+    )
+  } catch {
+    return {}
+  }
+}
+
+function initialCoachOverrides(): Record<string, string> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(COACH_OVERRIDES_KEY)
+    const parsed = raw ? JSON.parse(raw) as unknown : null
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    )
+  } catch {
+    return {}
+  }
 }
 
 function initialExtraCoachIds(): string[] {
@@ -353,6 +409,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [hideExplorer, setHideExplorer] = useState(false)
   const [program, setProgram] = useState(false)
   const [nextSession, setNextSession] = useState<SpecSession>(initialNextSession)
+  const [radarPlans, setRadarPlans] = useState<Record<string, RadarPlan>>(initialRadarPlans)
+  const [coachOverrides, setCoachOverrides] = useState<Record<string, string>>(initialCoachOverrides)
   const [emptyPreview, setEmptyPreview] = useState(initialEmptyPreview)
   const [coachSync, setCoachSync] = useState<CoachSync>({ agenda: true, signaux: true })
   const [personalization, setPersonalization] = useState<Personalization>(initialPersonalization)
@@ -361,6 +419,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [sourceChoices, setSourceChoices] = useState<Record<string, SourceChoice>>(initialSourceChoices)
   const [theme, setTheme] = useState<Theme>(initialTheme)
   const [tab, setTab] = useState<Tab>('hub')
+  const [notifications, setNotifications] = useState<SpecNotification[]>(SPEC_NOTIFICATIONS)
   const [threads, setThreads] = useState<Thread[]>(THREADS)
   const [followedCoachIds, setFollowedCoachIds] = useState<string[]>(['camille', 'nora'])
   const [selectedRadarAxis, setSelectedRadarAxis] = useState<string | null>('Sommeil')
@@ -390,6 +449,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCarnetNotes(current => current.filter(note => note.id !== id))
   }, [])
 
+  const dismissNotification = useCallback((id: string) => {
+    setNotifications(current => current.filter(item => item.id !== id))
+  }, [])
+
   const advanceGoal = useCallback((coachId: string, amount = 1) => {
     const goal = SPEC_GOALS[coachId]
     if (!goal) return
@@ -398,21 +461,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (next <= current) return
     goalProgressRef.current = { ...goalProgressRef.current, [coachId]: next }
     setGoalProgress(goalProgressRef.current)
-    if (next >= goal.total) {
-      addCarnetNote({
-        id: `palier-${coachId}-${goal.total}`,
-        date: localDayKey(),
-        domain: specCoachDomain(coachId),
-        text: `Palier atteint : ${goal.milestone}.`,
-      })
-    }
+    const domainId = specCoachDomain(coachId)
+    addCarnetNote({
+      id: `avancee-${coachId}-${next}-${Date.now()}`,
+      date: localDayKey(),
+      domain: domainId,
+      text: next >= goal.total
+        ? `Palier atteint · ${dom(domainId).label} : ${goal.milestone}.`
+        : `Avancée · ${dom(domainId).label} : ${next}/${goal.total} ${goal.unit}.`,
+    })
   }, [addCarnetNote])
 
   const bookSession = useCallback((session: SpecSession) => {
     setNextSession(session)
     setEmptyPreview(false)
     const domainId = session.domainId
-    if (domainId) setGoals(current => current.includes(domainId) ? current : [...current, domainId])
+    const newDomain = Boolean(domainId && !goals.includes(domainId))
+    if (domainId) {
+      setGoals(current => current.includes(domainId) ? current : [...current, domainId])
+      if (newDomain) setCoachOverrides(current => ({ ...current, [domainId]: session.coachId }))
+    }
     setExtraCoachIds(current => current.includes(session.coachId) ? current : [...current, session.coachId])
     setThreads(current => {
       const confirmation = {
@@ -428,7 +496,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       return [{ id: 't-' + session.coachId, coachId: session.coachId, unread: 1, messages: [confirmation] }, ...current]
     })
-  }, [])
+  }, [goals])
 
   const updateQuick = useCallback((patch: Partial<SpecQuickState>) => {
     setQuick(current => ({ ...current, ...patch }))
@@ -455,6 +523,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const disconnectDevice = useCallback((id: string) => {
     setDevices(current => current.map(item => item.id === id ? { ...item, connected: false } : item))
+  }, [])
+
+  const publishRadarPlan = useCallback((domainId: SpecDomainId, plan: RadarPlan) => {
+    setRadarPlans(current => ({ ...current, [domainId]: plan }))
+    setGoals(current => current.includes(domainId) ? current : [...current, domainId])
+    if (plan.coachId) setCoachOverrides(current => ({ ...current, [domainId]: plan.coachId as string }))
   }, [])
 
   useEffect(() => {
@@ -496,6 +570,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try { window.localStorage.setItem(NEXT_SESSION_KEY, JSON.stringify(nextSession)) } catch { /* stockage indisponible */ }
   }, [nextSession])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(RADAR_PLANS_KEY, JSON.stringify(radarPlans)) } catch { /* stockage indisponible */ }
+  }, [radarPlans])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(COACH_OVERRIDES_KEY, JSON.stringify(coachOverrides)) } catch { /* stockage indisponible */ }
+  }, [coachOverrides])
 
   useEffect(() => {
     try { window.localStorage.setItem(EMPTY_PREVIEW_KEY, emptyPreview ? '1' : '0') } catch { /* stockage indisponible */ }
@@ -543,8 +625,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Store>(() => ({
     role, setRole, name, setName, avatar, setAvatar, guest, setGuest, tab, setTab,
+    notifications, dismissNotification,
     hideExplorer, setHideExplorer, coachSync, setCoachSync, program, setProgram,
-    nextSession, bookSession, emptyPreview, setEmptyPreview,
+    nextSession, bookSession, radarPlans, publishRadarPlan, coachOverrides,
+    emptyPreview, setEmptyPreview,
     personalization, setPersonalization,
     goals, setGoals, objectives, setObjectives, sourceChoices, setSourceChoices,
     theme, setTheme, toggleTheme: () => setTheme(t => (t === 'dark' ? 'light' : 'dark')),
@@ -558,8 +642,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     coachClient, setCoachClient,
     reset: () => {
       setRole('coache'); setTab('hub'); setGuest(false); setName('Alex'); setAvatar(null)
+      setNotifications(SPEC_NOTIFICATIONS)
       setHideExplorer(false); setProgram(false); setCoachSync({ agenda: true, signaux: true })
-      setNextSession(SPEC_NEXT_SESSION); setEmptyPreview(false)
+      setNextSession(SPEC_NEXT_SESSION); setRadarPlans({}); setCoachOverrides({}); setEmptyPreview(false)
       setPersonalization(DEFAULT_PERSONALIZATION)
       setGoals([]); setObjectives({}); setSourceChoices({})
       setThreads(THREADS); setFollowedCoachIds(['camille', 'nora'])
@@ -568,7 +653,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setQuick(DEFAULT_QUICK); setDevices(DEFAULT_DEVICES)
       setConsent(DEFAULT_CONSENT); setQuizDomains([])
     },
-  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, goals, objectives, sourceChoices, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program, nextSession, bookSession, emptyPreview, extraCoachIds, goalProgress, advanceGoal, carnetNotes, addCarnetNote, removeCarnetNote, quick, updateQuick, addWater, toggleTask, devices, connectDevice, disconnectDevice])
+  }), [role, name, avatar, guest, tab, notifications, dismissNotification, hideExplorer, coachSync, personalization, goals, objectives, sourceChoices, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program, nextSession, bookSession, radarPlans, publishRadarPlan, coachOverrides, emptyPreview, extraCoachIds, goalProgress, advanceGoal, carnetNotes, addCarnetNote, removeCarnetNote, quick, updateQuick, addWater, toggleTask, devices, connectDevice, disconnectDevice])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

@@ -312,7 +312,7 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
         {step === 1 && (
           <>
             <div className="prog-kicker">VOTRE RÉSERVATION</div>
-            <h1>Un créneau,<br />tout est clair.</h1>
+            <h1>Vérifiez votre<br />réservation.</h1>
             <p className="booking-lede">Vérifiez les informations avant de confirmer.</p>
 
             <section className="booking-summary">
@@ -355,7 +355,7 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
         {step === 2 && (
           <>
             <div className="prog-kicker">CONSENTEMENT & VALIDATION</div>
-            <h1>Vous gardez<br />la main.</h1>
+            <h1>Ce que vous<br />partagez.</h1>
             <p className="booking-lede">Ce partage concerne uniquement votre suivi {domain.toLowerCase()} avec {coach.name.split(' ')[0]}.</p>
 
             <label className="booking-consent">
@@ -388,7 +388,7 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
           <div className="booking-confirmed">
             <span className="booking-confirmed-ico"><Icon name="check" size={28} strokeWidth={2.2} /></span>
             <div className="prog-kicker">SÉANCE CONFIRMÉE</div>
-            <h1>C’est réservé.</h1>
+            <h1>La séance est<br />confirmée.</h1>
             <p className="booking-lede">Votre séance est ajoutée à l’accueil et le fil de discussion avec {coach.name.split(' ')[0]} est prêt dans Messages.</p>
             <section className="booking-summary compact">
               <div className="booking-summary-row"><Icon name="calendar" size={14} /><span>{day} · {time}</span></div>
@@ -402,7 +402,7 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
             <button className="btn btn-primary booking-main" onClick={onChat}>
               <Icon name="chat" size={15} /><span>Ouvrir la conversation</span>
             </button>
-            <button className="booking-back-link" onClick={onHome}>Retour à mon accueil</button>
+            <button className="booking-back-link" onClick={onHome}>Voir mon radar de vie</button>
           </div>
         )}
       </div>
