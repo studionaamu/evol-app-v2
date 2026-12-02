@@ -58,8 +58,6 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
         </div>
       </header>
 
-      <QuoteCard />
-
       {/* notifications visibles et actionnables */}
       <section className="evol-notifs">
         <div className="home-section-head">
@@ -123,9 +121,9 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
         </div>
       </section>
 
-      <Testimonials title="Ils ont suivi leur parcours" />
-
       <JournalBlock empty={emptyPreview} onQuick={() => setQuickOpen(true)} />
+      <Testimonials title="Ils ont suivi leur parcours" />
+      <QuoteCard />
 
       <QuickEntrySheet open={quickOpen} onClose={() => setQuickOpen(false)} onSaved={() => setQuickSaved(true)} program />
       {quickSaved && createPortal(

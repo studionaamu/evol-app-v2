@@ -187,6 +187,96 @@ export const SPEC_EXTRA_COACHES: SpecCoach[] = [
     initials: 'HV',
     hue: '282',
   },
+  {
+    id: 'thomas',
+    domainId: 'sport',
+    firstName: 'Thomas',
+    name: 'Thomas Rivière',
+    role: 'Préparation physique',
+    photo: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=500&q=80&auto=format&fit=crop',
+    initials: 'TR',
+    hue: '18',
+  },
+  {
+    id: 'lea',
+    domainId: 'sport',
+    firstName: 'Léa',
+    name: 'Léa Fontaine',
+    role: 'Course à pied & endurance',
+    photo: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=500&q=80&auto=format&fit=crop',
+    initials: 'LF',
+    hue: '168',
+  },
+  {
+    id: 'sofiane',
+    domainId: 'sport',
+    firstName: 'Sofiane',
+    name: 'Sofiane Aït',
+    role: 'Remise en forme',
+    photo: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=500&q=80&auto=format&fit=crop',
+    initials: 'SA',
+    hue: '34',
+  },
+  {
+    id: 'claire',
+    domainId: 'nutrition',
+    firstName: 'Claire',
+    name: 'Claire Morel',
+    role: 'Diététique clinique (RPPS)',
+    photo: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=500&q=80&auto=format&fit=crop',
+    initials: 'CM',
+    hue: '146',
+  },
+  {
+    id: 'hugo',
+    domainId: 'nutrition',
+    firstName: 'Hugo',
+    name: 'Hugo Marchand',
+    role: 'Nutrition du sportif',
+    photo: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=500&q=80&auto=format&fit=crop',
+    initials: 'HM',
+    hue: '26',
+  },
+  {
+    id: 'salome',
+    domainId: 'nutrition',
+    firstName: 'Salomé',
+    name: 'Salomé Benhamou',
+    role: 'Digestion & micronutrition',
+    photo: 'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=500&q=80&auto=format&fit=crop',
+    initials: 'SB',
+    hue: '94',
+  },
+  {
+    id: 'nadia',
+    domainId: 'organisation',
+    firstName: 'Nadia',
+    name: 'Nadia Cherif',
+    role: 'Gestion du temps & priorisation',
+    photo: 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=500&q=80&auto=format&fit=crop',
+    initials: 'NC',
+    hue: '224',
+  },
+  {
+    id: 'julien',
+    domainId: 'organisation',
+    firstName: 'Julien',
+    name: 'Julien Roy',
+    role: 'Clarté mentale & méthodes de travail',
+    photo: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=500&q=80&auto=format&fit=crop',
+    initials: 'JR',
+    hue: '206',
+  },
+  {
+    id: 'manon',
+    domainId: 'organisation',
+    firstName: 'Manon',
+    name: 'Manon Petit',
+    role: 'Équilibre pro / perso',
+    photo: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=500&q=80&auto=format&fit=crop',
+    initials: 'MP',
+    hue: '316',
+  },
 ]
 
 export const SPEC_NEXT_SESSIONS: Record<string, { date: string; time: string; format: string }> = {
@@ -196,6 +286,15 @@ export const SPEC_NEXT_SESSIONS: Record<string, { date: string; time: string; fo
   elodie: { date: 'Lundi 7 décembre', time: '17:00', format: 'Visio' },
   karim: { date: 'Mardi 8 décembre', time: '14:00', format: 'Visio' },
   helene: { date: 'Mercredi 9 décembre', time: '11:00', format: 'Visio' },
+  thomas: { date: 'Jeudi 10 décembre', time: '18:00', format: 'Présentiel' },
+  lea: { date: 'Vendredi 11 décembre', time: '12:15', format: 'Visio' },
+  sofiane: { date: 'Samedi 12 décembre', time: '11:00', format: 'Présentiel' },
+  claire: { date: 'Mardi 8 décembre', time: '14:30', format: 'Visio' },
+  hugo: { date: 'Mercredi 9 décembre', time: '09:00', format: 'Visio' },
+  salome: { date: 'Jeudi 10 décembre', time: '13:30', format: 'Visio' },
+  nadia: { date: 'Mercredi 9 décembre', time: '16:00', format: 'Visio' },
+  julien: { date: 'Vendredi 11 décembre', time: '15:00', format: 'Présentiel' },
+  manon: { date: 'Samedi 12 décembre', time: '12:00', format: 'Visio' },
 }
 
 /* Métriques proposées lors de la connexion guidée d’un objet. */
@@ -277,6 +376,15 @@ export const SPEC_GOALS: Record<string, SpecGoal> = {
   elodie: { objective: 'Mieux dormir', done: 5, total: 7, unit: 'nuits régulières', milestone: '7 nuits régulières sur 14 jours', next: '10 nuits régulières sur 14 jours' },
   karim: { objective: 'Prioriser l’essentiel', done: 3, total: 4, unit: 'journées tenues', milestone: '4 journées tenues sur 4 jours', next: '5 journées tenues sur 5 jours' },
   helene: { objective: 'Moins de stress', done: 1, total: 2, unit: 'check-ins partagés', milestone: '2 check-ins partagés sur 2 semaines', next: '3 check-ins partagés sur 3 semaines' },
+  thomas: { objective: 'Retrouver de la force utile', done: 1, total: 4, unit: 'séances de renforcement', milestone: '4 séances sur 4 semaines', next: '5 séances sur 5 semaines' },
+  lea: { objective: 'Tenir une allure régulière', done: 2, total: 4, unit: 'sorties faciles', milestone: '4 sorties faciles sur 2 semaines', next: '5 sorties faciles sur 2 semaines' },
+  sofiane: { objective: 'Reprendre une activité douce', done: 2, total: 3, unit: 'séances cette semaine', milestone: '3 séances sur 3 semaines', next: '4 séances sur 4 semaines' },
+  claire: { objective: 'Stabiliser mes repas', done: 3, total: 5, unit: 'jours suivis', milestone: '5 jours suivis sur 7 jours', next: '6 jours suivis sur 7 jours' },
+  hugo: { objective: 'Soutenir mes entraînements', done: 1, total: 3, unit: 'ravitaillements préparés', milestone: '3 ravitaillements sur 3 semaines', next: '4 ravitaillements sur 4 semaines' },
+  salome: { objective: 'Retrouver un confort digestif', done: 2, total: 4, unit: 'repas notés', milestone: '4 repas notés sur 5 jours', next: '5 repas notés sur 5 jours' },
+  nadia: { objective: 'Prioriser trois jours de suite', done: 2, total: 4, unit: 'journées claires', milestone: '4 journées claires sur 4 jours', next: '5 journées claires sur 5 jours' },
+  julien: { objective: 'Protéger mes temps de focus', done: 1, total: 3, unit: 'blocs de focus', milestone: '3 blocs de focus par semaine', next: '4 blocs de focus par semaine' },
+  manon: { objective: 'Poser une limite utile', done: 1, total: 2, unit: 'limites posées', milestone: '2 limites posées sur 2 semaines', next: '3 limites posées sur 3 semaines' },
 }
 
 /* Prochaine séance — carte d’accès en un tap */
@@ -288,6 +396,7 @@ export type SpecSession = {
   time: string
   format: 'Distanciel' | 'Groupe' | 'Présentiel'
   place: string
+  domainId?: SpecDomainId
 }
 
 export const SPEC_NEXT_SESSION: SpecSession = {
@@ -352,7 +461,15 @@ export const SPEC_EVOLIA_EVENTS: SpecEvent[] = [
 ]
 
 /* Carnet d’évolution — partagé entre l’accueil et Messages */
-export type CarnetNote = { id: string; date: string; domain: SpecDomainId; text: string }
+export type CarnetNote = {
+  id: string
+  date: string
+  domain: SpecDomainId
+  text: string
+  summary?: string[]
+  transcription?: boolean
+  source?: 'voice' | 'manual'
+}
 
 export const CARNET_KEY = 'evol-v1-carnet'
 
@@ -387,10 +504,15 @@ export function specActiveCoaches(goals: string[], extraIds: string[], program =
   }
   const domains = goals.filter((goal): goal is SpecDomainId => SPEC_DOMAINS.some(domain => domain.id === goal))
   const primary: SpecActiveCoach[] = domains.map(domainId => ({ coach: coachFor(domainId), domainId, secondary: false }))
+  const registry = [...Object.values(SPEC_COACHES), ...SPEC_EXTRA_COACHES, SPEC_EVOLIA_REFERENT]
+  const seen = new Set(primary.map(item => item.coach.id))
   const extras: SpecActiveCoach[] = extraIds
-    .map(id => SPEC_EXTRA_COACHES.find(coach => coach.id === id))
-    .filter((coach): coach is SpecCoach => Boolean(coach) && domains.includes(coach!.domainId))
-    .map(coach => ({ coach, domainId: coach.domainId, secondary: true }))
+    .map(id => registry.find(coach => coach.id === id))
+    .filter((coach): coach is SpecCoach => Boolean(coach) && !seen.has(coach!.id))
+    .map(coach => {
+      seen.add(coach.id)
+      return { coach, domainId: coach.domainId, secondary: true }
+    })
   return [...primary, ...extras]
 }
 

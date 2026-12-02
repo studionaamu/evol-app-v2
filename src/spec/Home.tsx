@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
-import { Avatar } from '../bits'
 import { QUOTES } from '../data'
 import { useStore } from '../store'
 import {
-  SPEC_DOMAINS, SPEC_NEXT_SESSION, SPEC_NOTIFICATIONS, SPEC_TESTIMONIALS,
-  type SpecDomainId, type SpecNotification, type SpecSession,
+  SPEC_COACHES, SPEC_DOMAINS, SPEC_EVOLIA_REFERENT, SPEC_NEXT_SESSION, SPEC_NOTIFICATIONS, SPEC_TESTIMONIALS,
+  type CarnetNote, type SpecDomainId, type SpecNotification, type SpecSession,
 } from './data'
 import { QuickEntrySheet } from './QuickEntry'
 
@@ -27,7 +26,7 @@ export function QuoteCard() {
   const [quoteIdx, setQuoteIdx] = useState(() => Math.floor(Math.random() * QUOTES.length))
   const quote = QUOTES[quoteIdx]
   return (
-    <section className="home-quote">
+    <section className="home-quote home-quote-clean">
       <p key={quoteIdx}>{quote.text}</p>
       <div className="home-quote-foot">
         <span>— {quote.src}</span>
@@ -137,7 +136,7 @@ export function Testimonials({ title = 'Témoignages' }: { title?: string }) {
   return (
     <section className="home-section">
       <div className="home-section-head">
-        <h2>{title}</h2>
+        <h2 className="home-section-title-gradient">{title}</h2>
         <span>{active + 1} / {SPEC_TESTIMONIALS.length}</span>
       </div>
       <div
@@ -149,12 +148,14 @@ export function Testimonials({ title = 'Témoignages' }: { title?: string }) {
       >
         {SPEC_TESTIMONIALS.map(item => (
           <article className="home-testimonial home-testimonial-editorial" key={item.name}>
-            <strong className="home-testimonial-result">{item.result}</strong>
-            <p className="home-testimonial-quote">« {item.text} »</p>
-            <div className="home-testimonial-signature">
-              <Avatar hue="28" initials={item.name.slice(0, 1)} photo={item.photo} size={28} />
-              <span className="home-testimonial-name">{item.name}</span>
-              <span className="home-testimonial-domain">{item.domain}</span>
+            <div className="home-testimonial-portrait">
+              <img src={item.photo} alt={`Portrait de ${item.name}`} loading="lazy" />
+            </div>
+            <div className="home-testimonial-editorial-copy">
+              <strong className="home-testimonial-result">{item.result}</strong>
+              <span className="home-testimonial-open" aria-hidden>«</span>
+              <p className="home-testimonial-quote">{item.text}</p>
+              <div className="home-testimonial-signature">— {item.name}, <span>{item.domain}</span></div>
             </div>
           </article>
         ))}
@@ -241,7 +242,7 @@ export function NotificationsSheet({ open, onClose, onAction }: {
 }
 
 /* ---- carnet d’évolution (bloc d’accueil) ---- */
-export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void; empty?: boolean }) {
+export function LegacyJournalBlock({ onQuick, empty = false }: { onQuick?: () => void; empty?: boolean }) {
   const { carnetNotes: notes, addCarnetNote, setEmptyPreview } = useStore()
   const [draft, setDraft] = useState('')
   const [domain, setDomain] = useState<SpecDomainId>('sport')
@@ -338,6 +339,232 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
   )
 }
 
+const VOICE_DEMOS: { domain: SpecDomainId; transcript: string; summary: string[] }[] = [
+  {
+    domain: 'mental',
+    transcript: 'Ce soir, j’ai fait la respiration avant de me coucher et je me suis endormi plus vite. Je me suis réveillé une seule fois, vers trois heures, puis je me suis rendormi.',
+    summary: ['Respiration guidée réalisée avant le coucher.', 'Endormissement plus rapide et un seul réveil nocturne.', 'Sommeil ressenti comme plus réparateur ce matin.'],
+  },
+  {
+    domain: 'sport',
+    transcript: 'Séance de mobilité terminée ce matin. Les épaules sont plus souples et je n’ai pas eu mal pendant les mouvements. J’ai aussi marché trente minutes après le déjeuner.',
+    summary: ['Séance de mobilité terminée sans douleur.', 'Amplitude des épaules en amélioration.', 'Trente minutes de marche après le déjeuner.'],
+  },
+  {
+    domain: 'nutrition',
+    transcript: 'J’ai préparé un petit-déjeuner avec des protéines et j’ai tenu jusqu’au déjeuner sans faim. J’ai bu six verres d’eau dans la journée et le dîner était plus léger.',
+    summary: ['Petit-déjeuner protéiné tenu jusqu’au déjeuner.', 'Six verres d’eau sur la journée.', 'Dîner plus léger, sans sensation de restriction.'],
+  },
+]
+
+const formatVoiceTime = (seconds: number) => `0:${String(seconds % 60).padStart(2, '0')}`
+
+export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void; empty?: boolean }) {
+  const { carnetNotes: notes, addCarnetNote, setEmptyPreview, setThreads, program } = useStore()
+  const [open, setOpen] = useState(true)
+  const [filter, setFilter] = useState<SpecDomainId | 'all'>('all')
+  const [draft, setDraft] = useState('')
+  const [summary, setSummary] = useState('')
+  const [domain, setDomain] = useState<SpecDomainId>('mental')
+  const [saved, setSaved] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [secs, setSecs] = useState(0)
+  const [transcribing, setTranscribing] = useState(false)
+  const [voiceMode, setVoiceMode] = useState(false)
+  const [detectedDomain, setDetectedDomain] = useState<SpecDomainId | null>(null)
+  const [shared, setShared] = useState<string | null>(null)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const voiceIndex = useRef(0)
+  const today = new Date().toISOString().slice(0, 10)
+
+  const sortedNotes = useMemo(() => [...(empty ? [] : notes)]
+    .filter(note => filter === 'all' || note.domain === filter)
+    .sort((a, b) => b.date.localeCompare(a.date)), [notes, filter, empty])
+
+  useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current) }, [])
+  useEffect(() => {
+    if (!saved && !shared) return
+    const timer = window.setTimeout(() => { setSaved(false); setShared(null) }, 2800)
+    return () => window.clearTimeout(timer)
+  }, [saved, shared])
+
+  const startRecording = () => {
+    if (recording) return
+    setRecording(true)
+    setVoiceMode(false)
+    setDetectedDomain(null)
+    setSecs(0)
+    setDraft('')
+    setSummary('')
+    timerRef.current = setInterval(() => setSecs(value => value + 1), 1000)
+  }
+
+  const finishRecording = () => {
+    if (!recording) return
+    setRecording(false)
+    if (timerRef.current) clearInterval(timerRef.current)
+    setTranscribing(true)
+    const demo = VOICE_DEMOS[voiceIndex.current % VOICE_DEMOS.length]
+    voiceIndex.current += 1
+    window.setTimeout(() => {
+      setDraft(demo.transcript)
+      setSummary(demo.summary.join('\n'))
+      setDomain(demo.domain)
+      setDetectedDomain(demo.domain)
+      setVoiceMode(true)
+      setTranscribing(false)
+      setSecs(0)
+    }, 1100)
+  }
+
+  const addNote = () => {
+    const text = draft.trim()
+    if (!text) return
+    if (empty) setEmptyPreview(false)
+    addCarnetNote({
+      date: today,
+      domain,
+      text,
+      summary: summary.split('\n').map(item => item.trim()).filter(Boolean),
+      transcription: voiceMode,
+      source: voiceMode ? 'voice' : 'manual',
+    })
+    setDraft('')
+    setSummary('')
+    setVoiceMode(false)
+    setDetectedDomain(null)
+    setSaved(true)
+  }
+
+  const shareNote = (note: CarnetNote) => {
+    const coach = program ? SPEC_EVOLIA_REFERENT : SPEC_COACHES[note.domain]
+    const body = note.summary?.length ? note.summary.join(' · ') : note.text
+    const message = { from: 'me' as const, text: `Carnet d’évolution · ${SPEC_DOMAINS.find(item => item.id === note.domain)?.label} — ${body}`, time: 'maintenant' }
+    setThreads(current => {
+      const existing = current.find(thread => !thread.group && thread.coachId === coach.id)
+      if (existing) {
+        return current.map(thread => thread.id === existing.id
+          ? { ...thread, unread: 0, messages: [...thread.messages, message] }
+          : thread)
+      }
+      return [{ id: `t-${coach.id}`, coachId: coach.id, unread: 0, messages: [message] }, ...current]
+    })
+    setShared(note.id)
+  }
+
+  return (
+    <section className={'home-journal home-journal-advanced' + (open ? ' open' : '')}>
+      <div className="home-section-head home-journal-head">
+        <button className="home-journal-toggle" onClick={() => setOpen(value => !value)} aria-expanded={open} aria-controls="home-journal-body">
+          <span className="home-journal-title">{empty ? 'Carnet d’évolution' : 'Carnet d’évolution'}</span>
+          <span className="home-journal-count">{empty ? 0 : notes.length} entrées</span>
+          <Icon name="chevron-right" size={14} />
+        </button>
+        <div className="home-journal-actions">
+          <button className="home-journal-mic" onClick={recording ? finishRecording : startRecording} aria-label={recording ? 'Terminer l’enregistrement' : 'Enregistrer une note vocale'}>
+            <Icon name={recording ? 'check' : 'mic'} size={13} />
+            <span>{recording ? 'Terminer' : 'Note vocale'}</span>
+          </button>
+          {onQuick && <button className="home-journal-quick" onClick={onQuick}><Icon name="plus" size={12} /> Saisir</button>}
+        </div>
+      </div>
+
+      {open && <div id="home-journal-body">
+        <div className="home-journal-filters" aria-label="Filtrer le carnet par domaine">
+          <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>Tous</button>
+          {SPEC_DOMAINS.map(item => (
+            <button key={item.id} className={filter === item.id ? 'on' : ''} onClick={() => setFilter(item.id)}>{item.shortLabel}</button>
+          ))}
+        </div>
+
+        {recording && (
+          <div className="journal-recording" role="status" aria-live="polite">
+            <div className="journal-recording-head">
+              <span className="journal-recording-dot" /> <strong>Enregistrement en cours</strong>
+              <time>{formatVoiceTime(secs)}</time>
+            </div>
+            <div className="journal-wave" aria-hidden>
+              {Array.from({ length: 18 }, (_, index) => <i key={index} style={{ animationDelay: `${-index * .08}s` }} />)}
+            </div>
+            <button className="btn btn-primary journal-stop" onClick={finishRecording}><Icon name="check" size={14} /><span>Terminer</span></button>
+          </div>
+        )}
+
+        {transcribing && (
+          <div className="journal-transcribing" role="status" aria-live="polite">
+            <span className="journal-transcribing-orb" /> <strong>EVA transcrit votre note…</strong>
+            <small>Synthèse factuelle et tag du domaine en cours.</small>
+          </div>
+        )}
+
+        <div className="home-journal-list">
+          {sortedNotes.map(note => (
+            <article className="home-note home-note-rich" key={note.id}>
+              <div className="home-note-meta">
+                <span className="home-note-domain"><Icon name={domainIcon(note.domain)} size={11} /> {SPEC_DOMAINS.find(d => d.id === note.domain)?.label}</span>
+                <time>{formatNoteDate(note.date)}</time>
+              </div>
+              {note.transcription && <span className="journal-eva-badge"><Icon name="sparkle" size={10} /> Transcription EVA</span>}
+              <p>{note.text}</p>
+              {note.summary && note.summary.length > 0 && (
+                <div className="journal-note-summary">
+                  <span>Synthèse EVA</span>
+                  <ul>{note.summary.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                </div>
+              )}
+              <button className="journal-share" onClick={() => shareNote(note)}>
+                <Icon name="send" size={11} /> Partager à mon coach
+              </button>
+            </article>
+          ))}
+          {sortedNotes.length === 0 && (
+            <p className="home-empty">Aucune entrée dans ce domaine pour l’instant.</p>
+          )}
+        </div>
+
+        <div className="home-note-form journal-compose">
+          {voiceMode && detectedDomain && (
+            <div className="journal-detected"><Icon name="sparkle" size={11} /> Domaine détecté · {SPEC_DOMAINS.find(item => item.id === detectedDomain)?.label}</div>
+          )}
+          <textarea
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            placeholder={voiceMode ? 'Relire ou modifier la transcription…' : 'Écrire une note, ou dicter avec le micro…'}
+            rows={3}
+            maxLength={600}
+            aria-label="Note du carnet"
+          />
+          {voiceMode && (
+            <div className="journal-summary-edit">
+              <span><Icon name="sparkle" size={11} /> Synthèse EVA · éditable</span>
+              <textarea value={summary} onChange={e => setSummary(e.target.value)} rows={3} aria-label="Synthèse EVA" />
+            </div>
+          )}
+          <div className="home-note-domains">
+            {SPEC_DOMAINS.map(item => (
+              <button key={item.id} className={'home-domain-chip' + (domain === item.id ? ' on' : '')} onClick={() => setDomain(item.id)} aria-pressed={domain === item.id}>
+                {item.shortLabel}
+              </button>
+            ))}
+          </div>
+          <button className="btn btn-primary home-note-save" disabled={!draft.trim()} onClick={addNote}>
+            <Icon name={voiceMode ? 'check' : 'plus'} size={15} /><span>{voiceMode ? 'Enregistrer la note transcrite' : 'Ajouter au carnet'}</span>
+          </button>
+        </div>
+      </div>}
+
+      {saved && createPortal(
+        <div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>Note enregistrée dans votre carnet.</span></div>,
+        document.body,
+      )}
+      {shared && createPortal(
+        <div className="v1-checkin-toast" role="status"><Icon name="send" size={13} /><span>Synthèse partagée avec votre coach dans Messages.</span></div>,
+        document.body,
+      )}
+    </section>
+  )
+}
+
 export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
   onOpenMessages?: (coachId: string) => void
   onOpenEcosystem?: () => void
@@ -382,11 +609,10 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
           </div>
         </header>
 
-        <QuoteCard />
-        <HomeNotifications empty={emptyPreview} onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
         <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
-        <Testimonials title="Témoignages inspirants" />
         <JournalBlock empty={emptyPreview} onQuick={() => setQuickOpen(true)} />
+        <Testimonials title="Témoignages inspirants" />
+        <QuoteCard />
       </div>
 
       <NotificationsSheet open={notifOpen} onClose={() => setNotifOpen(false)} onAction={onAction} />

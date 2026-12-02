@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Avatar } from '../bits'
 import { Icon } from '../Icon'
 import { useStore, type SpecDevice, type SpecQuickState } from '../store'
@@ -145,6 +146,7 @@ function DoubleGauge({ coaches, scores, selected, onSelect }: {
   selected: number | null
   onSelect: (index: number) => void
 }) {
+  const animated = useTween(scores)
   const size = 340
   const cx = 170
   const cy = 124
@@ -170,7 +172,7 @@ function DoubleGauge({ coaches, scores, selected, onSelect }: {
 
       {coaches.map(({ coach }, index) => {
         const isRight = index === 1
-        const score = scores[coach.id] ?? 0
+        const score = animated[coach.id] ?? scores[coach.id] ?? 0
         const [domainLabel, firstName] = splitLabel(coach)
         const ticks = isRight ? rightTicks : leftTicks
         const path = isRight ? rightPath : leftPath
@@ -321,7 +323,7 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
         const above = Math.sin(angle) < -0.4
         const [domainLabel, firstName] = splitLabel(coach)
         const sameDomain = coaches.filter(item => item.coach.domainId === coach.domainId).length
-        const shortLabel = sameDomain > 1 ? firstName : domainLabel
+        const shortLabel = sameDomain > 1 ? `${domainLabel} · ${firstName}` : domainLabel
         const labelY = ly + (above ? -10 : 11)
         const dotY = labelY - 15
         const dotX = anchor === 'start' ? lx + 12 : anchor === 'end' ? lx - 12 : lx
@@ -406,165 +408,162 @@ function GoalCard({ active, progress, onAdvance }: {
   )
 }
 
-/* ---- carte 2 : métriques & capteurs du domaine ---- */
-function MetricsCard({ active, device, quick, progress, onQuick, onSettings }: {
+/* ============================================================
+   ÉCOSYSTÈME V3 — rangée de coachs, radar sélecteur et carte
+   unique à trois onglets. Aucun défilement latéral.
+   ============================================================ */
+
+type EcoTab = 'goals' | 'data' | 'coach'
+
+function sourceLabel(domainId: SpecActiveCoach['domainId'], connected: boolean) {
+  if (!connected) return 'Saisie manuelle'
+  if (domainId === 'sport') return 'Auto · Apple Watch'
+  if (domainId === 'nutrition') return 'Auto · Balance connectée'
+  if (domainId === 'mental') return 'Auto · Bague Oura'
+  return 'Saisie manuelle'
+}
+
+function DataSourcesTab({ active, device, quick, progress, onQuick, onPhoto, onSettings }: {
   active: Active
   device?: SpecDevice
   quick: SpecQuickState
   progress: Record<string, number>
   onQuick: () => void
+  onPhoto: () => void
   onSettings?: () => void
 }) {
   const domainId = active.coach.domainId
   const goal = fallbackGoal(active.coach)
   const done = Math.min(goal.total, progress[active.coach.id] ?? goal.done)
-  const tasksDone = quick.tasks.filter(task => task.done).length
   const connected = Boolean(device?.connected)
-  const manual = domainId === 'organisation'
-  const sleep = (() => {
-    const h = Math.floor(quick.sleepHours)
-    const m = Math.round((quick.sleepHours - h) * 60)
-    return `${h} h ${String(m).padStart(2, '0')}`
-  })()
+  const sleep = `${Math.floor(quick.sleepHours)} h ${String(Math.round((quick.sleepHours % 1) * 60)).padStart(2, '0')}`
+  const rows = domainId === 'sport'
+    ? [
+        { label: 'Séances réalisées', value: `${done}/${goal.total}`, source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 08:42', action: 'Saisir', photo: false },
+        { label: 'Pas quotidiens', value: '8 420', source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 08:42', action: 'Saisir', photo: false },
+        { label: 'FC au repos', value: '58 bpm', source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 07:56', action: 'Saisir', photo: false },
+      ]
+    : domainId === 'nutrition'
+      ? [
+          { label: 'Poids du matin', value: '68,4 kg', source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 07:42', action: 'Saisir', photo: false },
+          { label: 'Repas du jour', value: `${quick.calories.toLocaleString('fr-FR')} kcal`, source: 'Photo IA · Estimation', time: 'Aujourd’hui · 12:28', action: 'Photo plat IA', photo: true },
+          { label: 'Hydratation', value: `${quick.hydration}/8 verres`, source: 'Saisie manuelle', time: 'Aujourd’hui · 12:30', action: 'Saisir', photo: false },
+        ]
+      : domainId === 'mental'
+        ? [
+            { label: 'Sommeil cette nuit', value: sleep, source: sourceLabel(domainId, connected), time: 'Aujourd’hui · 07:18', action: 'Saisir', photo: false },
+            { label: 'Humeur du jour', value: `${quick.mood ?? '—'}/5`, source: 'Saisie manuelle', time: 'Aujourd’hui · 09:10', action: 'Saisir', photo: false },
+            { label: 'Énergie ressentie', value: `${quick.energy ?? '—'}/5`, source: 'Saisie manuelle', time: 'Aujourd’hui · 09:10', action: 'Saisir', photo: false },
+          ]
+        : [
+            { label: 'Tâches tenues', value: `${quick.tasks.filter(task => task.done).length}/${quick.tasks.length}`, source: 'Saisie manuelle', time: 'Aujourd’hui · 09:24', action: 'Saisir', photo: false },
+            { label: 'Clarté mentale', value: `${quick.mood ?? '—'}/5`, source: 'Saisie manuelle', time: 'Aujourd’hui · 09:10', action: 'Saisir', photo: false },
+            { label: 'Temps de focus', value: '42 min', source: 'Saisie manuelle', time: 'Aujourd’hui · 11:05', action: 'Saisir', photo: false },
+          ]
 
   return (
-    <section className="eco-detail-card eco-metrics-card">
-      <div className="eco-card-head">
-        <div>
-          <span className="eco-card-kicker">MÉTRIQUES & CAPTEURS</span>
-          <h3>Les repères de votre {dom(domainId).shortLabel.toLowerCase()}</h3>
-        </div>
-        {connected ? <span className="eco-live"><i /> Connecté</span> : null}
+    <div className="eco-data-tab">
+      <div className="eco-panel-subhead">
+        <div><span className="eco-card-kicker">DONNÉES & SOURCES</span><h3>Les repères de votre {dom(domainId).shortLabel.toLowerCase()}</h3></div>
+        <span className={`eco-source-state${connected ? ' on' : ''}`}><i /> {connected ? 'Synchronisé' : 'Manuel'}</span>
       </div>
-
-      {(connected || manual) ? (
-        <>
-          <div className="eco-device-row">
-            <span className="eco-device-ico"><Icon name={manual ? 'hand' : device?.icon ?? 'watch'} size={18} /></span>
-            <div>
-              <strong>{manual ? 'Aucun objet requis' : device?.name}</strong>
-              <span>{manual ? 'Vos saisies manuelles suffisent.' : device?.detail}</span>
+      <div className="eco-source-list">
+        {rows.map(row => (
+          <div className="eco-source-row" key={row.label}>
+            <div className="eco-source-main"><strong>{row.label}</strong><span>{row.value}</span></div>
+            <div className="eco-source-meta">
+              <span className={'eco-source-badge' + (row.photo ? ' photo' : '')}>{row.photo && <Icon name="camera" size={9} />} {row.source}</span>
+              <time>{row.time}</time>
             </div>
-            <em className={connected ? 'on' : ''}>{manual ? 'Manuel' : connected ? 'Synchronisé' : 'À connecter'}</em>
-          </div>
-
-          <div className="eco-metrics-grid">
-            {domainId === 'sport' && (
-              <>
-                <div className="eco-metric"><span><Icon name="activity" size={15} /></span><strong>8 420</strong><em>pas aujourd’hui</em></div>
-                <div className="eco-metric"><span><Icon name="calendar" size={15} /></span><strong>{done}/{goal.total}</strong><em>séances cette semaine</em></div>
-                <div className="eco-metric"><span><Icon name="heart" size={15} /></span><strong>58 <small>bpm</small></strong><em>fréquence au repos</em></div>
-              </>
-            )}
-            {domainId === 'nutrition' && (
-              <>
-                <div className="eco-metric"><span><Icon name="scale" size={15} /></span><strong>68,4 <small>kg</small></strong><em>poids du matin</em></div>
-                <div className="eco-metric"><span><Icon name="heart" size={15} /></span><strong>21 <small>%</small></strong><em>masse grasse</em></div>
-                <div className="eco-metric"><span><Icon name="activity" size={15} /></span><strong>31,8 <small>kg</small></strong><em>masse musculaire</em></div>
-                <div className="eco-metric"><span><Icon name="heart" size={15} /></span><strong>{quick.hydration}<small>/8</small></strong><em>verres d’eau</em></div>
-                <div className="eco-metric"><span><Icon name="camera" size={15} /></span><strong>{quick.calories.toLocaleString('fr-FR')}</strong><em>kcal estimées · photo IA</em></div>
-              </>
-            )}
-            {domainId === 'mental' && (
-              <>
-                <div className="eco-metric"><span><Icon name="moon" size={15} /></span><strong>{sleep}</strong><em>sommeil cette nuit</em></div>
-                <div className="eco-metric"><span><Icon name="sparkle" size={15} /></span><strong>{quick.mood ?? '—'}<small>/5</small></strong><em>humeur du jour</em></div>
-                <div className="eco-metric"><span><Icon name="heart" size={15} /></span><strong>62 <small>ms</small></strong><em>variabilité cardiaque</em></div>
-                <div className="eco-metric"><span><Icon name="activity" size={15} /></span><strong>{quick.energy ?? '—'}<small>/5</small></strong><em>énergie ressentie</em></div>
-              </>
-            )}
-            {domainId === 'organisation' && (
-              <>
-                <div className="eco-metric"><span><Icon name="check" size={15} /></span><strong>{tasksDone}/{quick.tasks.length}</strong><em>tâches tenues</em></div>
-                <div className="eco-metric"><span><Icon name="sparkle" size={15} /></span><strong>{quick.mood ?? '—'}<small>/5</small></strong><em>clarté mentale</em></div>
-              </>
-            )}
-          </div>
-          <button className="eco-text-action" onClick={onQuick}>
-            <Icon name="plus" size={13} /> Compléter une donnée à la main
-          </button>
-        </>
-      ) : (
-        <div className="eco-sensor-empty">
-          <span className="eco-sensor-empty-ico"><Icon name={domainId === 'nutrition' ? 'scale' : 'watch'} size={21} /></span>
-          <strong>Aucun capteur connecté pour ce domaine.</strong>
-          <p>Connectez votre montre ou votre balance pour remplir ces repères automatiquement. La saisie manuelle reste disponible.</p>
-          <div className="eco-sensor-actions">
-            {onSettings && <button className="eco-outline-action" onClick={onSettings}>Connecter dans Réglages <Icon name="arrow-right" size={13} /></button>}
-            <button className="eco-text-action" onClick={onQuick}>Saisir à la main</button>
-          </div>
-        </div>
-      )}
-    </section>
-  )
-}
-
-/* ---- carte 3 : régularité sur 7 jours & contact ---- */
-function RegularityCard({ active, score, onContact }: {
-  active: Active
-  score: number
-  onContact?: (coachId: string) => void
-}) {
-  const [domainLabel, firstName] = splitLabel(active.coach)
-  const base = Math.max(0, Math.min(1, score / 100))
-  const values = [0.58, 0.82, 0.35, 0.92, 0.62, 0.88, 0.74]
-    .map((value, index) => Math.round(Math.min(1, 0.18 + value * 0.5 + base * 0.12 + (index === 6 ? 0.03 : 0)) * 100))
-  const activeDays = values.filter(value => value >= 55).length
-  const nextSession = SPEC_NEXT_SESSIONS[active.coach.id]
-  const labels = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
-
-  return (
-    <section className="eco-detail-card eco-regularity-card">
-      <div className="eco-card-head">
-        <div>
-          <span className="eco-card-kicker">RÉGULARITÉ SUR 7 JOURS</span>
-          <h3>{activeDays} jours actifs cette semaine</h3>
-        </div>
-        <span className="eco-card-count">{activeDays}/7</span>
-      </div>
-      <div className="eco-week" role="img" aria-label={`${activeDays} jours actifs sur les 7 derniers jours`}>
-        {values.map((value, index) => (
-          <div className={'eco-day' + (index === 6 ? ' today' : '')} key={labels[index] + index}>
-            <span className="eco-day-track"><i style={{ height: `${value}%` }} /></span>
-            <em>{labels[index]}</em>
+            <button className="eco-source-action" onClick={row.photo ? onPhoto : onQuick}>{row.action} <Icon name="arrow-right" size={11} /></button>
           </div>
         ))}
       </div>
-      <div className="eco-regularity-meta">
-        <span><Icon name="calendar" size={12} /> {nextSession ? `${nextSession.date} · ${nextSession.time}` : 'Prochain rendez-vous à planifier'}</span>
-        <span>{domainLabel} · {firstName}</span>
+      <div className="eco-source-foot">
+        <p><Icon name="shield" size={11} /> Chaque ligne indique sa source et son horodatage. Vous pouvez reprendre la main à tout moment.</p>
+        {!connected && onSettings && <button className="eco-text-action" onClick={onSettings}>Connecter une source <Icon name="arrow-right" size={12} /></button>}
       </div>
-      {onContact && (
-        <button className="eco-contact-action" onClick={() => onContact(active.coach.id)}>
-          <Icon name="chat" size={14} /> Contacter {firstName} dans Messages <Icon name="arrow-right" size={13} />
-        </button>
-      )}
-    </section>
+    </div>
   )
 }
 
-export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenSettings }: {
+function CoachFollowTab({ active, onOpenCoach, onContact }: {
+  active: Active
+  onOpenCoach?: (coachId: string) => void
+  onContact?: (coachId: string) => void
+}) {
+  const { carnetNotes, nextSession } = useStore()
+  const note = carnetNotes.find(item => item.domain === active.coach.domainId)
+  const next = nextSession.coachId === active.coach.id
+    ? { date: nextSession.date, time: nextSession.time, format: nextSession.format }
+    : SPEC_NEXT_SESSIONS[active.coach.id]
+  return (
+    <div className="eco-coach-tab">
+      <div className="eco-panel-subhead">
+        <div><span className="eco-card-kicker">SUIVI COACH</span><h3>Avec {active.coach.firstName}</h3></div>
+        <span className="eco-card-count">{dom(active.coach.domainId).shortLabel}</span>
+      </div>
+      <div className="eco-coach-note">
+        <span className="eco-coach-note-label"><Icon name="chat" size={11} /> Dernière consigne</span>
+        <p>{note?.summary?.[0] ?? note?.text ?? `On avance ensemble sur ${dom(active.coach.domainId).label.toLowerCase()}, à votre rythme.`}</p>
+        <span className="eco-coach-signature">— {active.coach.firstName}, {active.coach.role}</span>
+      </div>
+      <div className="eco-next-session">
+        <span className="eco-next-session-ico"><Icon name="calendar" size={15} /></span>
+        <div><span>PROCHAINE SÉANCE</span><strong>{next ? `${next.date} · ${next.time}` : 'À planifier avec votre coach'}</strong><em>{next?.format ?? 'Visio ou présentiel'}</em></div>
+      </div>
+      <div className="eco-coach-actions">
+        <button className="eco-outline-action" onClick={() => onOpenCoach?.(active.coach.id)}>Dossier complet <Icon name="arrow-right" size={12} /></button>
+        <button className="eco-advance" onClick={() => onContact?.(active.coach.id)}><Icon name="chat" size={12} /> Message</button>
+      </div>
+    </div>
+  )
+}
+
+function PhotoMealSheet({ onClose }: { onClose: () => void }) {
+  const { updateQuick } = useStore()
+  const [portion, setPortion] = useState(100)
+  const [protein, setProtein] = useState(30)
+  const [veggies, setVeggies] = useState(50)
+  const kcal = Math.round(330 * portion / 100 + protein * 4 + veggies * 1.5)
+  return createPortal((
+    <div className="spec-sheet-backdrop" onClick={onClose}>
+      <div className="spec-sheet photo-meal-sheet" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Estimer un repas avec la photo IA">
+        <div className="spec-sheet-handle" />
+        <div className="spec-sheet-top"><span>PHOTO IA · ESTIMATION</span><button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="close" size={16} /></button></div>
+        <h2>Estimer votre plat</h2>
+        <p className="photo-meal-lede">Ajustez les portions, EVA garde une estimation indicative — sans jugement.</p>
+        <div className="photo-meal-fake"><span><Icon name="camera" size={18} /> Photo du plat</span><em>Estimation</em></div>
+        {[{ label: 'Portion principale', value: portion, set: setPortion, min: 50, max: 180, unit: '%' }, { label: 'Protéines', value: protein, set: setProtein, min: 0, max: 60, unit: 'g' }, { label: 'Légumes', value: veggies, set: setVeggies, min: 0, max: 150, unit: 'g' }].map(control => (
+          <label className="photo-meal-control" key={control.label}>
+            <span>{control.label}<strong>{control.value}{control.unit}</strong></span>
+            <input type="range" min={control.min} max={control.max} step={5} value={control.value} onChange={event => control.set(Number(event.target.value))} />
+          </label>
+        ))}
+        <div className="photo-meal-total"><span>Estimation</span><strong>{kcal} kcal</strong><em>Valeur indicative</em></div>
+        <button className="btn btn-primary checkin-submit" onClick={() => { updateQuick({ calories: kcal, meal: { title: 'Plat photographié', kcal } }); onClose() }}><Icon name="check" size={14} /><span>Enregistrer l’estimation</span></button>
+      </div>
+    </div>
+  ), document.body)
+}
+
+export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOpenSettings, onOpenCoach }: {
   program?: boolean
   onContactCoach?: (coachId: string) => void
   onExplore?: () => void
   onOpenSettings?: () => void
+  onOpenCoach?: (coachId: string) => void
 }) {
   const { goals, extraCoachIds, goalProgress, advanceGoal, emptyPreview, devices, quick } = useStore()
-  const [selected, setSelected] = useState<number | null>(null)
-  const [detailOpen, setDetailOpen] = useState(false)
+  const [selected, setSelected] = useState<number | null>(0)
+  const [tab, setTab] = useState<EcoTab>('goals')
   const [quickOpen, setQuickOpen] = useState(false)
-  const [radarDocked, setRadarDocked] = useState(false)
-  const [radarHeight, setRadarHeight] = useState(0)
-  const radarRef = useRef<HTMLElement>(null)
-  const detailRef = useRef<HTMLElement>(null)
-  const switcherRef = useRef<HTMLElement>(null)
-  const swipeRef = useRef<HTMLDivElement>(null)
+  const [photoOpen, setPhotoOpen] = useState(false)
 
   const active = useMemo<Active[]>(
     () => emptyPreview ? [] : specActiveCoaches(goals, extraCoachIds, program),
     [goals, extraCoachIds, program, emptyPreview],
   )
-
   const scores = useMemo(() => {
     const out: Record<string, number> = {}
     for (const { coach, secondary } of active) out[coach.id] = scoreFor(coach, Boolean(secondary), goalProgress)
@@ -574,248 +573,65 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
   useEffect(() => {
     setSelected(current => {
       if (active.length === 0) return null
-      return current === null || current >= active.length ? null : current
+      if (current === null || current >= active.length) return 0
+      return current
     })
-    if (active.length === 0) setDetailOpen(false)
   }, [active.length])
 
-  useEffect(() => {
-    if (selected === null) setDetailOpen(false)
-  }, [selected])
-
-  useEffect(() => {
-    if (!detailOpen) return
-    const raf = requestAnimationFrame(() => {
-      const detail = detailRef.current
-      const switcher = switcherRef.current
-      const scroller = detail?.closest<HTMLElement>('.tab-content')
-      if (!detail || !scroller) return
-      const target = switcher
-        ? scroller.scrollTop + switcher.getBoundingClientRect().top - 8
-        : scroller.scrollTop + detail.getBoundingClientRect().top - 64
-      scroller.scrollTo({
-        top: Math.max(0, target),
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      })
-    })
-    return () => cancelAnimationFrame(raf)
-  }, [detailOpen])
-
-  useEffect(() => {
-    if (!detailOpen || selected === null) return
-    const rail = swipeRef.current
-    const slide = rail?.children[selected] as HTMLElement | undefined
-    if (!rail || !slide) return
-    const target = slide.offsetLeft - rail.offsetLeft
-    if (Math.abs(rail.scrollLeft - target) > 6) {
-      rail.scrollTo({ left: target, behavior: 'smooth' })
-    }
-  }, [detailOpen, selected])
-
-  useEffect(() => {
-    if (!detailOpen) {
-      setRadarDocked(false)
-      return
-    }
-    const card = radarRef.current
-    const scroller = detailRef.current?.closest<HTMLElement>('.tab-content')
-    if (!card || !scroller) return
-    const measure = () => {
-      setRadarHeight(card.getBoundingClientRect().height)
-      setRadarDocked(card.getBoundingClientRect().top <= 65)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(card)
-    scroller.addEventListener('scroll', measure, { passive: true })
-    window.addEventListener('resize', measure)
-    return () => {
-      observer.disconnect()
-      scroller.removeEventListener('scroll', measure)
-      window.removeEventListener('resize', measure)
-    }
-  }, [detailOpen, active.length])
-
-  const selectedActive = selected !== null ? active[selected] : null
-
-  const openCoachDetail = (index: number) => {
-    setSelected(index)
-    setDetailOpen(true)
-  }
-
-  const closeDetail = () => {
-    setDetailOpen(false)
-    setSelected(null)
-    const scroller = detailRef.current?.closest<HTMLElement>('.tab-content')
-    requestAnimationFrame(() => scroller?.scrollTo({
-      top: 0,
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-    }))
-  }
-
-  const syncFromSwipe = () => {
-    const rail = swipeRef.current
-    if (!rail) return
-    const slides = Array.from(rail.children) as HTMLElement[]
-    let nearest = 0
-    let distance = Number.POSITIVE_INFINITY
-    slides.forEach((slide, index) => {
-      const next = Math.abs(slide.offsetLeft - rail.offsetLeft - rail.scrollLeft)
-      if (next < distance) { distance = next; nearest = index }
-    })
-    if (nearest !== selected && nearest < active.length) {
-      setSelected(nearest)
-      setDetailOpen(true)
-    }
-  }
+  const selectedActive = selected !== null ? active[selected] : active[0]
+  const selectedDevice = selectedActive ? devices.find(device => device.domainId === selectedActive.coach.domainId) : undefined
 
   return (
     <>
-      <div className="tab-page spec-eco" data-zone="ecosystem">
+      <div className="tab-page spec-eco eco-v3" data-zone="ecosystem">
         <header className="spec-eco-head">
-          <div>
-            <div className="kicker">ÉCOSYSTÈME</div>
-            <h1>{program ? 'L’équipe EVOLIA' : 'Vos coachs'}</h1>
-          </div>
+          <div><div className="kicker">ÉCOSYSTÈME</div><h1>{program ? 'L’équipe EVOLIA' : 'Vos coachs'}</h1></div>
           <span className="spec-eco-count">{active.length} suivi{active.length > 1 ? 's' : ''}</span>
         </header>
 
-        <div className="spec-active-coaches" aria-label={program ? 'Votre équipe pluridisciplinaire' : 'Vos coachs actifs'}>
-          {active.map(({ coach }, index) => (
-            <button
-              key={coach.id}
-              className={'spec-coach' + (selected === index ? ' sel' : '')}
-              onClick={() => openCoachDetail(index)}
-              aria-expanded={detailOpen && selected === index}
-              aria-controls="eco-detail"
-              aria-label={`${dom(coach.domainId).label} avec ${coach.firstName}`}
-            >
-              <span className="spec-coach-photo">
-                <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={54} />
-              </span>
-              <strong>{coach.firstName}</strong>
-              <em>{program ? (coach.id === 'camille' ? 'Référente' : dom(coach.domainId).shortLabel) : dom(coach.domainId).shortLabel}</em>
-            </button>
-          ))}
-        </div>
-
-        {program && (
-          <div className="evol-team">
-            {active.map(({ coach }) => (
-              <div className="evol-team-row" key={coach.id}>
-                <span className="evol-team-name">
-                  <strong>{coach.name}</strong>
-                  {coach.id === 'camille' && <span className="evol-team-badge">Référente</span>}
-                </span>
-                <span>{coach.role}</span>
-              </div>
+        <section className="eco-team-block" aria-label={program ? 'L’équipe EVOLIA' : 'Vos coachs actifs'}>
+          <div className="eco-team-kicker"><span>{program ? 'L’ÉQUIPE EVOLIA' : 'VOS COACHS'}</span><em>Touchez un profil pour ouvrir sa page</em></div>
+          <div className="spec-active-coaches eco-team-row">
+            {active.map(({ coach }, index) => (
+              <button key={coach.id} className={'spec-coach' + (selected === index ? ' sel' : '')} onClick={() => onOpenCoach ? onOpenCoach(coach.id) : setSelected(index)} aria-label={`Ouvrir la page de ${coach.name}`}>
+                <span className="spec-coach-photo"><Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={54} /></span>
+                <strong>{coach.firstName}</strong>
+                <em>{program && coach.id === 'camille' ? 'Référente' : dom(coach.domainId).shortLabel}</em>
+              </button>
             ))}
           </div>
-        )}
-
-        <section ref={radarRef} className={'life-radar-card' + (detailOpen ? ' docked' : '')}>
-          <div className="life-radar-top">
-            <span className="kicker">RADAR DE VIE</span>
-            <div className="life-radar-tools">
-              <span className="life-radar-count">{active.length} axe{active.length > 1 ? 's' : ''}</span>
-              {detailOpen && (
-                <button className="life-radar-close" onClick={closeDetail} aria-label="Fermer le détail du coach">
-                  <Icon name="close" size={13} />
-                </button>
-              )}
-            </div>
-          </div>
-          <LifeRadar
-            coaches={active}
-            scores={scores}
-            progress={goalProgress}
-            selected={selected}
-            onSelect={openCoachDetail}
-            onExplore={onExplore}
-          />
-          {active.length === 0 ? (
-            <p className="life-radar-hint">Un coach suffit pour dessiner votre premier axe.</p>
-          ) : detailOpen && selectedActive ? (
-            <p className="life-radar-hint">Détail du suivi ouvert ci-dessous · le radar reste votre vue d’ensemble.</p>
-          ) : (
-            <p className="life-radar-hint">Touchez un coach ou un sommet pour dérouler son suivi.</p>
-          )}
         </section>
 
-        {active.length > 0 && (
-          <nav ref={switcherRef} className="eco-switcher" aria-label="Changer de domaine">
-            <div className="eco-switcher-track">
-              {active.map(({ coach }, index) => {
-                const goal = fallbackGoal(coach)
-                const done = Math.min(goal.total, goalProgress[coach.id] ?? goal.done)
-                const pct = Math.round((done / Math.max(1, goal.total)) * 100)
-                const sameDomain = active.filter(item => item.coach.domainId === coach.domainId).length > 1
-                return (
-                  <button
-                    key={coach.id}
-                    className={'eco-switch-pill' + (selected === index ? ' on' : '')}
-                    onClick={() => openCoachDetail(index)}
-                    aria-current={selected === index ? 'true' : undefined}
-                    aria-controls="eco-detail"
-                  >
-                    <span>{sameDomain ? coach.firstName : dom(coach.domainId).shortLabel}</span>
-                    <b>{pct}%</b>
-                  </button>
-                )
-              })}
-            </div>
-          </nav>
-        )}
+        <section className="life-radar-card eco-radar-selector">
+          <div className="life-radar-top"><span className="kicker">RADAR DE VIE</span><span className="life-radar-count">{active.length} axe{active.length > 1 ? 's' : ''}</span></div>
+          <LifeRadar coaches={active} scores={scores} progress={goalProgress} selected={selected} onSelect={index => setSelected(index)} onExplore={onExplore} />
+          <p className="life-radar-hint">{active.length ? 'Touchez un sommet pour mettre à jour la carte du coach.' : 'Un coach suffit pour dessiner votre premier axe.'}</p>
+        </section>
 
-        {detailOpen && selectedActive && (
-          <section
-            ref={detailRef}
-            className="eco-detail"
-            id="eco-detail"
-            style={{ paddingTop: radarDocked ? radarHeight + 16 : undefined }}
-            aria-label={`Détail du suivi ${dom(selectedActive.coach.domainId).label} avec ${selectedActive.coach.firstName}`}
-          >
-            <div className="eco-detail-head">
-              <div>
-                <span className="kicker">DÉTAIL DU SUIVI</span>
-                <h2>{dom(selectedActive.coach.domainId).label} · {selectedActive.coach.firstName}</h2>
-              </div>
-              <button className="icon-btn" onClick={closeDetail} aria-label="Fermer le détail">
-                <Icon name="close" size={16} />
-              </button>
+        {selectedActive ? (
+          <section className="eco-single-card" aria-label={`Détail du suivi de ${selectedActive.coach.firstName}`}>
+            <div className="eco-single-head">
+              <div><span className="kicker">SUIVI SÉLECTIONNÉ</span><h2>{dom(selectedActive.coach.domainId).label} · {selectedActive.coach.firstName}</h2></div>
+              <span className="eco-single-objective">{fallbackGoal(selectedActive.coach).objective}</span>
             </div>
-            <div ref={swipeRef} className="eco-swipe" onScroll={syncFromSwipe} aria-label="Balayer pour changer de domaine">
-              {active.map(item => {
-                const device = devices.find(candidate => candidate.domainId === item.coach.domainId)
-                return (
-                  <div className="eco-slide" key={item.coach.id} aria-label={`${dom(item.coach.domainId).label} avec ${item.coach.firstName}`}>
-                    <GoalCard
-                      active={item}
-                      progress={goalProgress}
-                      onAdvance={() => advanceGoal(item.coach.id)}
-                    />
-                    <MetricsCard
-                      active={item}
-                      device={device}
-                      quick={quick}
-                      progress={goalProgress}
-                      onQuick={() => setQuickOpen(true)}
-                      onSettings={onOpenSettings}
-                    />
-                    <RegularityCard
-                      active={item}
-                      score={scores[item.coach.id] ?? 0}
-                      onContact={(coachId) => onContactCoach?.(coachId)}
-                    />
-                  </div>
-                )
-              })}
+            <div className="eco-segmented" role="tablist" aria-label="Détail du suivi">
+              {([['goals', 'Objectifs'], ['data', 'Données & Sources'], ['coach', 'Suivi Coach']] as const).map(([id, label]) => (
+                <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
+              ))}
+            </div>
+            <div className="eco-tab-body">
+              {tab === 'goals' && <div className="eco-bare-goal"><GoalCard active={selectedActive} progress={goalProgress} onAdvance={() => advanceGoal(selectedActive.coach.id)} /></div>}
+              {tab === 'data' && <DataSourcesTab active={selectedActive} device={selectedDevice} quick={quick} progress={goalProgress} onQuick={() => setQuickOpen(true)} onPhoto={() => setPhotoOpen(true)} onSettings={onOpenSettings} />}
+              {tab === 'coach' && <CoachFollowTab active={selectedActive} onOpenCoach={onOpenCoach} onContact={onContactCoach} />}
             </div>
           </section>
+        ) : (
+          <div className="eco-no-selection"><Icon name="compass" size={20} /><strong>Sélectionnez un coach pour ouvrir son suivi.</strong><button className="eco-outline-action" onClick={onExplore}>Explorer les coachs <Icon name="arrow-right" size={12} /></button></div>
         )}
       </div>
 
       <QuickEntrySheet open={quickOpen} onClose={() => setQuickOpen(false)} program={program} />
+      {photoOpen && <PhotoMealSheet onClose={() => setPhotoOpen(false)} />}
     </>
   )
 }

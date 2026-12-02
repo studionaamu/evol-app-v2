@@ -16,6 +16,7 @@ import {
   type Coach, type CommunityEvent, type SharedDocument,
 } from './data'
 import { Testimonials } from './spec/Home'
+import { EXPLORER_COACHES, explorerDomain, explorerSubdomain } from './spec/explorerData'
 
 function todayLabel() {
   return new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -1469,13 +1470,24 @@ export function LegacyExplorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => voi
    EXPLORER — carte interactive & consultations visio
    ===================================================== */
 
-const EXPLORER_DOMAIN_FILTERS = ['Stress', 'Sommeil', 'Nutrition', 'Mouvement', 'Mental', 'Confiance', 'Carrière']
-const EXPLORER_TODAY_IDS = new Set(['camille', 'marc', 'ines', 'nora'])
-const EXPLORER_TOMORROW_IDS = new Set(['camille', 'ines', 'elodie', 'karim'])
-const EXPLORER_3D_IDS = new Set(['camille', 'marc', 'ines', 'nora', 'elodie', 'karim'])
+const EXPLORER_DOMAIN_FILTERS = ['Sport', 'Nutrition', 'Mental', 'Organisation']
+const EXPLORER_TODAY_IDS = new Set(['marc', 'thomas', 'lea', 'nora', 'claire', 'camille', 'elodie', 'ines', 'karim', 'nadia'])
+const EXPLORER_TOMORROW_IDS = new Set(['lea', 'sofiane', 'hugo', 'salome', 'claire', 'lucas', 'ines', 'julien', 'manon'])
+const EXPLORER_3D_IDS = new Set([
+  'marc', 'thomas', 'lea', 'sofiane',
+  'nora', 'claire', 'hugo', 'salome',
+  'camille', 'elodie', 'lucas', 'ines',
+  'karim', 'nadia', 'julien', 'manon',
+])
 const EXPLORER_PRICE_CAPS: Array<number | null> = [null, 65, 75, 85]
 const EXPLORER_MAP_POSITIONS: Record<string, { x: number; y: number; distance: string }> = {
   marc: { x: 24, y: 37, distance: '1,2 km' },
+  thomas: { x: 61, y: 31, distance: '1,8 km' },
+  sofiane: { x: 31, y: 63, distance: '2,7 km' },
+  claire: { x: 52, y: 56, distance: '2,1 km' },
+  julien: { x: 67, y: 62, distance: '3,4 km' },
+  nora: { x: 50, y: 42, distance: '1,6 km' },
+  camille: { x: 46, y: 24, distance: '0,9 km' },
   ines: { x: 73, y: 50, distance: '2,4 km' },
   karim: { x: 38, y: 55, distance: '3,1 km' },
 }
@@ -1562,7 +1574,7 @@ function ExplorerCoachCard({ coach, active, textOnly, variant, quizDomains, onSe
             {coach.name}
             {isMatch && <span className="xcoach-match" title="Correspond à votre profil" aria-label="Correspond à votre profil" />}
           </strong>
-          <span>{coach.role}</span>
+          <span>{explorerSubdomain(coach)}</span>
         </div>
         <span className={'xmode' + (isVisio ? ' visio' : '')}>
           <Icon name={isVisio ? 'video' : 'location'} size={11} /> {isVisio ? 'Visio' : 'Présentiel'}
@@ -1571,7 +1583,7 @@ function ExplorerCoachCard({ coach, active, textOnly, variant, quizDomains, onSe
 
       <div className="xcoach-meta">
         <span className="xcoach-rating"><Icon name="star" size={11} /> {coach.rating.toFixed(1).replace('.', ',')}</span>
-        <span>{isVisio ? 'Sans déplacement' : `${spot?.distance ?? 'Secteur'} · près de vous`}</span>
+        <span>{explorerDomain(coach) ?? 'Suivi'} · {isVisio ? 'sans déplacement' : `${spot?.distance ?? 'Secteur'} · près de vous`}</span>
         {today && <span className="xcoach-today"><i /> Aujourd’hui</span>}
       </div>
 
@@ -1594,10 +1606,10 @@ function ExplorerCoachCard({ coach, active, textOnly, variant, quizDomains, onSe
 }
 
 const EXPLORER_PRESET_DOMAINS: Record<string, string[]> = {
-  sport: ['Mouvement'],
+  sport: ['Sport'],
   nutrition: ['Nutrition'],
-  mental: ['Stress', 'Sommeil', 'Mental'],
-  organisation: ['Mental', 'Confiance'],
+  mental: ['Mental'],
+  organisation: ['Organisation'],
 }
 
 const EXPLORER_PRESET_LABELS: Record<string, string> = {
@@ -1626,12 +1638,12 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
 
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    const matches = COACHES.filter(coach => {
+    const matches = EXPLORER_COACHES.filter(coach => {
       const presetLabels = presetDomains?.flatMap(item => EXPLORER_PRESET_DOMAINS[item] ?? []) ?? []
       if (mode === 'presentiel' && coach.mode !== 'Présentiel') return false
       if (mode === 'distance' && coach.mode !== 'À distance') return false
       if (presetLabels.length > 0 && !coach.domains.some(item => presetLabels.includes(item))) return false
-      if (domain && !coach.domains.some(item => item === domain) && !coach.tags.includes(domain)) return false
+      if (domain && explorerDomain(coach) !== domain) return false
       if (availability === 'today' && !EXPLORER_TODAY_IDS.has(coach.id)) return false
       if (availability === 'tomorrow' && !EXPLORER_TOMORROW_IDS.has(coach.id)) return false
       if (availability === '3d' && !EXPLORER_3D_IDS.has(coach.id)) return false

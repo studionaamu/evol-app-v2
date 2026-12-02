@@ -366,6 +366,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const bookSession = useCallback((session: SpecSession) => {
     setNextSession(session)
+    setEmptyPreview(false)
+    setExtraCoachIds(current => current.includes(session.coachId) ? current : [...current, session.coachId])
     setThreads(current => {
       const confirmation = {
         from: 'coach' as const,

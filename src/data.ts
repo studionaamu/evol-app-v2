@@ -1,4 +1,4 @@
-export type Domain = 'Stress' | 'Sommeil' | 'Nutrition' | 'Mouvement' | 'Mental' | 'Confiance'
+export type Domain = 'Stress' | 'Sommeil' | 'Nutrition' | 'Mouvement' | 'Mental' | 'Confiance' | 'Sport' | 'Organisation'
 
 export type Coach = {
   id: string
@@ -23,6 +23,8 @@ export type Coach = {
   freeContent: { title: string; kind: string; duration: string }[]
   testimonial: { text: string; author: string }[]
   slots: string[]
+  explorerDomain?: 'Sport' | 'Nutrition' | 'Mental' | 'Organisation'
+  subdomain?: string
 }
 
 export const COACHES: Coach[] = [

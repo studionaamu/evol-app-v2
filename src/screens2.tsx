@@ -4,6 +4,7 @@ import { Icon } from './Icon'
 import { Avatar } from './bits'
 import { useStore } from './store'
 import { COACHES, type Coach, type Message, type Thread } from './data'
+import { EXPLORER_COACHES, coachProfile, explorerDomain } from './spec/explorerData'
 import { readCarnetNotes, specDomainLabel, type SpecSession } from './spec/data'
 
 const NEXT_BY_COACH: Record<string, string> = {
@@ -40,7 +41,9 @@ export function CallScreen({ kind, name, photo, hue, initials, group, onEnd }: {
   const mm = String(Math.floor(secs / 60)).padStart(2, '0')
   const ss = String(secs % 60).padStart(2, '0')
   const isVideo = kind === 'video'
-  const members = group?.memberIds.map(id => COACHES.find(c => c.id === id)!).filter(Boolean) ?? []
+  const members = group?.memberIds
+    .map(id => coachProfile(id))
+    .filter((c): c is Coach => Boolean(c)) ?? []
 
   return (
     <div className="call-screen">
@@ -285,6 +288,7 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
     time,
     format: mode,
     place: mode === 'Distanciel' ? 'Visio sécurisée Evol' : `${coach.city} · zone à 800 m`,
+    domainId: (explorerDomain(coach) ?? 'Sport').toLowerCase() as SpecSession['domainId'],
   }
 
   const confirm = () => {
@@ -410,7 +414,7 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
    ===================================================== */
 
 export function Synergy({ onOpenChat, onExplore }: { onOpenChat: (coachId: string) => void; onExplore?: () => void }) {
-  const { threads, setThreads, program, emptyPreview } = useStore()
+  const { threads, setThreads, program, emptyPreview, nextSession } = useStore()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<'all' | 'coach' | 'group'>('all')
 
@@ -421,7 +425,7 @@ export function Synergy({ onOpenChat, onExplore }: { onOpenChat: (coachId: strin
       .filter(t => (filter === 'all' ? true : filter === 'group' ? Boolean(t.group) : !t.group))
       .filter(t => {
         if (!ql) return true
-        const c = COACHES.find(x => x.id === t.coachId)
+        const c = coachProfile(t.coachId)
         const title = (t.group?.name ?? c?.name ?? '').toLowerCase()
         const last = (t.messages[t.messages.length - 1]?.text ?? '').toLowerCase()
         return title.includes(ql) || last.includes(ql)
@@ -434,7 +438,7 @@ export function Synergy({ onOpenChat, onExplore }: { onOpenChat: (coachId: strin
   const markAll = () => setThreads(ts => ts.map(t => ({ ...t, unread: 0 })))
 
   const threadRow = (t: Thread) => {
-    const c = COACHES.find(x => x.id === t.coachId)!
+    const c = coachProfile(t.coachId) ?? COACHES[0]
     const last = t.messages[t.messages.length - 1]
     const title = t.group?.name ?? c.name
     return (
@@ -445,7 +449,7 @@ export function Synergy({ onOpenChat, onExplore }: { onOpenChat: (coachId: strin
                 {(t.group.students?.length
                   ? t.group.students.map(st => ({ id: st.name, hue: st.hue, initials: st.name.slice(0, 2).toUpperCase(), photo: undefined as string | undefined }))
                   : t.group.memberIds.map(id => {
-                      const cc = COACHES.find(x => x.id === id)!
+                      const cc = coachProfile(id) ?? COACHES[0]
                       return { id, hue: cc.hue, initials: cc.initials, photo: cc.photo as string | undefined }
                     })).slice(0, 2).map(f => (
                   <Avatar key={f.id} hue={f.hue} initials={f.initials} photo={f.photo} size={30} />
@@ -467,7 +471,9 @@ export function Synergy({ onOpenChat, onExplore }: { onOpenChat: (coachId: strin
           {!t.group && (
             <span className="thread-next">
               <Icon name="calendar" size={10} />
-              {NEXT_BY_COACH[t.coachId] ? `Prochaine séance · ${NEXT_BY_COACH[t.coachId]}` : 'Aucune séance programmée'}
+              {(nextSession.coachId === t.coachId ? `${nextSession.date} · ${nextSession.time}` : NEXT_BY_COACH[t.coachId])
+                ? `Prochaine séance · ${nextSession.coachId === t.coachId ? `${nextSession.date} · ${nextSession.time}` : NEXT_BY_COACH[t.coachId]}`
+                : 'Aucune séance programmée'}
             </span>
           )}
           <p>
@@ -552,14 +558,14 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
   const [call, setCall] = useState<CallKind | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
   const documentRef = useRef<HTMLInputElement>(null)
-  const c = COACHES.find(x => x.id === coachId) ?? COACHES.find(x => x.id === thread?.coachId) ?? COACHES[0]
+  const c = coachProfile(coachId) ?? coachProfile(thread?.coachId ?? '') ?? COACHES[0]
   const group = thread?.group
   const students = group?.students ?? []
   const groupFaces = group
     ? students.length > 0
       ? students.map(s => ({ hue: s.hue, initials: s.name.slice(0, 2).toUpperCase(), photo: undefined as string | undefined }))
       : group.memberIds.map(id => {
-          const cc = COACHES.find(x => x.id === id)!
+          const cc = coachProfile(id) ?? COACHES[0]
           return { hue: cc.hue, initials: cc.initials, photo: cc.photo as string | undefined }
         })
     : []
@@ -581,7 +587,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
 
   const addMember = (id: string) => {
     if (!thread) return
-    const nc = COACHES.find(x => x.id === id)!
+    const nc = coachProfile(id) ?? COACHES[0]
     if (group) {
       setThreads(ts => ts.map(t => t.id === thread.id
         ? { ...t, group: { ...group, memberIds: [...group.memberIds, id] }, messages: [...t.messages, { from: 'me', text: `J'invite ${nc.name} dans cette Synergy pour synchroniser notre suivi.`, time: 'maintenant' }] }
@@ -618,15 +624,15 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
   const removeMember = (id: string) => {
     if (!thread || !group) return
     if (group.memberIds.length <= 2) return
-    const nc = COACHES.find(x => x.id === id)!
+    const nc = coachProfile(id) ?? COACHES[0]
     setThreads(ts => ts.map(t => t.id === thread.id
       ? { ...t, group: { ...group, memberIds: group.memberIds.filter(m => m !== id) }, messages: [...t.messages, { from: 'me', text: `${nc.name} a été retiré de la Synergy.`, time: 'maintenant' }] }
       : t))
   }
 
   const candidates = group
-    ? COACHES.filter(x => !group.memberIds.includes(x.id))
-    : COACHES.filter(x => x.id !== coachId)
+    ? EXPLORER_COACHES.filter(x => !group.memberIds.includes(x.id))
+    : EXPLORER_COACHES.filter(x => x.id !== coachId)
 
   if (call) {
     return (
@@ -674,7 +680,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
         {thread?.messages.map((m, k) => {
           const mine = m.from === 'me'
           const authorFirst = m.author ?? c.name.split(' ')[0]
-          const authorCoach = COACHES.find(x => x.name.split(' ')[0] === authorFirst)
+          const authorCoach = EXPLORER_COACHES.find(x => x.name.split(' ')[0] === authorFirst) ?? COACHES.find(x => x.name.split(' ')[0] === authorFirst)
           const multiCoach = Boolean(group && /[,&]/.test(authorFirst) && COACHES.some(x => authorFirst.includes(x.name.split(' ')[0])))
           const authorRole = !mine
             ? multiCoach
@@ -755,7 +761,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
             {group && (
               <div className="pick-list">
                 {group.memberIds.map(id => {
-                  const cc = COACHES.find(x => x.id === id)!
+                  const cc = coachProfile(id) ?? COACHES[0]
                   return (
                     <div className="pick static" key={id}>
                       <Avatar hue={cc.hue} initials={cc.initials} photo={cc.photo} size={40} />

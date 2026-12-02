@@ -5,7 +5,7 @@ import { StoreProvider, useStore } from './store'
 import { Explorer } from './screens1'
 import { CoachScreen, Synergy, ChatScreen } from './screens2'
 import { Profile, CoachSpace, type CoachTab, type VitrineSub } from './screens3'
-import { COACHES, EXERCISES, type Coach } from './data'
+import { EXERCISES, type Coach } from './data'
 import { DesignSystemPage, EvolV2 } from './v2/EvolV2'
 import { WelcomeScreen, GoalsScreen, ObjectsScreen, StartScreen, CoachSignup } from './spec/Onboarding'
 import { ProgramCode, ProgramHome } from './spec/Program'
@@ -14,6 +14,7 @@ import { HomeSpec } from './spec/Home'
 import { EvoliaHome } from './spec/Evolia'
 import { CarnetPage } from './spec/Carnet'
 import { EvaImmersive } from './spec/Eva'
+import { coachProfile } from './spec/explorerData'
 
 type Phase = 'welcome' | 'goals' | 'objects' | 'start' | 'programCode' | 'programHome' | 'coachSignup' | 'app'
 
@@ -62,7 +63,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     setThreads(ts => {
       const cleared = ts.map(t => t.coachId === coachId ? { ...t, unread: 0 } : t)
       if (ts.some(t => !t.group && t.coachId === coachId)) return cleared
-      const c = COACHES.find(x => x.id === coachId)
+      const c = coachProfile(coachId)
       return [{
         id: 't-' + coachId,
         coachId,
@@ -234,6 +235,10 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
           <EcosystemSpec
             program={program}
             onContactCoach={(coachId) => { setTab('synergy'); openChat(coachId) }}
+            onOpenCoach={(coachId) => {
+              const coach = coachProfile(coachId)
+              if (coach) setCoachView(coach)
+            }}
             onExplore={() => setTab('explorer')}
             onOpenSettings={() => setTab('profile')}
           />
