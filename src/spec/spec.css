@@ -5894,3 +5894,48 @@ html.dark .home-event-state { color: #4ADE80; }
 }
 .eco-radar-added-ico { width: 18px; height: 18px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--color-radar-warm); color: #FFFFFF; }
 .eco-radar-added strong { color: var(--ink); font-weight: 400; }
+
+/* Radar de vie : branches avec sommets noirs et cœur violet, comme la base. */
+.life-radar-node {
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lifeRadarNodeIn .5s .48s var(--ease-out) both;
+}
+.life-radar-node-disc {
+  fill: #09090B;
+  stroke: color-mix(in srgb, var(--ink) 14%, transparent);
+  stroke-width: 1;
+}
+html.dark .life-radar-node-disc { stroke: rgba(255,255,255,.16); }
+.life-radar-node-core {
+  fill: var(--color-radar-violet);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-radar-violet) 65%, transparent));
+}
+.life-radar-node.sel .life-radar-node-disc {
+  stroke: color-mix(in srgb, var(--color-radar-violet) 55%, var(--bg-elev));
+  stroke-width: 1.6;
+}
+@keyframes lifeRadarNodeIn {
+  from { opacity: 0; transform: scale(.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .life-radar-node { animation: none; }
+}
+
+/* Radar de vie : branches solides de la base, sans tracé pointillé. */
+.eco-radar-selector .life-radar-ring,
+.eco-radar-selector .life-radar-axis { stroke-dasharray: none; }
+.eco-radar-selector .life-radar-ring { animation: lifeRadarRing .6s var(--ease-out) both; }
+.eco-radar-selector .life-radar-axis { animation: fadeIn .5s .22s ease both; }
+.eco-radar-selector .life-radar-axis.sel {
+  stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+  stroke-width: 1.2;
+  stroke-dasharray: none;
+  animation: none;
+}
+.eco-radar-selector .life-radar-label-group.sel .life-radar-label {
+  fill: var(--ink);
+  font-weight: 500;
+}

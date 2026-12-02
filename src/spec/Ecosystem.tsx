@@ -254,10 +254,6 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
   const viewBoxHeight = Math.max(300, Math.round(
     Math.max(...coaches.map((_, index) => cy + Math.sin(angles[index]) * (radius + 30) + 21)) + 15,
   ))
-  const reveal = selected !== null && coaches[selected]
-    ? { end: point(selected, 100), dot: point(selected, scoreAt(selected)) }
-    : null
-
   return (
     <svg className="life-radar" viewBox={`0 0 ${size} ${viewBoxHeight}`} role="img" aria-label={`Radar de vie sur ${count} suivis : ${coaches.map(item => `${splitLabel(item.coach)[1]} ${Math.round(scores[item.coach.id] ?? 0)} sur 100`).join(', ')}`}>
       <RadarBrandGradient />
@@ -286,13 +282,6 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
         )
       })}
 
-      {reveal && (
-        <g key={'reveal-' + selected} className="life-radar-reveal" aria-hidden>
-          <line x1={cx} y1={cy} x2={reveal.end.x} y2={reveal.end.y} className="life-radar-beam" />
-          <circle cx={reveal.dot.x} cy={reveal.dot.y} r="8" className="life-radar-halo" />
-        </g>
-      )}
-
       <polygon
         points={coaches.map((_, index) => {
           const p = point(index, Math.max(0, scoreAt(index) - 6))
@@ -312,14 +301,17 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
       />
 
       {coaches.map(({ coach }, index) => {
-        const p = point(index, scoreAt(index))
+        const p = point(index, 100)
         return (
-          <circle
-            key={'dot-' + coach.id}
-            cx={p.x} cy={p.y} r={selected === index ? 5.5 : 4}
-            className={'life-radar-dot' + (selected === index ? ' sel' : '')}
+          <g
+            key={'node-' + coach.id}
+            className={'life-radar-node' + (selected === index ? ' sel' : '')}
             onClick={() => onSelect(index)}
-          />
+            aria-hidden
+          >
+            <circle cx={p.x} cy={p.y} r="15" className="life-radar-node-disc" />
+            <circle cx={p.x} cy={p.y} r="4.2" className="life-radar-node-core" />
+          </g>
         )
       })}
 
@@ -333,8 +325,6 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
         const sameDomain = coaches.filter(item => item.coach.domainId === coach.domainId).length
         const shortLabel = sameDomain > 1 ? `${domainLabel} · ${firstName}` : domainLabel
         const labelY = ly + (above ? -10 : 11)
-        const dotY = labelY - 15
-        const dotX = anchor === 'start' ? lx + 12 : anchor === 'end' ? lx - 12 : lx
         return (
           <g
             key={'label-' + coach.id}
@@ -345,10 +335,6 @@ function PolygonRadar({ coaches, scores, selected, onSelect }: {
             onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') onSelect(index) }}
             aria-label={`Inspecter ${domainLabel} · ${firstName}`}
           >
-            <g className="life-radar-pastille" aria-hidden>
-              <circle cx={dotX} cy={dotY} r="5.2" />
-              <text x={dotX} y={dotY + 2.1} textAnchor="middle">{domainLabel.charAt(0)}</text>
-            </g>
             <text x={lx} y={labelY} textAnchor={anchor} className="life-radar-label">{shortLabel}</text>
           </g>
         )

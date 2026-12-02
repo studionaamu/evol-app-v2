@@ -162,6 +162,18 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     <GoalsScreen
       onBack={() => setPhase('welcome')}
       onNext={() => setPhase('objects')}
+      onSkip={() => {
+        setGoals([])
+        setObjectives({})
+        setSourceChoices({})
+        setGuest(false)
+        setProgram(false)
+        setHideExplorer(false)
+        setRole('coache')
+        setExplorerPreset(null)
+        setTab('explorer')
+        setPhase('app')
+      }}
     />
   )
 

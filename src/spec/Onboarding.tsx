@@ -123,7 +123,7 @@ export function OnboardingProgress({ step, total = 4 }: { step: number; total?: 
   )
 }
 
-export function GoalsScreen({ onBack, onNext }: { onBack: () => void; onNext: () => void }) {
+export function GoalsScreen({ onBack, onNext, onSkip }: { onBack: () => void; onNext: () => void; onSkip: () => void }) {
   const { goals, setGoals, objectives, setObjectives } = useStore()
 
   const toggleDomain = (id: SpecDomainId) => {
@@ -208,6 +208,7 @@ export function GoalsScreen({ onBack, onNext }: { onBack: () => void; onNext: ()
           {valid && <Icon name="arrow-right" size={17} />}
         </button>
         <span className="spec-step-note" aria-live="polite">{strings.onboarding.goals.count(goals.length)}</span>
+        <button className="spec-skip" onClick={onSkip}>{strings.onboarding.goals.skip}</button>
       </footer>
     </div>
   )

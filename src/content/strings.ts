@@ -45,6 +45,7 @@ export const strings = {
       ctaEmpty: 'Choisissez au moins un domaine',
       ctaObjective: 'Choisissez un objectif par domaine',
       cta: 'Continuer',
+      skip: 'Passer cette étape',
     },
     sources: {
       kicker: 'Vos sources de données',
