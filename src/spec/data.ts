@@ -367,14 +367,14 @@ export const SPEC_TESTIMONIALS: SpecTestimonial[] = [
    Objectifs clés suivis par le radar (inspecteur de sommet)
    ------------------------------------------------------------ */
 
-export type SpecGoal = { objective: string; done: number; total: number; unit: string; milestone: string; next: string }
+export type SpecGoal = { objective: string; done: number; total: number; unit: string; milestone: string; next: string; agreedOn?: string }
 
 export const SPEC_GOALS: Record<string, SpecGoal> = {
-  camille: { objective: 'Maintenir le rythme du parcours', done: 2, total: 4, unit: 'jalons validés', milestone: '4 jalons de parcours sur 4 mois', next: '5 jalons de parcours sur 5 mois' },
-  marc: { objective: 'Reprendre le mouvement', done: 2, total: 3, unit: 'séances cette semaine', milestone: '3 séances/semaine sur 4 semaines', next: '4 séances/semaine sur 4 semaines' },
-  nora: { objective: 'Des repas plus réguliers', done: 4, total: 5, unit: 'repas équilibrés', milestone: '5 repas équilibrés/semaine sur 4 semaines', next: '6 repas équilibrés/semaine sur 4 semaines' },
-  elodie: { objective: 'Mieux dormir', done: 5, total: 7, unit: 'nuits régulières', milestone: '7 nuits régulières sur 14 jours', next: '10 nuits régulières sur 14 jours' },
-  karim: { objective: 'Prioriser l’essentiel', done: 3, total: 4, unit: 'journées tenues', milestone: '4 journées tenues sur 4 jours', next: '5 journées tenues sur 5 jours' },
+  camille: { objective: 'Maintenir le rythme du parcours', done: 2, total: 4, unit: 'jalons validés', milestone: '4 jalons de parcours sur 4 mois', next: '5 jalons de parcours sur 5 mois', agreedOn: '12 nov. 2026' },
+  marc: { objective: 'Reprendre le mouvement', done: 2, total: 3, unit: 'séances cette semaine', milestone: '3 séances/semaine sur 4 semaines', next: '4 séances/semaine sur 4 semaines', agreedOn: '28 nov. 2026' },
+  nora: { objective: 'Des repas plus réguliers', done: 4, total: 5, unit: 'repas équilibrés', milestone: '5 repas équilibrés/semaine sur 4 semaines', next: '6 repas équilibrés/semaine sur 4 semaines', agreedOn: '24 nov. 2026' },
+  elodie: { objective: 'Mieux dormir', done: 5, total: 7, unit: 'nuits régulières', milestone: '7 nuits régulières sur 14 jours', next: '10 nuits régulières sur 14 jours', agreedOn: '21 nov. 2026' },
+  karim: { objective: 'Prioriser l’essentiel', done: 3, total: 4, unit: 'journées tenues', milestone: '4 journées tenues sur 4 jours', next: '5 journées tenues sur 5 jours', agreedOn: '30 nov. 2026' },
   helene: { objective: 'Moins de stress', done: 1, total: 2, unit: 'check-ins partagés', milestone: '2 check-ins partagés sur 2 semaines', next: '3 check-ins partagés sur 3 semaines' },
   thomas: { objective: 'Retrouver de la force utile', done: 1, total: 4, unit: 'séances de renforcement', milestone: '4 séances sur 4 semaines', next: '5 séances sur 5 semaines' },
   lea: { objective: 'Tenir une allure régulière', done: 2, total: 4, unit: 'sorties faciles', milestone: '4 sorties faciles sur 2 semaines', next: '5 sorties faciles sur 2 semaines' },

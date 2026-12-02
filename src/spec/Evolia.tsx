@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { useStore } from '../store'
-import { JournalBlock, QuoteCard, SessionCard, Testimonials } from './Home'
+import { JournalBlock, QuoteCard, SessionCard } from './Home'
 import { SPEC_EVOLIA_EVENTS, SPEC_NOTIFICATIONS, SPEC_NEXT_SESSION, type SpecEvent, type SpecNotification } from './data'
 import { QuickEntrySheet } from './QuickEntry'
+import { messages } from '../content/messages'
 
 /* ============================================================
    ACCUEIL EVOLIA — suivi de parcours, événements et repères
@@ -47,7 +48,7 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
     <div className="tab-page home-page evol-home">
       <header className="home-head">
         <div>
-          <p className="home-hello">Bonjour <span className="sig-name">{name}</span></p>
+          <p className="home-hello">{messages.common.hello} <span className="sig-name">{name}</span></p>
           <span className="home-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
         </div>
         <div className="home-head-actions">
@@ -58,10 +59,12 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
         </div>
       </header>
 
+      <QuoteCard />
+
       {/* notifications visibles et actionnables */}
       <section className="evol-notifs">
         <div className="home-section-head">
-          <h2>Notifications</h2>
+          <h2>{messages.common.notifications}</h2>
           <span>{SPEC_NOTIFICATIONS.filter(n => n.fresh).length} nouvelles</span>
         </div>
         <div className="home-notif-list">
@@ -122,8 +125,6 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
       </section>
 
       <JournalBlock empty={emptyPreview} onQuick={() => setQuickOpen(true)} />
-      <Testimonials title="Ils ont suivi leur parcours" />
-      <QuoteCard />
 
       <QuickEntrySheet open={quickOpen} onClose={() => setQuickOpen(false)} onSaved={() => setQuickSaved(true)} program />
       {quickSaved && createPortal(

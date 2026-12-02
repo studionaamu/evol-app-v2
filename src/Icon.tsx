@@ -1,4 +1,4 @@
-export function Icon({ name, size = 22, strokeWidth = 1.6, filled = false }: {
+export function Icon({ name, size = 22, strokeWidth = 1.5, filled = false }: {
   name: string
   size?: number
   strokeWidth?: number

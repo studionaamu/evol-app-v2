@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { Avatar, EvaAvatar, ThemeToggle } from './bits'
+import { messages } from './content/messages'
 import { useStore, type SpecDevice } from './store'
 import {
   COACHES, IMAGES, COACH_CLIENTS, COACH_GROUPS, COACH_CALLS, SESSIONS,
@@ -117,7 +118,7 @@ export function Profile({ onGoCoach, onLogout }: { onGoCoach: () => void; onLogo
 
       {program && (
         <section className="card evol-coverage">
-          <div className="card-kicker"><Icon name="shield" size={13} /> MUTUELLE & ASSURANCE MALADIE</div>
+          <div className="card-kicker"><Icon name="shield" size={13} /> MUTUELLE / ASSURANCE MALADIE</div>
           <p>Votre parcours est suivi par votre organisme référent. Seuls les jalons du parcours sont partagés.</p>
           <div className="evol-coverage-row">
             <span className="evol-coverage-ico"><Icon name="heart" size={16} /></span>
@@ -469,8 +470,8 @@ function ClientDossier({ client, onBack, onMessage }: {
       </div>
 
       <div className="dossier-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'fiche'} className={tab === 'fiche' ? 'on' : ''} onClick={() => setTab('fiche')}>Fiche J-24h & Données</button>
-        <button role="tab" aria-selected={tab === 'notes'} className={tab === 'notes' ? 'on' : ''} onClick={() => setTab('notes')}>Notes & Compte-rendu</button>
+        <button role="tab" aria-selected={tab === 'fiche'} className={tab === 'fiche' ? 'on' : ''} onClick={() => setTab('fiche')}>{messages.coach.ficheTab}</button>
+        <button role="tab" aria-selected={tab === 'notes'} className={tab === 'notes' ? 'on' : ''} onClick={() => setTab('notes')}>{messages.coach.notesTab}</button>
       </div>
 
       {tab === 'fiche' ? (
@@ -548,6 +549,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
 }) {
   const { coachSync, setCoachSync } = useStore()
   const [mTab, setMTab] = useState<'messages' | 'appels' | 'visio'>('messages')
+  const [coachSafety, setCoachSafety] = useState<{ threadId: string; kind: 'reported' | 'blocked' } | null>(null)
   const [openClientId, setOpenClientId] = useState<string | null>(null)
   const [month, setMonth] = useState(0) // 0 = mois courant
   const base = new Date()
@@ -1002,7 +1004,10 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
               <div className="date-line">ESPACE COACH</div>
               <h1>Bonjour {COACH_FIRST_NAME}</h1>
             </div>
-            <Avatar hue="152" initials="CD" photo={COACHES.find(c => c.id === 'camille')?.photo} size={56} ring />
+            <div className="coach-head-actions">
+              <button className="icon-btn" onClick={() => onChangeCoachTab?.('reglages')} aria-label="Ouvrir les réglages coach"><Icon name="gear" size={18} /></button>
+              <Avatar hue="152" initials="CD" photo={COACHES.find(c => c.id === 'camille')?.photo} size={56} ring />
+            </div>
           </header>
 
           <section className="card alert-crit">
@@ -2188,6 +2193,20 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
                       </button>
                     </div>
                   </header>
+                  <div className="chat-safety-inline">
+                    <button onClick={() => setCoachSafety({ threadId: activeCoachThreadId, kind: 'reported' })}>
+                      <Icon name="alert" size={13} /><span>{messages.messages.report}</span>
+                    </button>
+                    <button onClick={() => setCoachSafety({ threadId: activeCoachThreadId, kind: 'blocked' })}>
+                      <Icon name="shield" size={13} /><span>{messages.messages.block}</span>
+                    </button>
+                  </div>
+                  {coachSafety?.threadId === activeCoachThreadId && (
+                    <p className="chat-safety-note coach-chat-safety" role="status">
+                      <Icon name={coachSafety.kind === 'reported' ? 'check' : 'shield'} size={12} />
+                      {coachSafety.kind === 'reported' ? messages.messages.reportDone : messages.messages.blockDone}
+                    </p>
+                  )}
 
                   <div className="coach-chat-feed chat-thread">
                     <span className="chat-day">Aujourd’hui</span>

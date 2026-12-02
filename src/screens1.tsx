@@ -15,7 +15,6 @@ import {
   COACH_TEAM, INITIAL_SHARED_DOCS,
   type Coach, type CommunityEvent, type SharedDocument,
 } from './data'
-import { Testimonials } from './spec/Home'
 import { EXPLORER_COACHES, explorerDomain, explorerSubdomain } from './spec/explorerData'
 
 function todayLabel() {
@@ -1943,11 +1942,6 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
                   <button type="button" onClick={resetFilters}>Réinitialiser</button>
                 </div>
               )}
-              {results.length > 0 && (
-                <div className="explorer-testimonials">
-                  <Testimonials title="Témoignages inspirants" />
-                </div>
-              )}
             </div>
           </div>
         </>
@@ -1980,9 +1974,6 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
                 <button type="button" onClick={resetFilters}>Réinitialiser</button>
               </div>
             )}
-          </div>
-          <div className="explorer-testimonials">
-            <Testimonials title="Témoignages inspirants" />
           </div>
           <footer className="tab-footer">Coachs vérifiés et certifiés · paiement sécurisé</footer>
         </div>

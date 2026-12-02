@@ -42,9 +42,9 @@ export function EvaAvatar({ size = 46 }: { size?: number }) {
             <path d="M24 1.6c8 0 13.7 3.7 16.9 9.4 3.2 5.8 2.8 13.2-.7 19.3-3.5 6.1-9.4 9.6-16.6 9.6-7 0-12.9-3.3-16.4-9.3C3.6 24.5 3.8 17 7.2 11.1 10.4 5.5 16 1.6 24 1.6Z" />
           </clipPath>
           <linearGradient id={base} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#FF5B4D" />
-            <stop offset="0.48" stopColor="#C98AF2" />
-            <stop offset="1" stopColor="#5B6BFF" />
+            <stop offset="0" stopColor="var(--color-radar-warm)" />
+            <stop offset="0.46" stopColor="var(--color-radar-violet)" />
+            <stop offset="1" stopColor="var(--color-radar-cool)" />
           </linearGradient>
           <radialGradient id={`${base}-glow`} cx="32%" cy="24%" r="78%">
             <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.5" />
@@ -57,10 +57,10 @@ export function EvaAvatar({ size = 46 }: { size?: number }) {
         </defs>
         <g clipPath={`url(#${clip})`}>
           <rect x="0" y="0" width="48" height="48" fill={`url(#${base})`} />
-          <ellipse cx="12" cy="15" rx="13" ry="11" className="eva-blob-a" fill="#FF8A6E" opacity="0.55" filter={`url(#${blur})`} />
-          <ellipse cx="37" cy="14" rx="11" ry="13" className="eva-blob-b" fill="#F0B6FF" opacity="0.5" filter={`url(#${blur})`} />
-          <ellipse cx="18" cy="37" rx="14" ry="10" className="eva-blob-c" fill="#7B6BFF" opacity="0.55" filter={`url(#${blur})`} />
-          <ellipse cx="38" cy="36" rx="10" ry="9" className="eva-blob-d" fill="#5B6BFF" opacity="0.55" filter={`url(#${blur})`} />
+          <ellipse cx="12" cy="15" rx="13" ry="11" className="eva-blob-a" fill="var(--color-radar-warm)" opacity="0.55" filter={`url(#${blur})`} />
+          <ellipse cx="37" cy="14" rx="11" ry="13" className="eva-blob-b" fill="var(--color-radar-violet)" opacity="0.45" filter={`url(#${blur})`} />
+          <ellipse cx="18" cy="37" rx="14" ry="10" className="eva-blob-c" fill="var(--color-radar-cool)" opacity="0.65" filter={`url(#${blur})`} />
+          <ellipse cx="38" cy="36" rx="10" ry="9" className="eva-blob-d" fill="var(--color-radar-violet)" opacity="0.7" filter={`url(#${blur})`} />
           <rect x="0" y="0" width="48" height="48" fill={`url(#${base}-glow)`} />
         </g>
         <path

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { Avatar } from '../bits'
 import { useStore } from '../store'
+import { messages } from '../content/messages'
 import {
   SPEC_EVOLIA_REFERENT, SPEC_EXTRA_COACHES, SPEC_GOALS, SPEC_NEXT_SESSIONS, coachFor, dom,
   type SpecCoach, type SpecDomainId,
@@ -126,12 +127,13 @@ function CoachCard({ coach, secondary, followed, onToggle, onContact }: {
   )
 }
 
-export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onContact, onToggleFollow, embedded = false }: {
+export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onContact, onOpenDossier, onToggleFollow, embedded = false }: {
   domainId: SpecDomainId
   followedIds: string[]
   focusCoachId?: string
   onBack: () => void
   onContact: (coachId: string) => void
+  onOpenDossier?: (coachId: string) => void
   onToggleFollow: (coachId: string) => void
   embedded?: boolean
 }) {
@@ -163,6 +165,7 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
   const nextSession = SPEC_NEXT_SESSIONS[goalCoach.id]
 
   const [manual, setManual] = useState(false)
+  const [history, setHistory] = useState<'7' | '28' | '90'>('7')
   const [mealOpen, setMealOpen] = useState(false)
   const [checkinOpen, setCheckinOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -185,13 +188,27 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
       {!embedded && <header className="domain-top">
         <button className="icon-btn" onClick={onBack} aria-label="Retour"><Icon name="chevron-left" size={20} /></button>
         <div>
-          <span className="domain-kicker">DOMAINE</span>
-          <h1>{domain.label}</h1>
+          <span className="domain-kicker">{focusCoach ? 'VOTRE COACH' : 'DOMAINE'}</span>
+          <h1>{focusCoach ? focusCoach.coach.name : domain.label}</h1>
+          {focusCoach && <span className="domain-focus-role">{focusCoach.coach.role}</span>}
         </div>
         <span className="domain-top-ico"><Icon name={domainIcon(domainId)} size={18} /></span>
       </header>}
 
       <div className="domain-body">
+        {focusCoach ? (
+          <section className="domain-section domain-dossier-entry">
+            <div className="domain-section-head">
+              <h2>Objectifs & paliers</h2>
+              <span>Avec {goalCoach.firstName}</span>
+            </div>
+            <p className="domain-dossier-lede">{messages.dossier.intro}</p>
+            <button className="btn btn-primary domain-dossier-cta" onClick={() => onOpenDossier?.(goalCoach.id)}>
+              <Icon name="file" size={14} /><span>{messages.dossier.open}</span><Icon name="arrow-right" size={13} />
+            </button>
+          </section>
+        ) : (
+          <>
         <section className="domain-section domain-goal">
           <div className="domain-section-head">
             <h2>Objectif clé</h2>
@@ -211,7 +228,7 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
             >
               {goalDone >= goalDef.total
                 ? <><Icon name="check" size={12} /> Palier atteint</>
-                : <>Enregistrer une avancée <Icon name="arrow-right" size={12} /></>}
+                : <>+ Enregistrer une avancée <Icon name="arrow-right" size={12} /></>}
             </button>
           </div>
         </section>
@@ -235,6 +252,64 @@ export function DomainPage({ domainId, followedIds, focusCoachId, onBack, onCont
               <div><strong>Prochain rendez-vous</strong><p>{nextSession ? `${nextSession.date} · ${nextSession.time} · ${nextSession.format}` : 'À planifier avec votre coach.'}</p></div>
             </li>
           </ol>
+        </section>
+          </>
+        )}
+
+        <section className="domain-section">
+          <div className="domain-section-head">
+            <h2>Comment ça marche ?</h2>
+            <span>En 3 temps</span>
+          </div>
+          <div className="domain-how">
+            <div><span>01</span><strong>Vous partagez</strong><p>Vos repères du quotidien, à la voix ou en un geste.</p></div>
+            <div><span>02</span><strong>{goalCoach.firstName} ajuste</strong><p>Le programme évolue selon votre énergie, sans injonction.</p></div>
+            <div><span>03</span><strong>Vous avancez</strong><p>Chaque palier validé est daté dans votre carnet.</p></div>
+          </div>
+        </section>
+
+        {!focusCoach && (
+          <section className="domain-section">
+            <div className="domain-section-head">
+              <h2>Jalons</h2>
+              <span>{goalPct}% du programme</span>
+            </div>
+            <div className="domain-milestones">
+              {['Point de départ', goalDef.objective, goalDef.next].map((label, index) => (
+                <div key={label} className={'domain-milestone' + (index < goalDone ? ' done' : '')}>
+                  <span>{index < goalDone ? <Icon name="check" size={11} /> : index + 1}</span>
+                  <div><strong>{label}</strong><em>{index === 0 ? 'Validé' : index < goalDone ? 'Atteint' : 'À venir'}</em></div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="domain-section">
+          <div className="domain-section-head">
+            <h2>Historique</h2>
+            <div className="domain-history-tabs" role="tablist" aria-label="Période de l’historique">
+              {(['7', '28', '90'] as const).map(range => (
+                <button key={range} role="tab" aria-selected={history === range} className={history === range ? 'on' : ''} onClick={() => setHistory(range)}>{range} j</button>
+              ))}
+            </div>
+          </div>
+          <div className="domain-history">
+            <div><span>Régularité</span><strong>{history === '7' ? '86' : history === '28' ? '78' : '74'}%</strong><small>{history} derniers jours</small></div>
+            <div><span>Énergie moyenne</span><strong>{history === '7' ? '3,9' : history === '28' ? '3,6' : '3,5'}<em>/ 5</em></strong><small>Ressenti partagé</small></div>
+            <div><span>Jalons validés</span><strong>{goalDone}<em>/ {goalDef.total}</em></strong><small>Sur la période</small></div>
+          </div>
+        </section>
+
+        <section className="domain-section">
+          <div className="domain-section-head">
+            <h2>Comptes-rendus partagés</h2>
+            <span>2 disponibles</span>
+          </div>
+          <div className="domain-reports">
+            <article><span className="domain-report-date">28 nov. 2026</span><strong>Point de mi-parcours</strong><p>{goalDef.objective} · {goalDone}/{goalDef.total} {goalDef.unit}. Le rythme est régulier, on conserve la même cadence.</p><em>Partagé par {goalCoach.firstName}</em></article>
+            <article><span className="domain-report-date">14 nov. 2026</span><strong>Premier bilan</strong><p>Un point de départ clair, des repères simples et un objectif tenable sur les prochaines semaines.</p><em>Partagé par {goalCoach.firstName}</em></article>
+          </div>
         </section>
 
         <section className="domain-section">

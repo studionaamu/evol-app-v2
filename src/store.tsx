@@ -11,6 +11,7 @@ import {
 type Role = 'coache' | 'coach'
 type Tab = 'hub' | 'ecosystem' | 'explorer' | 'carnet' | 'synergy' | 'profile'
 export type Theme = 'dark' | 'light'
+export type SourceChoice = 'connect' | 'manual'
 export type CoachSync = { agenda: boolean; signaux: boolean }
 export type EvaFeedbackStatus = 'saved' | 'done' | 'skipped'
 export type EvaFeedback = { status: EvaFeedbackStatus; reason?: string; at: number }
@@ -72,6 +73,10 @@ type Store = {
   setPersonalization: React.Dispatch<React.SetStateAction<Personalization>>
   goals: string[]
   setGoals: (goals: string[]) => void
+  objectives: Record<string, string>
+  setObjectives: React.Dispatch<React.SetStateAction<Record<string, string>>>
+  sourceChoices: Record<string, SourceChoice>
+  setSourceChoices: React.Dispatch<React.SetStateAction<Record<string, SourceChoice>>>
   theme: Theme
   setTheme: (theme: Theme) => void
   toggleTheme: () => void
@@ -93,6 +98,7 @@ type Store = {
   advanceGoal: (coachId: string, amount?: number) => void
   carnetNotes: CarnetNote[]
   addCarnetNote: (note: Omit<CarnetNote, 'id'> & { id?: string }) => void
+  removeCarnetNote: (id: string) => void
   quick: SpecQuickState
   updateQuick: (patch: Partial<SpecQuickState>) => void
   addWater: () => void
@@ -147,6 +153,8 @@ function initialTheme(): Theme {
 const ENTRIES_KEY = 'evol-v1-entries'
 const CHECKIN_KEY = 'evol-v1-checkin-date'
 const GOALS_KEY = 'evol-v1-goals'
+const OBJECTIVES_KEY = 'evol-v1-objectives'
+const SOURCE_CHOICES_KEY = 'evol-v1-source-choices'
 const EXTRA_COACH_KEY = 'evol-v1-extra-coaches'
 const GOAL_PROGRESS_KEY = 'evol-v1-goal-progress'
 const QUICK_KEY = 'evol-v1-quick'
@@ -273,13 +281,43 @@ function specCoachDomain(coachId: string): SpecDomainId {
 }
 
 function initialGoals(): string[] {
-  if (typeof window === 'undefined') return ['sport', 'mental']
+  if (typeof window === 'undefined') return []
   try {
     const raw = window.localStorage.getItem(GOALS_KEY)
     const parsed = raw ? JSON.parse(raw) : null
-    return Array.isArray(parsed) && parsed.every(item => typeof item === 'string') ? parsed : ['sport', 'mental']
+    if (Array.isArray(parsed) && parsed.every(item => typeof item === 'string')) return parsed
+    /* Le raccourci de démonstration garde un écosystème rempli. */
+    return new URLSearchParams(window.location.search).get('app') === '1' ? ['sport', 'mental'] : []
   } catch {
-    return ['sport', 'mental']
+    return []
+  }
+}
+
+function initialObjectives(): Record<string, string> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(OBJECTIVES_KEY)
+    const parsed = raw ? JSON.parse(raw) as unknown : null
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    )
+  } catch {
+    return {}
+  }
+}
+
+function initialSourceChoices(): Record<string, SourceChoice> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(SOURCE_CHOICES_KEY)
+    const parsed = raw ? JSON.parse(raw) as unknown : null
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, SourceChoice] => entry[1] === 'connect' || entry[1] === 'manual'),
+    )
+  } catch {
+    return {}
   }
 }
 
@@ -319,6 +357,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [coachSync, setCoachSync] = useState<CoachSync>({ agenda: true, signaux: true })
   const [personalization, setPersonalization] = useState<Personalization>(initialPersonalization)
   const [goals, setGoals] = useState<string[]>(initialGoals)
+  const [objectives, setObjectives] = useState<Record<string, string>>(initialObjectives)
+  const [sourceChoices, setSourceChoices] = useState<Record<string, SourceChoice>>(initialSourceChoices)
   const [theme, setTheme] = useState<Theme>(initialTheme)
   const [tab, setTab] = useState<Tab>('hub')
   const [threads, setThreads] = useState<Thread[]>(THREADS)
@@ -346,6 +386,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCarnetNotes(current => current.some(item => item.id === record.id) ? current : [record, ...current])
   }, [])
 
+  const removeCarnetNote = useCallback((id: string) => {
+    setCarnetNotes(current => current.filter(note => note.id !== id))
+  }, [])
+
   const advanceGoal = useCallback((coachId: string, amount = 1) => {
     const goal = SPEC_GOALS[coachId]
     if (!goal) return
@@ -367,6 +411,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const bookSession = useCallback((session: SpecSession) => {
     setNextSession(session)
     setEmptyPreview(false)
+    const domainId = session.domainId
+    if (domainId) setGoals(current => current.includes(domainId) ? current : [...current, domainId])
     setExtraCoachIds(current => current.includes(session.coachId) ? current : [...current, session.coachId])
     setThreads(current => {
       const confirmation = {
@@ -420,6 +466,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [goals])
 
   useEffect(() => {
+    try { window.localStorage.setItem(OBJECTIVES_KEY, JSON.stringify(objectives)) } catch { /* stockage indisponible */ }
+  }, [objectives])
+
+  useEffect(() => {
+    try { window.localStorage.setItem(SOURCE_CHOICES_KEY, JSON.stringify(sourceChoices)) } catch { /* stockage indisponible */ }
+  }, [sourceChoices])
+
+  useEffect(() => {
     try { window.localStorage.setItem(EXTRA_COACH_KEY, JSON.stringify(extraCoachIds)) } catch { /* stockage indisponible */ }
   }, [extraCoachIds])
 
@@ -448,12 +502,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [emptyPreview])
 
   useEffect(() => {
-    const root = document.documentElement
-    root.classList.toggle('dark', theme === 'dark')
-    root.dataset.theme = theme
-    root.style.colorScheme = theme
-    const meta = document.querySelector('meta[name=theme-color]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#101013' : '#F1EFF7')
     try { window.localStorage.setItem(THEME_KEY, theme) } catch { /* stockage indisponible */ }
   }, [theme])
 
@@ -498,13 +546,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     hideExplorer, setHideExplorer, coachSync, setCoachSync, program, setProgram,
     nextSession, bookSession, emptyPreview, setEmptyPreview,
     personalization, setPersonalization,
-    goals, setGoals,
+    goals, setGoals, objectives, setObjectives, sourceChoices, setSourceChoices,
     theme, setTheme, toggleTheme: () => setTheme(t => (t === 'dark' ? 'light' : 'dark')),
     threads, setThreads, followedCoachIds, setFollowedCoachIds, toggleFollowCoach,
     selectedRadarAxis, setSelectedRadarAxis,
     entries, setEntries, addEntries, checkinDate, setCheckinDate,
     extraCoachIds, setExtraCoachIds, goalProgress, advanceGoal,
-    carnetNotes, addCarnetNote, quick, updateQuick, addWater, toggleTask,
+    carnetNotes, addCarnetNote, removeCarnetNote, quick, updateQuick, addWater, toggleTask,
     devices, connectDevice, disconnectDevice,
     consent, setConsent, quizDomains, setQuizDomains,
     coachClient, setCoachClient,
@@ -513,14 +561,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setHideExplorer(false); setProgram(false); setCoachSync({ agenda: true, signaux: true })
       setNextSession(SPEC_NEXT_SESSION); setEmptyPreview(false)
       setPersonalization(DEFAULT_PERSONALIZATION)
-      setGoals([])
+      setGoals([]); setObjectives({}); setSourceChoices({})
       setThreads(THREADS); setFollowedCoachIds(['camille', 'nora'])
       setEntries(MOCK_ENTRIES); setCheckinDate(null)
       setExtraCoachIds([]); setGoalProgress(defaultGoalProgress()); setCarnetNotes(CARNET_SEED)
       setQuick(DEFAULT_QUICK); setDevices(DEFAULT_DEVICES)
       setConsent(DEFAULT_CONSENT); setQuizDomains([])
     },
-  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, goals, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program, nextSession, bookSession, emptyPreview, extraCoachIds, goalProgress, advanceGoal, carnetNotes, addCarnetNote, quick, updateQuick, addWater, toggleTask, devices, connectDevice, disconnectDevice])
+  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, goals, objectives, sourceChoices, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, program, nextSession, bookSession, emptyPreview, extraCoachIds, goalProgress, advanceGoal, carnetNotes, addCarnetNote, removeCarnetNote, quick, updateQuick, addWater, toggleTask, devices, connectDevice, disconnectDevice])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

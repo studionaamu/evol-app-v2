@@ -6,6 +6,7 @@ import { useStore } from './store'
 import { COACHES, type Coach, type Message, type Thread } from './data'
 import { EXPLORER_COACHES, coachProfile, explorerDomain } from './spec/explorerData'
 import { readCarnetNotes, specDomainLabel, type SpecSession } from './spec/data'
+import { messages } from './content/messages'
 
 const NEXT_BY_COACH: Record<string, string> = {
   camille: 'jeu. 4 déc. · 09:30',
@@ -539,7 +540,7 @@ export function Synergy({ onOpenChat, onExplore }: { onOpenChat: (coachId: strin
         )
       )}
 
-      <footer className="tab-footer">Messages privés · échanges chiffrés de bout en bout</footer>
+      <footer className="tab-footer">{messages.messages.privacy}</footer>
     </div>
   )
 }
@@ -554,6 +555,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
   const thread = threads.find(t => t.id === coachId) ?? threads.find(t => t.coachId === coachId)
   const [draft, setDraft] = useState('')
   const [managing, setManaging] = useState(false)
+  const [safety, setSafety] = useState<'reported' | 'blocked' | null>(null)
   const [notes] = useState(() => readCarnetNotes())
   const [call, setCall] = useState<CallKind | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
@@ -665,7 +667,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
                 ? `${students.length + 1} participants`
                 : group
                   ? `${group.memberIds.length} participants`
-                  : 'Répond habituellement sous 24h · Hors urgence'}
+                  : messages.messages.sla}
             </span>
           </div>
         </div>
@@ -674,6 +676,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
           <button className="chat-head-action" onClick={() => setCall('video')} aria-label="Appel visio"><Icon name="video" size={16} /></button>
         </div>
       </header>
+      {group && <p className="chat-sla">{messages.messages.sla}</p>}
 
       <div className="chat-body">
         <div className="chat-day">Aujourd’hui</div>
@@ -787,6 +790,20 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
                   ))}
                 </div>
               </>
+            )}
+            <div className="chat-safety">
+              <button className="chat-safety-link" onClick={() => setSafety('reported')}>
+                <Icon name="alert" size={14} /><span>{messages.messages.report}</span>
+              </button>
+              <button className="chat-safety-link" onClick={() => setSafety('blocked')}>
+                <Icon name="shield" size={14} /><span>{messages.messages.block}</span>
+              </button>
+            </div>
+            {safety && (
+              <p className="chat-safety-note" role="status">
+                <Icon name={safety === 'reported' ? 'check' : 'shield'} size={12} />
+                {safety === 'reported' ? messages.messages.reportDone : messages.messages.blockDone}
+              </p>
             )}
             <button className="btn btn-soft" onClick={() => setManaging(false)}>Terminé</button>
           </div>

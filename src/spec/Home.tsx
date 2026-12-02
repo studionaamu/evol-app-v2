@@ -8,6 +8,7 @@ import {
   type CarnetNote, type SpecDomainId, type SpecNotification, type SpecSession,
 } from './data'
 import { QuickEntrySheet } from './QuickEntry'
+import { messages } from '../content/messages'
 
 /* ============================================================
    ACCUEIL — quatre blocs essentiels, style éditorial aéré
@@ -53,8 +54,8 @@ export function SessionCard({ session = SPEC_NEXT_SESSION, onExplore }: {
       <section className="home-session home-session-empty">
         <span className="home-session-ico"><Icon name="calendar" size={16} /></span>
         <div className="home-session-copy">
-          <span>PROCHAINE SÉANCE</span>
-          <strong>Aucune séance planifiée pour le moment.</strong>
+          <span>{messages.home.nextSession}</span>
+          <strong>{messages.home.noSession}</strong>
           <em>Choisissez le rythme qui vous convient.</em>
         </div>
         <button className="home-session-empty-link" onClick={onExplore}>Explorer les coachs <Icon name="arrow-right" size={13} /></button>
@@ -68,14 +69,14 @@ export function SessionCard({ session = SPEC_NEXT_SESSION, onExplore }: {
         <div className="home-session-top">
           <span className="home-session-ico"><Icon name={remote ? 'video' : 'location'} size={16} /></span>
           <div className="home-session-copy">
-            <span>PROCHAINE SÉANCE</span>
+            <span>{messages.home.nextSession}</span>
             <strong>{session.title}</strong>
             <em>{session.date} · {session.time} · {session.coach}</em>
           </div>
           <span className={'home-session-format ' + session.format.toLowerCase()}>{session.format}</span>
         </div>
         <button className="home-session-cta" onClick={() => setOpen(true)}>
-          <span>{remote ? 'Rejoindre la visio' : 'Voir le lieu'}</span>
+          <span>{remote ? messages.home.join : messages.home.place}</span>
           <Icon name={remote ? 'video' : 'location'} size={15} />
         </button>
       </section>
@@ -96,7 +97,7 @@ export function SessionCard({ session = SPEC_NEXT_SESSION, onExplore }: {
             ) : (
               <button className="btn btn-primary session-sheet-cta" onClick={() => setJoined(true)}>
                 <Icon name={remote ? 'video' : 'location'} size={15} />
-                <span>{remote ? 'Rejoindre la visio' : 'Voir le lieu'}</span>
+                <span>{remote ? messages.home.join : messages.home.place}</span>
               </button>
             )}
             <button className="spec-skip" onClick={() => setOpen(false)}>Fermer</button>
@@ -108,7 +109,7 @@ export function SessionCard({ session = SPEC_NEXT_SESSION, onExplore }: {
 }
 
 /* ---- témoignages : carrousel éditorial mono-carte ---- */
-export function Testimonials({ title = 'Témoignages' }: { title?: string }) {
+export function Testimonials({ title = messages.home.testimonials }: { title?: string }) {
   const railRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
 
@@ -134,9 +135,9 @@ export function Testimonials({ title = 'Témoignages' }: { title?: string }) {
   }
 
   return (
-    <section className="home-section">
+    <section className="home-section home-testimonials-section">
       <div className="home-section-head">
-        <h2 className="home-section-title-gradient">{title}</h2>
+        <h2>{title}</h2>
         <span>{active + 1} / {SPEC_TESTIMONIALS.length}</span>
       </div>
       <div
@@ -360,7 +361,7 @@ const VOICE_DEMOS: { domain: SpecDomainId; transcript: string; summary: string[]
 const formatVoiceTime = (seconds: number) => `0:${String(seconds % 60).padStart(2, '0')}`
 
 export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void; empty?: boolean }) {
-  const { carnetNotes: notes, addCarnetNote, setEmptyPreview, setThreads, program } = useStore()
+  const { carnetNotes: notes, addCarnetNote, removeCarnetNote, setEmptyPreview, setThreads, program } = useStore()
   const [open, setOpen] = useState(true)
   const [filter, setFilter] = useState<SpecDomainId | 'all'>('all')
   const [draft, setDraft] = useState('')
@@ -373,6 +374,7 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
   const [voiceMode, setVoiceMode] = useState(false)
   const [detectedDomain, setDetectedDomain] = useState<SpecDomainId | null>(null)
   const [shared, setShared] = useState<string | null>(null)
+  const [lastAdded, setLastAdded] = useState<string | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const voiceIndex = useRef(0)
   const today = new Date().toISOString().slice(0, 10)
@@ -384,7 +386,7 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
   useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current) }, [])
   useEffect(() => {
     if (!saved && !shared) return
-    const timer = window.setTimeout(() => { setSaved(false); setShared(null) }, 2800)
+    const timer = window.setTimeout(() => { setSaved(false); setShared(null); setLastAdded(null) }, 5000)
     return () => window.clearTimeout(timer)
   }, [saved, shared])
 
@@ -421,7 +423,9 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
     const text = draft.trim()
     if (!text) return
     if (empty) setEmptyPreview(false)
+    const id = `note-${Date.now()}`
     addCarnetNote({
+      id,
       date: today,
       domain,
       text,
@@ -429,6 +433,7 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
       transcription: voiceMode,
       source: voiceMode ? 'voice' : 'manual',
     })
+    setLastAdded(id)
     setDraft('')
     setSummary('')
     setVoiceMode(false)
@@ -461,9 +466,9 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
           <Icon name="chevron-right" size={14} />
         </button>
         <div className="home-journal-actions">
-          <button className="home-journal-mic" onClick={recording ? finishRecording : startRecording} aria-label={recording ? 'Terminer l’enregistrement' : 'Enregistrer une note vocale'}>
+          <button className="home-journal-mic" onClick={recording ? finishRecording : startRecording} aria-label={recording ? 'Terminer l’enregistrement' : messages.home.record}>
             <Icon name={recording ? 'check' : 'mic'} size={13} />
-            <span>{recording ? 'Terminer' : 'Note vocale'}</span>
+            <span>{recording ? messages.home.finish : 'Note vocale'}</span>
           </button>
           {onQuick && <button className="home-journal-quick" onClick={onQuick}><Icon name="plus" size={12} /> Saisir</button>}
         </div>
@@ -554,7 +559,10 @@ export function JournalBlock({ onQuick, empty = false }: { onQuick?: () => void;
       </div>}
 
       {saved && createPortal(
-        <div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>Note enregistrée dans votre carnet.</span></div>,
+        <div className="v1-checkin-toast" role="status">
+          <Icon name="check" size={13} /><span>{messages.home.noteSaved}</span>
+          {lastAdded && <button className="toast-undo" onClick={() => { removeCarnetNote(lastAdded); setSaved(false); setLastAdded(null) }}>{messages.home.undo}</button>}
+        </div>,
         document.body,
       )}
       {shared && createPortal(
@@ -595,30 +603,26 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
       <div className="tab-page home-page">
         <header className="home-head">
           <div>
-            <p className="home-hello">Bonjour <span className="sig-name">{name}</span></p>
+            <p className="home-hello">{messages.common.hello} <span className="sig-name">{name}</span></p>
             <span className="home-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
           </div>
           <div className="home-head-actions">
-            <button className="home-quick" onClick={() => setQuickOpen(true)} aria-label="Ouvrir la saisie rapide">
-              <Icon name="plus" size={14} /><span>Saisir</span>
-            </button>
-            <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label="Notifications">
+            <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label={messages.common.notifications}>
               <Icon name="bell" size={19} />
               <i />
             </button>
           </div>
         </header>
 
+        <QuoteCard />
         <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
         <JournalBlock empty={emptyPreview} onQuick={() => setQuickOpen(true)} />
-        <Testimonials title="Témoignages inspirants" />
-        <QuoteCard />
       </div>
 
       <NotificationsSheet open={notifOpen} onClose={() => setNotifOpen(false)} onAction={onAction} />
       <QuickEntrySheet open={quickOpen} onClose={() => setQuickOpen(false)} onSaved={() => setQuickSaved(true)} />
       {quickSaved && createPortal(
-        <div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>Saisie enregistrée · radar et coachs à jour.</span></div>,
+        <div className="v1-checkin-toast" role="status"><Icon name="check" size={13} /><span>{messages.home.savedToast}</span></div>,
         document.body,
       )}
     </>

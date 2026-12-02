@@ -3,6 +3,7 @@ import { Icon } from '../Icon'
 import {
   PROGRAM_INTERLOCUTORS, PROGRAM_TIMELINE, PROGRAM_TIMELINE_12, SPEC_EVOLIA_REFERENT,
 } from './data'
+import { messages } from '../content/messages'
 
 const DEMO_CODES: Record<string, 6 | 12> = {
   'EVOLIA-6': 6,
@@ -49,13 +50,13 @@ export function ProgramCode({ onBack, onAccess }: {
       </header>
 
       <div className="spec-program-page">
-        <div className="prog-kicker">ACCÈS PAR INVITATION</div>
-        <h1>Votre code d’invitation.</h1>
+        <div className="prog-kicker">{messages.program.accessKicker}</div>
+        <h1>{messages.program.accessTitle}</h1>
         <p>Il vous a été remis par l’organisme prescripteur. Il ouvre votre parcours Evolia, sans passer par l’inscription classique.</p>
 
         <div className="spec-form-card">
           <label className="spec-field">
-            <span>Code d’invitation</span>
+            <span>{messages.program.codeLabel}</span>
             <input
               className="prog-code"
               autoFocus
@@ -71,7 +72,7 @@ export function ProgramCode({ onBack, onAccess }: {
             </em>
           </label>
           <button className="btn btn-primary" disabled={!code.trim() || checking} onClick={submit}>
-            <span>{checking ? 'Vérification…' : 'Ouvrir mon parcours'}</span>
+            <span>{checking ? 'Vérification…' : messages.program.open}</span>
             {!checking && <Icon name="arrow-right" size={16} />}
           </button>
           <div className="prog-demo-row">
@@ -106,13 +107,13 @@ export function ProgramHome({ onBack, onEnter, months = 6 }: {
     <div className="screen spec-onboarding spec-program-neutral">
       <header className="spec-onboarding-top">
         <button className="icon-btn" onClick={onBack} aria-label="Retour"><Icon name="chevron-left" size={19} /></button>
-        <span className="prog-badge"><Icon name="shield" size={11} /> PARCOURS {months} MOIS</span>
+        <span className="prog-badge"><Icon name="shield" size={11} /> {messages.program.months(months)}</span>
         <span style={{ width: 40 }} />
       </header>
 
       <div className="spec-program-page">
-        <div className="prog-kicker">BIENVENUE DANS VOTRE PARCOURS</div>
-        <h1>Votre parcours Evolia commence ici.</h1>
+        <div className="prog-kicker">{messages.program.welcome}</div>
+        <h1>{messages.program.welcomeTitle}</h1>
         <p>Un parcours de réinsertion coordonné, des repères simples et des interlocuteurs qui travaillent ensemble autour de vous.</p>
 
         <ol className="spec-program-steps">
@@ -123,7 +124,7 @@ export function ProgramHome({ onBack, onEnter, months = 6 }: {
 
         <section className="program-bilan" aria-label="Premier bilan planifié">
           <div className="program-bilan-top">
-            <span className="prog-badge"><Icon name="calendar" size={11} /> 1ER BILAN PLANIFIÉ</span>
+            <span className="prog-badge"><Icon name="calendar" size={11} /> {messages.program.firstBilan}</span>
             <span className="program-bilan-ref">{referent.firstName}</span>
           </div>
           <h2>Votre bilan initial est pré-programmé avec {referent.firstName}, votre référent EVOLIA.</h2>
@@ -170,7 +171,7 @@ export function ProgramHome({ onBack, onEnter, months = 6 }: {
         </section>
 
         <button className="spec-interlocutors-toggle" onClick={() => setInterlocutors(!interlocutors)} aria-expanded={interlocutors}>
-          <span><Icon name="users" size={16} /><strong>Mes interlocuteurs et ce qu’ils voient</strong></span>
+          <span><Icon name="users" size={16} /><strong>{messages.program.interlocutors}</strong></span>
           <Icon name="chevron-right" size={15} />
         </button>
         {interlocutors && (
@@ -186,7 +187,7 @@ export function ProgramHome({ onBack, onEnter, months = 6 }: {
         )}
 
         <div className="spec-program-footer">
-          <button className="btn btn-primary" onClick={onEnter}><span>Ouvrir mon espace</span><Icon name="arrow-right" size={16} /></button>
+          <button className="btn btn-primary" onClick={onEnter}><span>{messages.program.enter}</span><Icon name="arrow-right" size={16} /></button>
           <p className="prog-legal spec-program-legal"><Icon name="shield" size={11} /> Vos notes personnelles restent strictement confidentielles et inaccessibles aux organismes tiers.</p>
         </div>
       </div>

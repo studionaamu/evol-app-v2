@@ -665,9 +665,11 @@ export type Consent = {
   health: boolean       // données de santé (obligatoire pour coaching)
   journal: boolean      // journal IA / transcription
   shareCoach: boolean   // partage journal & signaux avec coachs
+  terms?: boolean       // acceptation des CGU
+  privacy?: boolean     // acceptation de la politique de confidentialité
 }
 
-export const DEFAULT_CONSENT: Consent = { account: false, health: false, journal: false, shareCoach: false }
+export const DEFAULT_CONSENT: Consent = { account: false, health: false, journal: false, shareCoach: false, terms: false, privacy: false }
 
 /* --- Nouvelles données : Vitrine Coach, Rapports EVA, Écosystème Coaché, Statistiques Coach --- */
 

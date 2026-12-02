@@ -14,7 +14,10 @@ import { HomeSpec } from './spec/Home'
 import { EvoliaHome } from './spec/Evolia'
 import { CarnetPage } from './spec/Carnet'
 import { EvaImmersive } from './spec/Eva'
-import { coachProfile } from './spec/explorerData'
+import { coachProfile, explorerDomain } from './spec/explorerData'
+import { DomainPage } from './spec/Domain'
+import { SharedDossier } from './spec/Dossier'
+import { themeCssVariables, themeTokens } from './design/tokens'
 
 type Phase = 'welcome' | 'goals' | 'objects' | 'start' | 'programCode' | 'programHome' | 'coachSignup' | 'app'
 
@@ -22,7 +25,9 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   const {
     role, setRole, setName, setGuest, tab, setTab,
     hideExplorer, setHideExplorer, program, goals,
-    threads, setThreads, reset, setProgram,
+    threads, setThreads, setProgram,
+    setGoals, setObjectives, setSourceChoices,
+    extraCoachIds, setExtraCoachIds,
     theme,
   } = useStore()
   const [phase, setPhase] = useState<Phase>(initialPhase)
@@ -30,27 +35,29 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   const [coachThreadId, setCoachThreadId] = useState<string | null>(null)
   const [coachVSub, setCoachVSub] = useState<VitrineSub>('business')
   const [coachView, setCoachView] = useState<Coach | null>(null)
+  const [dossierCoachId, setDossierCoachId] = useState<string | null>(null)
+  const [coachPageId, setCoachPageId] = useState<string | null>(null)
   const [chatId, setChatId] = useState<string | null>(null)
   const [exerciseId, setExerciseId] = useState<string | null>(null)
   const [eva, setEva] = useState<{ open: boolean; prefill?: string }>({ open: false })
   const [explorerPreset, setExplorerPreset] = useState<string[] | null>(null)
   const [programMonths, setProgramMonths] = useState<6 | 12>(6)
 
-  /* Le parcours coach reprend exactement l’interface sombre du parcours classique,
-     sans modifier la préférence de thème enregistrée pour le parcours coaché. */
+  /* Le parcours coach reprend l’interface sombre sans modifier la préférence
+     enregistrée du parcours coaché. Les tokens sont appliqués au document. */
   useEffect(() => {
+    const isCoachSurface = role === 'coach' || phase === 'coachSignup'
+    const effectiveTheme = isCoachSurface ? 'dark' : theme
     const root = document.documentElement
-    if (role === 'coach' || phase === 'coachSignup') {
-      root.classList.add('dark')
-      root.dataset.theme = 'dark'
-      root.style.colorScheme = 'dark'
-    } else if (theme === 'light') {
-      root.classList.remove('dark')
-      root.dataset.theme = 'light'
-      root.style.colorScheme = 'light'
+    root.classList.toggle('dark', effectiveTheme === 'dark')
+    root.dataset.theme = effectiveTheme
+    root.style.colorScheme = effectiveTheme
+    for (const [key, value] of Object.entries(themeCssVariables(effectiveTheme))) {
+      root.style.setProperty(key, value)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role, phase])
+    const meta = document.querySelector('meta[name=theme-color]')
+    if (meta) meta.setAttribute('content', themeTokens[effectiveTheme].color.bg.base)
+  }, [role, phase, theme])
 
   const openEva = (prefill?: string) => setEva({ open: true, prefill })
 
@@ -85,13 +92,11 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     { id: 'vitrine', icon: 'store', label: 'Vitrine' },
     { id: 'clients', icon: 'chart', label: 'Suivi' },
     { id: 'messagerie', icon: 'chat', label: 'Messages' },
-    { id: 'reglages', icon: 'gear', label: 'Réglages' },
   ] as const
+  /* Quatre entrées + l’orbe EVA : la barre reste lisible sur 360 px. */
   const mainTabs: MainTab[] = [
     { id: 'hub', icon: 'home', label: 'Accueil' },
-    ...(program ? [{ id: 'carnet' as const, icon: 'edit' as const, label: 'Carnet' }] : []),
     { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
-    ...(!program && !hideExplorer ? [{ id: 'explorer' as const, icon: 'compass' as const, label: 'Explorer' }] : []),
     { id: 'synergy', icon: 'chat', label: 'Messages' },
     { id: 'profile', icon: 'user', label: 'Réglages' },
   ]
@@ -103,6 +108,30 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
 
   if (exerciseId) return <PlayerScreen id={exerciseId} onExit={() => setExerciseId(null)} />
   if (chatId) return <ChatScreen coachId={chatId} onBack={() => setChatId(null)} />
+  if (dossierCoachId) {
+    return (
+      <SharedDossier
+        coachId={dossierCoachId}
+        onBack={() => setDossierCoachId(null)}
+        onContact={coachId => { setDossierCoachId(null); setTab('synergy'); openChat(coachId) }}
+      />
+    )
+  }
+  if (coachPageId) {
+    const profile = coachProfile(coachPageId)
+    const domainId = (profile ? explorerDomain(profile) : 'Sport')?.toLowerCase() as 'sport' | 'nutrition' | 'mental' | 'organisation'
+    return (
+      <DomainPage
+        domainId={domainId}
+        focusCoachId={coachPageId}
+        followedIds={extraCoachIds}
+        onBack={() => setCoachPageId(null)}
+        onContact={coachId => { setCoachPageId(null); setTab('synergy'); openChat(coachId) }}
+        onOpenDossier={coachId => setDossierCoachId(coachId)}
+        onToggleFollow={coachId => setExtraCoachIds(current => current.includes(coachId) ? current.filter(id => id !== coachId) : [...current, coachId])}
+      />
+    )
+  }
   if (coachView) return (
     <CoachScreen
       coach={coachView}
@@ -114,7 +143,9 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
 
   if (phase === 'welcome') return (
     <WelcomeScreen
-      onAccount={() => { setGuest(false); setName('Alex'); setPhase('goals') }}
+      onAccount={() => {
+        setGuest(false); setName('Alex'); setGoals([]); setObjectives({}); setSourceChoices({}); setPhase('goals')
+      }}
       onCoach={() => setPhase('coachSignup')}
       onProgramme={() => setPhase('programCode')}
     />
@@ -137,7 +168,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
   if (phase === 'start') return (
     <StartScreen
       onBack={() => setPhase('objects')}
-      onEnter={() => { setHideExplorer(false); setProgram(false); setRole('coache'); setExplorerPreset(null); setTab('hub'); setPhase('app') }}
+      onEnter={() => { setHideExplorer(false); setProgram(false); setRole('coache'); setExplorerPreset(null); setTab('ecosystem'); setPhase('app') }}
       onFindCoach={() => {
         setHideExplorer(false); setProgram(false); setRole('coache')
         setExplorerPreset(goals)
@@ -176,7 +207,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
         <CoachSpace
           coachTab={coachTab}
           onChangeCoachTab={setCoachTab}
-          onExit={() => { setCoachThreadId(null); setRole('coache'); reset() }}
+          onExit={() => { setCoachThreadId(null); setRole('coache') }}
           onOpenEva={openEva}
           activeThreadId={coachThreadId}
           onChangeThread={setCoachThreadId}
@@ -235,10 +266,8 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
           <EcosystemSpec
             program={program}
             onContactCoach={(coachId) => { setTab('synergy'); openChat(coachId) }}
-            onOpenCoach={(coachId) => {
-              const coach = coachProfile(coachId)
-              if (coach) setCoachView(coach)
-            }}
+            onOpenCoach={coachId => setCoachPageId(coachId)}
+            onOpenDossier={coachId => setDossierCoachId(coachId)}
             onExplore={() => setTab('explorer')}
             onOpenSettings={() => setTab('profile')}
           />

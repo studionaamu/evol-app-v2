@@ -1,13 +1,123 @@
-/* Tokens sémantiques EVOL — source unique pour la nouvelle interface.
-   Les noms suivent les variables Figma et sont exposés en CSS custom properties. */
+/* Tokens sémantiques EVOL — source unique des couleurs, rayons, ombres et mouvements.
+   Le parcours coaché utilise le thème clair par défaut ; l'espace coach force le sombre.
+   Les exports `tokens` et `cssVariables` restent l'alias sombre consommé par la V2
+   jusqu'à sa convergence dans le parcours principal. */
 
-export const tokens = {
+export type ThemeName = 'light' | 'dark'
+
+const typography = {
+  fontSans: '"Outfit", "Poppins", system-ui, -apple-system, sans-serif',
+  /* Une seule famille pour les trois parcours (Classique, Evolia, Coach). */
+  fontDisplay: '"Outfit", "Poppins", system-ui, -apple-system, sans-serif',
+  size: {
+    xs: '12px',
+    sm: '14px',
+    md: '16px',
+    lg: '20px',
+    xl: '28px',
+    display: '34px',
+  },
+  weight: { regular: 400, semibold: 600 },
+  line: { tight: 1.1, normal: 1.4, loose: 1.55 },
+} as const
+
+const space = {
+  1: '4px',
+  2: '8px',
+  3: '12px',
+  4: '16px',
+  5: '20px',
+  6: '24px',
+  7: '32px',
+  8: '40px',
+  9: '48px',
+} as const
+
+const radius = {
+  xs: '8px',
+  sm: '12px',
+  md: '16px',
+  lg: '20px',
+  xl: '24px',
+  pill: '9999px',
+} as const
+
+const motion = {
+  press: '120ms',
+  fast: '120ms',
+  base: '200ms',
+  slow: '300ms',
+  sheet: '300ms',
+  radar: '500ms',
+  easing: 'cubic-bezier(0.2, 0, 0, 1)',
+} as const
+
+const icon = { sm: '16px', md: '20px', lg: '24px', xl: '32px' } as const
+const breakpoint = { compact: 360, reference: 390, phoneMax: 430, tablet: 768 } as const
+
+/* Dégradé de marque historique : il porte la tagline, le prénom, le radar et EVA. */
+const signatureGradient = 'linear-gradient(100deg, #FF5B4D 0%, #C98AF2 46%, #5B6BFF 100%)'
+
+const light = {
   color: {
     bg: {
-      base: '#0D1015',
-      elevated: '#151A23',
-      soft: '#1A202B',
-      deep: '#090C11',
+      base: '#FAFAFA',
+      elevated: '#FFFFFF',
+      soft: '#F4F4F5',
+      deep: '#F4F4F5',
+    },
+    text: {
+      primary: '#111827',
+      secondary: '#4B5563',
+      muted: '#6B7280',
+      inverse: '#FFFFFF',
+    },
+    border: {
+      subtle: '#E4E4E7',
+      strong: '#D4D4D8',
+    },
+    radar: {
+      warm: '#FF5B4D',
+      violet: '#C98AF2',
+      cool: '#5B6BFF',
+    },
+    accent: {
+      warm: '#1E3A5F',
+      violet: '#272B40',
+      cool: '#334155',
+      mint: '#1E3A5F',
+      sand: '#4B5563',
+      evolia: '#65000B',
+    },
+    action: {
+      bg: '#09090B',
+      text: '#FFFFFF',
+    },
+  },
+  gradient: {
+    brand: 'linear-gradient(135deg, #1E3A5F 0%, #272B40 100%)',
+    signature: signatureGradient,
+    brandContrast: signatureGradient,
+    glass: 'linear-gradient(145deg, rgba(255,255,255,0.72), rgba(255,255,255,0.42))',
+    surface: 'linear-gradient(145deg, #FFFFFF 0%, #F4F4F5 100%)',
+    page: 'linear-gradient(180deg, #FAFAFA 0%, #F4F4F5 100%)',
+    secondary: 'linear-gradient(135deg, #334155 0%, #1F2937 100%)',
+    program: 'linear-gradient(135deg, #65000B 0%, #26141E 100%)',
+  },
+  shadow: {
+    card: '0 1px 2px rgba(17, 24, 39, 0.04)',
+    float: '0 10px 30px rgba(17, 24, 39, 0.08)',
+    sheet: '0 -16px 48px rgba(17, 24, 39, 0.12)',
+  },
+} as const
+
+const dark = {
+  color: {
+    bg: {
+      base: '#0D0F13',
+      elevated: '#15181E',
+      soft: '#1E222B',
+      deep: '#090B0F',
     },
     text: {
       primary: '#F3F4F6',
@@ -16,8 +126,8 @@ export const tokens = {
       inverse: '#FFFFFF',
     },
     border: {
-      subtle: 'rgba(226, 230, 236, 0.12)',
-      strong: 'rgba(226, 230, 236, 0.20)',
+      subtle: 'rgba(226, 230, 236, 0.10)',
+      strong: 'rgba(226, 230, 236, 0.18)',
     },
     radar: {
       warm: '#FF5B4D',
@@ -25,117 +135,143 @@ export const tokens = {
       cool: '#5B6BFF',
     },
     accent: {
-      warm: '#334155',
-      violet: '#1E3A5F',
-      cool: '#1E3A5F',
-      mint: '#334155',
-      sand: '#1F2937',
+      warm: '#1E3A5F',
+      violet: '#272B40',
+      cool: '#334155',
+      mint: '#1E3A5F',
+      sand: '#4B5563',
+      evolia: '#65000B',
+    },
+    action: {
+      bg: '#F3F4F6',
+      text: '#09090B',
     },
   },
   gradient: {
     brand: 'linear-gradient(135deg, #1E3A5F 0%, #272B40 100%)',
+    signature: signatureGradient,
+    brandContrast: signatureGradient,
     glass: 'linear-gradient(145deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02))',
-    surface: 'linear-gradient(145deg, #1A202B 0%, #151A23 100%)',
-    page: 'linear-gradient(180deg, #0D1015 0%, #151A23 100%)',
+    surface: 'linear-gradient(145deg, #1B1F27 0%, #15181E 100%)',
+    page: 'linear-gradient(180deg, #0D0F13 0%, #15181E 100%)',
     secondary: 'linear-gradient(135deg, #334155 0%, #1F2937 100%)',
     program: 'linear-gradient(135deg, #65000B 0%, #26141E 100%)',
   },
-  typography: {
-    fontSans: '"Outfit", "Poppins", system-ui, -apple-system, sans-serif',
-    fontDisplay: '"Outfit", "Space Grotesk", "Poppins", sans-serif',
-    size: {
-      xs: '11px',
-      sm: '12px',
-      md: '15px',
-      lg: '18px',
-      xl: '24px',
-      display: '34px',
-    },
-    weight: { regular: 300, medium: 500, semibold: 600 },
-    line: { tight: 1.05, normal: 1.45, loose: 1.6 },
-  },
-  space: {
-    1: '4px',
-    2: '8px',
-    3: '12px',
-    4: '16px',
-    5: '20px',
-    6: '24px',
-    7: '32px',
-    8: '40px',
-    9: '48px',
-  },
-  radius: {
-    xs: '10px',
-    sm: '14px',
-    md: '18px',
-    lg: '24px',
-    xl: '30px',
-    pill: '999px',
-  },
   shadow: {
-    card: '0 1px 2px rgba(0,0,0,.24), 0 14px 34px rgba(0,0,0,.24)',
-    float: '0 18px 48px rgba(0,0,0,.42)',
-    sheet: '0 -24px 70px rgba(0,0,0,.55)',
+    card: '0 1px 2px rgba(0, 0, 0, 0.24)',
+    float: '0 10px 30px rgba(0, 0, 0, 0.32)',
+    sheet: '0 -16px 48px rgba(0, 0, 0, 0.42)',
   },
-  motion: {
-    fast: '160ms',
-    base: '260ms',
-    slow: '420ms',
-    radar: '520ms',
-    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-  },
-  icon: { sm: '16px', md: '20px', lg: '24px', xl: '32px' },
-  breakpoint: { compact: 360, reference: 390, phoneMax: 430, tablet: 768 },
 } as const
 
-export const cssVariables: Record<string, string> = {
-  '--color-bg-base': tokens.color.bg.base,
-  '--color-bg-elevated': tokens.color.bg.elevated,
-  '--color-bg-soft': tokens.color.bg.soft,
-  '--color-bg-deep': tokens.color.bg.deep,
-  '--color-text-primary': tokens.color.text.primary,
-  '--color-text-secondary': tokens.color.text.secondary,
-  '--color-text-muted': tokens.color.text.muted,
-  '--color-text-inverse': tokens.color.text.inverse,
-  '--color-border-subtle': tokens.color.border.subtle,
-  '--color-border-strong': tokens.color.border.strong,
-  '--color-radar-warm': tokens.color.radar.warm,
-  '--color-radar-violet': tokens.color.radar.violet,
-  '--color-radar-cool': tokens.color.radar.cool,
-  '--color-accent-warm': tokens.color.accent.warm,
-  '--color-accent-violet': tokens.color.accent.violet,
-  '--color-accent-cool': tokens.color.accent.cool,
-  '--color-accent-mint': tokens.color.accent.mint,
-  '--color-accent-sand': tokens.color.accent.sand,
-  '--gradient-brand': tokens.gradient.brand,
-  '--gradient-glass': tokens.gradient.glass,
-  '--gradient-surface': tokens.gradient.surface,
-  '--gradient-page': tokens.gradient.page,
-  '--gradient-secondary': tokens.gradient.secondary,
-  '--gradient-program': tokens.gradient.program,
-  '--font-sans': tokens.typography.fontSans,
-  '--font-display': tokens.typography.fontDisplay,
-  '--space-1': tokens.space[1],
-  '--space-2': tokens.space[2],
-  '--space-3': tokens.space[3],
-  '--space-4': tokens.space[4],
-  '--space-5': tokens.space[5],
-  '--space-6': tokens.space[6],
-  '--space-7': tokens.space[7],
-  '--space-8': tokens.space[8],
-  '--radius-xs': tokens.radius.xs,
-  '--radius-sm': tokens.radius.sm,
-  '--radius-md': tokens.radius.md,
-  '--radius-lg': tokens.radius.lg,
-  '--radius-xl': tokens.radius.xl,
-  '--radius-pill': tokens.radius.pill,
-  '--shadow-card': tokens.shadow.card,
-  '--shadow-float': tokens.shadow.float,
-  '--shadow-sheet': tokens.shadow.sheet,
-  '--motion-fast': tokens.motion.fast,
-  '--motion-base': tokens.motion.base,
-  '--motion-slow': tokens.motion.slow,
-  '--motion-radar': tokens.motion.radar,
-  '--ease-out': tokens.motion.easing,
+export const themeTokens = {
+  light: {
+    ...light,
+    typography,
+    space,
+    radius,
+    motion,
+    icon,
+    breakpoint,
+  },
+  dark: {
+    ...dark,
+    typography,
+    space,
+    radius,
+    motion,
+    icon,
+    breakpoint,
+  },
+} as const
+
+/** Alias sombre historique, consommé par la V2 jusqu'à sa convergence. */
+export const tokens = themeTokens.dark
+
+export function themeCssVariables(theme: ThemeName): Record<string, string> {
+  const t = themeTokens[theme]
+  return {
+    '--color-bg-base': t.color.bg.base,
+    '--color-bg-elevated': t.color.bg.elevated,
+    '--color-bg-soft': t.color.bg.soft,
+    '--color-bg-deep': t.color.bg.deep,
+    '--color-text-primary': t.color.text.primary,
+    '--color-text-secondary': t.color.text.secondary,
+    '--color-text-muted': t.color.text.muted,
+    '--color-text-inverse': t.color.text.inverse,
+    '--color-border-subtle': t.color.border.subtle,
+    '--color-border-strong': t.color.border.strong,
+    '--color-radar-warm': t.color.radar.warm,
+    '--color-radar-violet': t.color.radar.violet,
+    '--color-radar-cool': t.color.radar.cool,
+    '--color-accent-warm': t.color.accent.warm,
+    '--color-accent-violet': t.color.accent.violet,
+    '--color-accent-cool': t.color.accent.cool,
+    '--color-accent-mint': t.color.accent.mint,
+    '--color-accent-sand': t.color.accent.sand,
+    '--color-accent-evolia': t.color.accent.evolia,
+    '--gradient-brand': t.gradient.brand,
+    '--gradient-brand-contrast': t.gradient.brandContrast,
+    '--gradient-signature': t.gradient.signature,
+    '--gradient-glass': t.gradient.glass,
+    '--gradient-surface': t.gradient.surface,
+    '--gradient-page': t.gradient.page,
+    '--gradient-secondary': t.gradient.secondary,
+    '--gradient-program': t.gradient.program,
+    '--font-sans': t.typography.fontSans,
+    '--font-display': t.typography.fontDisplay,
+    '--space-1': t.space[1],
+    '--space-2': t.space[2],
+    '--space-3': t.space[3],
+    '--space-4': t.space[4],
+    '--space-5': t.space[5],
+    '--space-6': t.space[6],
+    '--space-7': t.space[7],
+    '--space-8': t.space[8],
+    '--radius-xs': t.radius.xs,
+    '--radius-sm': t.radius.sm,
+    '--radius-md': t.radius.md,
+    '--radius-lg': t.radius.lg,
+    '--radius-xl': t.radius.xl,
+    '--radius-pill': t.radius.pill,
+    '--shadow-card': t.shadow.card,
+    '--shadow-float': t.shadow.float,
+    '--shadow-sheet': t.shadow.sheet,
+    '--motion-fast': t.motion.fast,
+    '--motion-press': t.motion.press,
+    '--motion-base': t.motion.base,
+    '--motion-slow': t.motion.slow,
+    '--motion-radar': t.motion.radar,
+    '--ease-out': t.motion.easing,
+
+    /* Alias historiques consommés par les feuilles Classique. */
+    '--bg': t.color.bg.base,
+    '--bg-elev': t.color.bg.elevated,
+    '--bg-soft': t.color.bg.soft,
+    '--ink': t.color.text.primary,
+    '--ink-2': t.color.text.secondary,
+    '--ink-3': t.color.text.muted,
+    '--line': t.color.border.subtle,
+    '--line-strong': t.color.border.strong,
+    '--grad': t.gradient.brand,
+    '--grad-signature': t.gradient.signature,
+    '--grad-brand-contrast': t.gradient.brandContrast,
+    '--login-tagline-grad': t.gradient.signature,
+    '--accent-grad': t.gradient.brand,
+    '--page-grad': t.gradient.page,
+    '--surface-grad': t.gradient.surface,
+    '--secondary-grad': t.gradient.secondary,
+    '--program-grad': t.gradient.program,
+    '--eva-grad': t.gradient.signature,
+    '--r-card': t.radius.lg,
+    '--r-btn': t.radius.sm,
+    '--sans': t.typography.fontSans,
+    '--disp': t.typography.fontDisplay,
+    '--brand-red': t.color.accent.evolia,
+    '--brand-blue': t.color.accent.violet,
+    '--brand-purple': t.color.accent.cool,
+  }
 }
+
+/** Alias sombre historique, consommé par les écrans V2 et legacy. */
+export const cssVariables: Record<string, string> = themeCssVariables('dark')
