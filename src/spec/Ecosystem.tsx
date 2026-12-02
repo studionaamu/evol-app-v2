@@ -397,9 +397,7 @@ function GoalCard({ active, progress, onAdvance }: {
       <div className="eco-goal-foot">
         <span>{pct}% · {done}/{goal.total} {goal.unit}</span>
         <button className={'eco-advance' + (complete ? ' done' : '')} onClick={onAdvance} disabled={complete}>
-          {complete
-            ? <><Icon name="check" size={12} /> Palier atteint</>
-            : <>Enregistrer une avancée <Icon name="arrow-right" size={12} /></>}
+          <Icon name={complete ? 'check' : 'plus'} size={12} /> Enregistrer une avancée
         </button>
       </div>
       <p className="eco-next-step"><span>Prochain palier</span> {goal.next}</p>
