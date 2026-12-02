@@ -235,6 +235,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
             program={program}
             onContactCoach={(coachId) => { setTab('synergy'); openChat(coachId) }}
             onExplore={() => setTab('explorer')}
+            onOpenSettings={() => setTab('profile')}
           />
         )}
         {tab === 'explorer' && !hideExplorer && (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../Icon'
 import { Avatar } from '../bits'
@@ -108,34 +108,66 @@ export function SessionCard({ session = SPEC_NEXT_SESSION, onExplore }: {
   )
 }
 
-/* ---- témoignages inspirants : vidéos, articles et récits ---- */
+/* ---- témoignages : carrousel éditorial mono-carte ---- */
 export function Testimonials({ title = 'Témoignages' }: { title?: string }) {
+  const railRef = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+
+  const scrollTo = (index: number) => {
+    const rail = railRef.current
+    const card = rail?.children[index] as HTMLElement | undefined
+    if (!rail || !card) return
+    rail.scrollTo({ left: card.offsetLeft - rail.offsetLeft, behavior: 'smooth' })
+    setActive(index)
+  }
+
+  const trackActive = () => {
+    const rail = railRef.current
+    if (!rail) return
+    const cards = Array.from(rail.children) as HTMLElement[]
+    let nearest = 0
+    let distance = Number.POSITIVE_INFINITY
+    cards.forEach((card, index) => {
+      const next = Math.abs(card.offsetLeft - rail.offsetLeft - rail.scrollLeft)
+      if (next < distance) { distance = next; nearest = index }
+    })
+    setActive(nearest)
+  }
+
   return (
     <section className="home-section">
       <div className="home-section-head">
         <h2>{title}</h2>
-        <span>Glissez pour explorer</span>
+        <span>{active + 1} / {SPEC_TESTIMONIALS.length}</span>
       </div>
-      <div className="home-testimonials" tabIndex={0} aria-label="Témoignages et contenus inspirants">
+      <div
+        className="home-testimonials home-testimonials-editorial"
+        ref={railRef}
+        onScroll={trackActive}
+        tabIndex={0}
+        aria-label="Témoignages inspirants"
+      >
         {SPEC_TESTIMONIALS.map(item => (
-          <article className="home-testimonial" key={item.name}>
-            <div className="home-testimonial-cover">
-              <img src={item.cover} alt="" loading="lazy" />
-              <span className="home-testimonial-format">{item.format}</span>
-              {item.format === 'Vidéo' && (
-                <span className="home-testimonial-play" aria-hidden><Icon name="play" size={14} /></span>
-              )}
-              {item.duration && <span className="home-testimonial-duration">{item.duration}</span>}
-            </div>
-            <div className="home-testimonial-body">
-              <strong className="home-testimonial-title">{item.title}</strong>
-              <p>{item.text}</p>
-              <div className="home-testimonial-author">
-                <Avatar hue="28" initials={item.name.slice(0, 1)} photo={item.photo} size={24} />
-                <span>{item.name} · {item.domain} avec {item.coach}</span>
-              </div>
+          <article className="home-testimonial home-testimonial-editorial" key={item.name}>
+            <strong className="home-testimonial-result">{item.result}</strong>
+            <p className="home-testimonial-quote">« {item.text} »</p>
+            <div className="home-testimonial-signature">
+              <Avatar hue="28" initials={item.name.slice(0, 1)} photo={item.photo} size={28} />
+              <span className="home-testimonial-name">{item.name}</span>
+              <span className="home-testimonial-domain">{item.domain}</span>
             </div>
           </article>
+        ))}
+      </div>
+      <div className="home-testimonial-pagination" aria-label="Choisir un témoignage">
+        {SPEC_TESTIMONIALS.map((item, index) => (
+          <button
+            key={item.name}
+            className={'home-testimonial-mark' + (active === index ? ' on' : '')}
+            onClick={() => scrollTo(index)}
+            aria-label={`Témoignage ${index + 1} : ${item.name}`}
+            aria-current={active === index ? 'true' : undefined}
+          />
         ))}
       </div>
     </section>

@@ -4,7 +4,6 @@ import logoUrl from '../assets/evol-logo.png'
 import { ThemeToggle } from '../bits'
 import { useStore } from '../store'
 import { SPEC_DOMAINS, type SpecDomainId } from './data'
-import { Testimonials } from './Home'
 
 /* ============================================================
    CONNEXION — équilibre vertical, 3 SSO, une seule mention légale
@@ -32,34 +31,41 @@ export function WelcomeScreen({ onAccount, onCoach, onProgramme }: {
         <div className="login-logo" aria-label="Evol">
           <img src={logoUrl} alt="EVOL" />
         </div>
-        <p className="login-tagline">votre évolution, vos succès</p>
+        <p className="login-tagline">Votre équilibre, enfin au même endroit.</p>
       </div>
 
       <div className="login-actions">
         <button className="login-sso primary" onClick={() => onAccount()}>
           <AppleIcon size={19} /><span>Continuer avec Apple</span>
         </button>
-        <button className="login-sso" onClick={() => onAccount()}>
+        <button className="login-sso primary" onClick={() => onAccount()}>
           <GoogleIcon size={18} /><span>Continuer avec Google</span>
         </button>
-        <button className="login-sso" onClick={() => setMailOpen(v => !v)} aria-expanded={mailOpen}>
+        <button className="login-sso primary" onClick={() => setMailOpen(v => !v)} aria-expanded={mailOpen}>
           <Icon name="send" size={17} /><span>Continuer avec une adresse e-mail</span>
         </button>
 
         {mailOpen && (
           <div className="login-mail">
-            <input
-              className="login-mail-input"
-              type="email"
-              autoFocus
-              placeholder="prenom@exemple.com"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && email.includes('@')) onAccount(email.trim()) }}
-            />
-            <button className="login-sso primary" disabled={!email.includes('@')} onClick={() => onAccount(email.trim())}>
-              <span>Continuer par e-mail</span><Icon name="arrow-right" size={16} />
-            </button>
+            <div className="login-mail-field">
+              <input
+                className="login-mail-input"
+                type="email"
+                autoFocus
+                placeholder="prenom@exemple.com"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && email.includes('@')) onAccount(email.trim()) }}
+              />
+              <button
+                className="login-mail-go"
+                disabled={!email.includes('@')}
+                onClick={() => onAccount(email.trim())}
+                aria-label="Continuer par e-mail"
+              >
+                <Icon name="arrow-right" size={16} />
+              </button>
+            </div>
           </div>
         )}
 
@@ -69,12 +75,8 @@ export function WelcomeScreen({ onAccount, onCoach, onProgramme }: {
       </div>
 
       <div className="login-links">
-        <button onClick={onCoach}><Icon name="user" size={14} /> Vous êtes coach ?</button>
-        <button onClick={onProgramme}><Icon name="lock" size={14} /> Le programme EVOLIA</button>
-      </div>
-
-      <div className="login-testimonials">
-        <Testimonials title="Ils avancent avec Evol" />
+        <button onClick={onCoach}>Vous êtes coach ?</button>
+        <button onClick={onProgramme}>Le programme EVOLIA</button>
       </div>
     </div>
   )

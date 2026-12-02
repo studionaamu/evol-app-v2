@@ -213,6 +213,7 @@ export type SpecTestimonial = {
   domain: string
   coach: string
   photo: string
+  result: string
   text: string
   format: 'Vidéo' | 'Article' | 'Témoignage'
   title: string
@@ -224,35 +225,40 @@ export const SPEC_TESTIMONIALS: SpecTestimonial[] = [
   {
     name: 'Sarah', domain: 'Sport', coach: 'Marc',
     photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&q=80&auto=format&fit=crop',
-    text: 'J’ai retrouvé une mobilité que je croyais perdue. Trois séances, déjà moins de raideur le matin.',
+    result: 'Mobilité retrouvée en 3 séances',
+    text: 'Trois séances, et déjà moins de raideur le matin.',
     format: 'Vidéo', title: 'Bouger sans se faire mal', duration: '2 min',
     cover: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=640&q=80&auto=format&fit=crop',
   },
   {
     name: 'Thomas', domain: 'Nutrition', coach: 'Nora',
     photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&q=80&auto=format&fit=crop',
-    text: 'Aucun interdit, juste des repères. Pour la première fois, je tiens un rythme sans y penser.',
+    result: '− 4 kg sans restriction ni comptage imposé',
+    text: 'Aucun interdit, juste des repères. Je tiens enfin un rythme.',
     format: 'Article', title: 'Manger mieux, sans interdit', duration: '4 min',
     cover: 'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=640&q=80&auto=format&fit=crop',
   },
   {
     name: 'Inès', domain: 'Mental', coach: 'Élodie',
     photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&q=80&auto=format&fit=crop',
-    text: 'Le suivi du sommeil a changé ma façon de poser mes journées. Je m’endors plus vite.',
+    result: 'Sommeil stabilisé à 7 h 30 en 5 semaines',
+    text: 'Le suivi du sommeil a changé mes journées. Je m’endors plus vite.',
     format: 'Vidéo', title: 'Le sommeil, ce pilier discret', duration: '3 min',
     cover: 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?w=640&q=80&auto=format&fit=crop',
   },
   {
     name: 'Yanis', domain: 'Organisation', coach: 'Karim',
     photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&q=80&auto=format&fit=crop',
-    text: 'Une seule priorité par jour. Ma charge mentale a nettement baissé en quelques semaines.',
+    result: 'Une priorité par jour, la charge mentale allégée',
+    text: 'Une priorité par jour. Ma charge mentale a nettement baissé.',
     format: 'Article', title: 'Une priorité par jour', duration: '3 min',
     cover: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=640&q=80&auto=format&fit=crop',
   },
   {
     name: 'Claire', domain: 'Mental', coach: 'Élodie',
     photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&q=80&auto=format&fit=crop',
-    text: 'Les check-ins sont courts mais très justes. Je vois enfin ce qui me pèse et ce qui m’aide.',
+    result: 'Endormissement plus rapide, check-ins réguliers',
+    text: 'Les check-ins sont courts mais très justes. Je vois ce qui m’aide.',
     format: 'Témoignage', title: 'Deux minutes pour soi',
     cover: 'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=640&q=80&auto=format&fit=crop',
   },

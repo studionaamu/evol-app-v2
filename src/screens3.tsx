@@ -640,6 +640,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
   const activeCoachThreadId = activeThreadId
   const setActiveCoachThreadId = onChangeThread
   const [coachDraft, setCoachDraft] = useState('')
+  const coachDocumentRef = useRef<HTMLInputElement>(null)
   const [coachThreads, setCoachThreads] = useState<Record<string, { from: 'coach' | 'client'; text: string; time: string; author?: string }[]>>({
     alex: [
       { from: 'client', text: 'Bonjour Camille, j’ai pratiqué le 4-7-8 hier soir, endormissement en 15 min !', time: '09:12' },
@@ -695,6 +696,16 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
         ],
       }))
     }, 1000)
+  }
+
+  const shareCoachDocument = (file: File) => {
+    if (!activeCoachThreadId) return
+    const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    const targetId = activeCoachThreadId
+    setCoachThreads(prev => ({
+      ...prev,
+      [targetId]: [...(prev[targetId] ?? []), { from: 'coach', text: `Document partagé · ${file.name}`, time: now }],
+    }))
   }
 
   const agendaDays: Record<number, { time: string; label: string; who: string; kind: string; dur: number }[]> = {
@@ -2146,49 +2157,64 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
               const grp = isGroup ? COACH_GROUPS.find(g => g.id === activeCoachThreadId) : null
               const cli = !isGroup ? COACH_CLIENTS.find(c => c.id === activeCoachThreadId) : null
               const title = isGroup ? (grp?.name ?? 'Groupe') : (cli?.name ?? 'Élève')
-              const subtitle = isGroup ? `${grp?.schedule} · ${grp?.memberIds.length} élèves` : `${cli?.program}`
+              const subtitle = isGroup ? `${grp?.memberIds.length ?? 0} participants` : 'Répond habituellement sous 24h · Hors urgence'
               const msgs = coachThreads[activeCoachThreadId] ?? []
               const groupFaces = isGroup && grp
                 ? grp.memberIds.slice(0, 2).map(id => clientById(id))
                 : []
               return (
                 <section className="coach-chat-full" aria-label={`Conversation avec ${title}`}>
-                  <header className="coach-chat-full-head">
+                  <header className={'coach-chat-full-head chat-head-unified' + (isGroup ? ' is-group' : '')}>
                     <button className="icon-btn coach-chat-back" onClick={() => setActiveCoachThreadId(null)} aria-label="Retour aux discussions">
                       <Icon name="chevron-left" size={18} />
                     </button>
-                    {cli && <Avatar hue={cli.hue} initials={cli.initials} photo={cli.photo} size={38} ring />}
-                    {isGroup && (
-                      <div className="group-av coach-chat-group-av">
-                        {groupFaces.map(face => (
-                          <Avatar key={face.id} hue={face.hue} initials={face.initials} photo={face.photo} size={28} />
-                        ))}
+                    <div className="chat-identity">
+                      {cli && <Avatar hue={cli.hue} initials={cli.initials} photo={cli.photo} size={36} />}
+                      {isGroup && (
+                        <div className="avatar-stack coach-chat-group-av">
+                          {groupFaces.map(face => (
+                            <Avatar key={face.id} hue={face.hue} initials={face.initials} photo={face.photo} size={30} />
+                          ))}
+                        </div>
+                      )}
+                      <div className="chat-identity-copy">
+                        <strong>{title}</strong>
+                        <span>{subtitle}</span>
                       </div>
-                    )}
-                    <div className="coach-chat-full-who">
-                      <strong>{title}</strong>
-                      <span><i className="dot" /> {subtitle}</span>
                     </div>
-                    <button className="icon-btn" onClick={() => setLiveVisio({ who: title, isGroup })} aria-label="Lancer la visio">
-                      <Icon name="video" size={16} />
-                    </button>
+                    <div className="chat-head-actions">
+                      <button className="chat-head-action" onClick={() => setLiveVisio({ who: title, isGroup })} aria-label="Lancer la visio">
+                        <Icon name="video" size={16} />
+                      </button>
+                    </div>
                   </header>
 
-                  <div className="coach-chat-feed">
-                    <span className="coach-chat-day">Aujourd'hui</span>
-                    <div className="coach-chat-note"><Icon name="shield" size={12} /> Échange privé · données chiffrées</div>
-                    {msgs.map((m, i) => (
-                      <div key={i} className={'bubble-row ' + (m.from === 'coach' ? 'me' : 'coach')}>
-                        <div className="bubble">
-                          {m.author && <em className="bubble-author">{m.author}</em>}
-                          <p>{m.text}</p>
-                          <span>{m.time}</span>
+                  <div className="coach-chat-feed chat-thread">
+                    <span className="chat-day">Aujourd’hui</span>
+                    {msgs.map((m, i) => {
+                      const mine = m.from === 'coach'
+                      const author = m.author ?? cli?.name ?? 'Élève'
+                      return (
+                        <div key={i} className={'chat-line ' + (mine ? 'out' : 'in')}>
+                          {!mine && (
+                            <div className="chat-line-author">
+                              <strong>{author}</strong>
+                              <span>{isGroup ? 'Membre du groupe' : 'Élève'}</span>
+                            </div>
+                          )}
+                          {mine
+                            ? <div className="chat-out-bubble"><p>{m.text}</p><time>{m.time}</time></div>
+                            : <div className="chat-in-copy"><p>{m.text}</p><time>{m.time}</time></div>}
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
 
-                  <div className="coach-chat-compose">
+                  <div className="chat-composer-wrap coach-chat-composer-wrap">
+                    <div className="chat-composer">
+                      <button className="chat-composer-plus" onClick={() => coachDocumentRef.current?.click()} aria-label="Partager une ressource">
+                        <Icon name="plus" size={17} />
+                      </button>
                     <input
                       aria-label={`Répondre à ${title}`}
                       placeholder={`Répondre à ${title.split(' ')[0]}…`}
@@ -2196,9 +2222,20 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
                       onChange={e => setCoachDraft(e.target.value)}
                       onKeyDown={e => e.key === 'Enter' && sendCoachMsg()}
                     />
-                    <button className={'send-btn' + (coachDraft.trim() ? ' ready' : '')} onClick={sendCoachMsg} aria-label="Envoyer">
-                      <Icon name="send" size={16} />
-                    </button>
+                      <button className={'chat-composer-send' + (coachDraft.trim() ? ' ready' : '')} onClick={sendCoachMsg} aria-label="Envoyer">
+                        <Icon name="send" size={16} />
+                      </button>
+                    </div>
+                    <input
+                      ref={coachDocumentRef}
+                      type="file"
+                      hidden
+                      onChange={event => {
+                        const file = event.target.files?.[0]
+                        if (file) shareCoachDocument(file)
+                        event.target.value = ''
+                      }}
+                    />
                   </div>
                 </section>
               )

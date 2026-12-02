@@ -551,6 +551,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
   const [notes] = useState(() => readCarnetNotes())
   const [call, setCall] = useState<CallKind | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
+  const documentRef = useRef<HTMLInputElement>(null)
   const c = COACHES.find(x => x.id === coachId) ?? COACHES.find(x => x.id === thread?.coachId) ?? COACHES[0]
   const group = thread?.group
   const students = group?.students ?? []
@@ -605,6 +606,15 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
     setManaging(false)
   }
 
+  const shareDocument = (file: File) => {
+    if (!thread) return
+    const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    setThreads(ts => ts.map(t => t.id === thread.id
+      ? { ...t, messages: [...t.messages, { from: 'me', text: `Document partagé · ${file.name}`, time: now }] }
+      : t))
+    setManaging(false)
+  }
+
   const removeMember = (id: string) => {
     if (!thread || !group) return
     if (group.memberIds.length <= 2) return
@@ -634,62 +644,76 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
 
   return (
     <div className="chat-screen">
-      <header className="chat-head">
-        <button className="icon-btn" onClick={onBack} aria-label="Retour"><Icon name="chevron-left" size={19} /></button>
-        {group
-          ? <div className="group-av head">{groupFaces.slice(0, 2).map((f, k) => (
-              <Avatar key={k} hue={f.hue} initials={f.initials} photo={f.photo} size={26} />
-            ))}</div>
-          : <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={38} />}
-        <div className="chat-who">
-          <strong>{group?.name ?? c.name}</strong>
-          {students.length > 0 || group ? (
+      <header className="chat-head chat-head-unified">
+        <button className="icon-btn chat-head-back" onClick={onBack} aria-label="Retour aux messages"><Icon name="chevron-left" size={18} /></button>
+        <div className="chat-identity">
+          {group
+            ? <div className="avatar-stack">{groupFaces.slice(0, 2).map((f, k) => (
+                <Avatar key={k} hue={f.hue} initials={f.initials} photo={f.photo} size={30} />
+              ))}</div>
+            : <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={36} />}
+          <div className="chat-identity-copy">
+            <strong>{group?.name ?? c.name}</strong>
             <span>
-              <i className="dot" />{' '}
-              {students.length > 0 ? `${students.length + 1} élèves · groupe de séance` : `${group!.memberIds.length} intervenants`}
+              {students.length > 0
+                ? `${students.length + 1} participants`
+                : group
+                  ? `${group.memberIds.length} participants`
+                  : 'Répond habituellement sous 24h · Hors urgence'}
             </span>
-          ) : (
-            <span className="chat-sla">Répond habituellement sous 24h · Hors urgence</span>
-          )}
+          </div>
         </div>
-        <button className="icon-btn" onClick={() => setCall('audio')} aria-label="Appel audio"><Icon name="phone" size={17} /></button>
-        <button className="icon-btn" onClick={() => setCall('video')} aria-label="Appel visio"><Icon name="video" size={17} /></button>
-        {students.length === 0 && (
-          <button className="icon-btn" onClick={() => setManaging(true)} aria-label="Participants">
-            <Icon name={group ? 'users' : 'plus'} size={18} />
-          </button>
-        )}
+        <div className="chat-head-actions">
+          <button className="chat-head-action" onClick={() => setCall('audio')} aria-label="Appel audio"><Icon name="phone" size={16} /></button>
+          <button className="chat-head-action" onClick={() => setCall('video')} aria-label="Appel visio"><Icon name="video" size={16} /></button>
+        </div>
       </header>
 
       <div className="chat-body">
-        <div className="date-pill">Aujourd’hui</div>
-        {thread?.messages.map((m, k) => (
-          <div key={k} className={'bubble-row ' + m.from}>
-            <div className="bubble">
-              {group && m.from === 'coach' && <em className="bubble-author">{m.author ?? COACHES.find(x => x.id === coachId)?.name.split(' ')[0]}</em>}
-              <p>{m.text}</p>
-              <span>{m.time}</span>
+        <div className="chat-day">Aujourd’hui</div>
+        {thread?.messages.map((m, k) => {
+          const mine = m.from === 'me'
+          const authorFirst = m.author ?? c.name.split(' ')[0]
+          const authorCoach = COACHES.find(x => x.name.split(' ')[0] === authorFirst)
+          const multiCoach = Boolean(group && /[,&]/.test(authorFirst) && COACHES.some(x => authorFirst.includes(x.name.split(' ')[0])))
+          const authorRole = !mine
+            ? multiCoach
+              ? 'Coachs du groupe'
+              : authorCoach?.role ?? (group ? 'Membre du groupe' : c.role)
+            : ''
+          return (
+            <div key={k} className={'chat-line ' + (mine ? 'out' : 'in')}>
+              {!mine && (
+                <div className="chat-line-author">
+                  <strong>{authorFirst}</strong>
+                  <span>{authorRole}</span>
+                </div>
+              )}
+              {mine
+                ? <div className="chat-out-bubble"><p>{m.text}</p><time>{m.time}</time></div>
+                : <div className="chat-in-copy"><p>{m.text}</p><time>{m.time}</time></div>}
             </div>
-          </div>
-        ))}
+          )
+        })}
         <div ref={endRef} />
       </div>
 
-      <div className="chat-input glass msg-pill">
-        {students.length === 0 && (
-          <button className="chat-plus" onClick={() => setManaging(true)} aria-label="Participants et options">
-            <Icon name="plus" size={18} />
+      <div className="chat-composer-wrap">
+        <div className="chat-composer">
+          <button className="chat-composer-plus" onClick={() => setManaging(true)} aria-label="Partager une entrée du carnet ou un document">
+            <Icon name="plus" size={17} />
           </button>
-        )}
-        <input
-          placeholder="Écrire un message…"
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && send()}
-        />
-        <button className={'send-btn' + (draft.trim() ? ' ready' : '')} onClick={send} aria-label="Envoyer">
-          <Icon name="send" size={17} />
-        </button>
+          <input
+            placeholder="Écrire un message…"
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && send()}
+            aria-label="Votre message"
+          />
+          <button className={'chat-composer-send' + (draft.trim() ? ' ready' : '')} onClick={send} aria-label="Envoyer">
+            <Icon name="send" size={16} />
+          </button>
+        </div>
       </div>
 
       {managing && (
@@ -699,20 +723,35 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
             <p style={{ fontSize: 13, color: 'var(--ink-2)', marginBottom: 14 }}>
               {group ? 'Ajoutez ou retirez des intervenants. Vous gardez le contrôle.' : 'Créez un pont entre vos intervenants en les réunissant ici.'}
             </p>
-            {!group && (
-              <div className="chat-share">
-                <div className="card-kicker"><Icon name="edit" size={12} /> PARTAGER UNE NOTE DU CARNET</div>
-                {notes.slice(0, 3).map(note => (
-                  <button key={note.id} className="chat-share-note" onClick={() => shareNote(note.id)}>
-                    <span>
-                      <strong>{specDomainLabel(note.domain)}</strong>
-                      <em>{note.text}</em>
-                    </span>
-                    <Icon name="share" size={14} />
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="chat-share">
+              <div className="card-kicker"><Icon name="edit" size={12} /> PARTAGER DANS LA CONVERSATION</div>
+              {notes.slice(0, 3).map(note => (
+                <button key={note.id} className="chat-share-note" onClick={() => shareNote(note.id)}>
+                  <span>
+                    <strong>{specDomainLabel(note.domain)} · Carnet</strong>
+                    <em>{note.text}</em>
+                  </span>
+                  <Icon name="share" size={14} />
+                </button>
+              ))}
+              <button className="chat-share-note" onClick={() => documentRef.current?.click()}>
+                <span>
+                  <strong>Document</strong>
+                  <em>PDF, image ou audio</em>
+                </span>
+                <Icon name="plus" size={14} />
+              </button>
+              <input
+                ref={documentRef}
+                type="file"
+                hidden
+                onChange={event => {
+                  const file = event.target.files?.[0]
+                  if (file) shareDocument(file)
+                  event.target.value = ''
+                }}
+              />
+            </div>
             {group && (
               <div className="pick-list">
                 {group.memberIds.map(id => {
