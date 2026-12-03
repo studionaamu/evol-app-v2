@@ -35,7 +35,7 @@ export function ProgramCode({ onBack, onAccess }: {
     setChecking(true)
     window.setTimeout(() => {
       setChecking(false)
-      const months = DEMO_CODES[code.trim().toUpperCase()]
+      const months = import.meta.env.DEV ? DEMO_CODES[code.trim().toUpperCase()] : undefined
       if (months) onAccess(months)
       else setError(true)
     }, 650)
@@ -75,18 +75,9 @@ export function ProgramCode({ onBack, onAccess }: {
             <span>{checking ? 'Vérification…' : messages.program.open}</span>
             {!checking && <Icon name="arrow-right" size={16} />}
           </button>
-          <div className="prog-demo-row">
-            <button className="prog-demo" onClick={() => { setCode('EVOLIA-6'); setError(false) }}>
-              <Icon name="sparkle" size={13} /><span>Démo 6 mois</span>
-            </button>
-            <button className="prog-demo" onClick={() => { setCode('EVOLIA-12'); setError(false) }}>
-              <Icon name="sparkle" size={13} /><span>Démo 12 mois</span>
-            </button>
-          </div>
-          <p className="prog-demo-note">Codes de démonstration : EVOLIA-6 ou EVOLIA-12.</p>
         </div>
 
-        <p className="prog-legal spec-program-legal"><Icon name="shield" size={11} /> Accès nominatif · données de santé hébergées en UE.</p>
+        <p className="prog-legal spec-program-legal"><Icon name="shield" size={11} /> Accès nominatif · consentement requis pour les données de santé.</p>
       </div>
     </div>
   )

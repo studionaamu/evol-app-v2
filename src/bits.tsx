@@ -94,7 +94,7 @@ export function ThemeToggle({ theme, onChange }: {
       type="button"
       role="switch"
       aria-checked={light}
-      aria-label={light ? 'Passer au thème sombre' : 'Passer au thème clair'}
+      aria-label="Thème clair"
       title={light ? 'Passer au thème sombre' : 'Passer au thème clair'}
       className={'theme-toggle' + (light ? ' on' : '')}
       onClick={() => onChange(light ? 'dark' : 'light')}

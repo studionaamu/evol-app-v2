@@ -136,7 +136,7 @@ export const messages = {
     block: 'Bloquer ce contact',
     reportDone: 'Signalement transmis à l’équipe EVOL.',
     blockDone: 'Contact bloqué. Vous pouvez le débloquer depuis vos réglages.',
-    privacy: 'Messages privés · échanges chiffrés de bout en bout',
+    privacy: 'Messages privés · visibles par vous et votre coach',
   },
   coach: {
     dossier: 'DOSSIER COACHÉ',

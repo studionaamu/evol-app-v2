@@ -70,7 +70,7 @@ export function Welcome({ onAccount, onCoach, onProgramme }: {
             <Icon name="user" size={15} /> Espace coach
           </button>
           <p className="auth-legal glass-div">
-            Espace confidentiel · chiffré et hébergé en UE.
+            Espace confidentiel · vos données restent privées.
           </p>
         </div>
       </div>
@@ -465,7 +465,7 @@ export function ConsentScreen({ onAccept, onBack }: { onAccept: () => void; onBa
   const rows: { k: keyof typeof c; title: string; desc: string; req?: boolean }[] = [
     { k: 'account', title: 'Données de compte', desc: 'E-mail et profil pour accéder à votre espace. Requis pour créer un compte.', req: true },
     { k: 'health', title: 'Données de santé', desc: 'Objectifs et signaux bien-être, pour un accompagnement pertinent. Requis pour le coaching.', req: true },
-    { k: 'journal', title: 'Journal & transcription IA', desc: 'Vos notes vocales sont transcrites puis chiffrées. Révocable à tout moment.' },
+    { k: 'journal', title: 'Journal & transcription IA', desc: 'Vos notes vocales sont transcrites puis conservées dans votre carnet. Révocable à tout moment.' },
     { k: 'shareCoach', title: 'Partage avec vos coachs', desc: 'Vos signaux et extraits choisis, jamais tout votre journal. Révocable à tout moment.' },
   ]
   return (

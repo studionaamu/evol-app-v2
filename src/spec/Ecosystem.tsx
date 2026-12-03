@@ -489,8 +489,9 @@ function CoachFollowTab({ active, onOpenDossier, onContact }: {
   onOpenDossier?: (coachId: string) => void
   onContact?: (coachId: string) => void
 }) {
-  const { carnetNotes, nextSession } = useStore()
-  const note = carnetNotes.find(item => item.domain === active.coach.domainId)
+  const { threads, nextSession } = useStore()
+  const thread = threads.find(item => !item.group && item.coachId === active.coach.id)
+  const lastCoachMessage = thread?.messages.slice().reverse().find(message => message.from === 'coach')
   const next = nextSession.coachId === active.coach.id
     ? { date: nextSession.date, time: nextSession.time, format: nextSession.format }
     : SPEC_NEXT_SESSIONS[active.coach.id]
@@ -502,7 +503,7 @@ function CoachFollowTab({ active, onOpenDossier, onContact }: {
       </div>
       <div className="eco-coach-note">
         <span className="eco-coach-note-label"><Icon name="chat" size={11} /> {messages.ecosystem.lastAdvice}</span>
-        <p>{note?.summary?.[0] ?? note?.text ?? `On avance ensemble sur ${dom(active.coach.domainId).label.toLowerCase()}, à votre rythme.`}</p>
+        <p>{lastCoachMessage?.text ?? `Aucune consigne pour le moment. Écrivez à ${active.coach.firstName} pour faire le point.`}</p>
       </div>
       <div className="eco-next-session">
         <span className="eco-next-session-ico"><Icon name="calendar" size={15} /></span>
@@ -625,7 +626,7 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
           <section className="eco-single-card" aria-label={`Détail du suivi de ${selectedActive.coach.firstName}`}>
             <div className="eco-single-head">
               <div><span className="kicker">SUIVI SÉLECTIONNÉ</span><h2>{dom(selectedActive.coach.domainId).label} · {selectedActive.coach.firstName}</h2></div>
-              <span className="eco-single-objective">{fallbackGoal(selectedActive.coach).objective}</span>
+              <span className="eco-single-objective">{awaitingIds.has(selectedActive.coach.id) ? 'Objectif à définir' : radarPlans[selectedActive.coach.domainId]?.objective ?? fallbackGoal(selectedActive.coach).objective}</span>
             </div>
             <div className="eco-segmented" role="tablist" aria-label="Détail du suivi">
               {([['goals', messages.ecosystem.goals], ['coach', messages.ecosystem.coach]] as const).map(([id, label]) => (

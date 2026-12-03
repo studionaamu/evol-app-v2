@@ -43,13 +43,6 @@ export function SharedDossier({ coachId, onBack, onContact }: {
   const coach = coachById(coachId) ?? SPEC_COACHES.sport
   const goal = fallbackGoal(coach)
   const plan = radarPlans[coach.domainId]
-  const total = plan?.milestones.length || goal.total
-  const done = Math.min(total, goalProgress[coach.id] ?? (plan ? 0 : goal.done))
-  const pct = Math.round((done / Math.max(1, total)) * 100)
-  const complete = done >= total
-  const session = nextSession.coachId === coach.id ? nextSession : SPEC_NEXT_SESSIONS[coach.id]
-  const agreement = messages.ecosystem.goalAgreement(coach.firstName, goal.agreedOn)
-
   const milestones = plan?.milestones?.length
     ? plan.milestones
     : [
@@ -57,6 +50,16 @@ export function SharedDossier({ coachId, onBack, onContact }: {
         { id: 'p1', label: goal.milestone, target: goal.total, unit: goal.unit, validation: 'ensemble' as const },
         { id: 'p2', label: goal.next, target: goal.total + 1, unit: goal.unit, validation: 'ensemble' as const },
       ]
+  /* Le même total pour la jauge et pour la liste : le nombre de paliers. */
+  const total = milestones.length
+  const rawDone = goalProgress[coach.id] ?? (plan ? 0 : goal.done)
+  const done = plan
+    ? Math.min(total, rawDone)
+    : Math.min(total, Math.floor((rawDone / Math.max(1, goal.total)) * total))
+  const pct = Math.round((done / Math.max(1, total)) * 100)
+  const complete = done >= total
+  const session = nextSession.coachId === coach.id ? nextSession : SPEC_NEXT_SESSIONS[coach.id]
+  const agreement = messages.ecosystem.goalAgreement(coach.firstName, goal.agreedOn)
 
   const reports = [
     {
@@ -112,7 +115,7 @@ export function SharedDossier({ coachId, onBack, onContact }: {
           </div>
           <div className="domain-goal-bar"><i style={{ width: `${pct}%` }} /></div>
           <div className="domain-goal-foot">
-            <span>{pct}% · {plan ? 'paliers' : goal.unit}</span>
+            <span>{pct}% · {done}/{total} paliers</span>
             <button
               className={'domain-goal-btn' + (complete ? ' done' : '')}
               disabled={complete}

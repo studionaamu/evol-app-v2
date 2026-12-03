@@ -682,6 +682,14 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
 }) {
   const { name, nextSession, emptyPreview, notifications, dismissNotification } = useStore()
   const [notifOpen, setNotifOpen] = useState(false)
+  const shownNotifications = notifications.map(item => item.action === 'session'
+    ? {
+        ...item,
+        title: `Séance ${nextSession.date.toLowerCase()} à ${nextSession.time}`,
+        text: `${nextSession.title} avec ${nextSession.coach} · ${nextSession.format.toLowerCase()}`,
+        coachId: nextSession.coachId,
+      }
+    : item)
 
   const onAction = (item: SpecNotification) => {
     dismissNotification(item.id)
@@ -710,12 +718,12 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
         </header>
 
         <QuoteCard />
-        <HomeNotifications items={notifications} onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
+        <HomeNotifications items={shownNotifications} onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
         <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
         <Testimonials />
       </div>
 
-      <NotificationsSheet open={notifOpen} items={notifications} onClose={() => setNotifOpen(false)} onAction={onAction} />
+      <NotificationsSheet open={notifOpen} items={shownNotifications} onClose={() => setNotifOpen(false)} onAction={onAction} />
     </>
   )
 }

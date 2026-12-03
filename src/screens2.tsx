@@ -7,6 +7,7 @@ import { COACHES, type Coach, type Message, type Thread } from './data'
 import { EXPLORER_COACHES, coachProfile, explorerDomain } from './spec/explorerData'
 import { readCarnetNotes, specDomainLabel, type SpecSession } from './spec/data'
 import { messages } from './content/messages'
+import { formatDayLong, slotTime } from './date'
 
 const NEXT_BY_COACH: Record<string, string> = {
   camille: 'jeu. 4 déc. · 09:30',
@@ -110,17 +111,25 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
   const dayList = useMemo(() => {
     const out: { d: number; wd: string; full: string }[] = []
     const base = new Date()
-    for (let i = 1; i <= 7; i++) {
+    for (let i = 0; i <= 6; i++) {
       const d = new Date(base); d.setDate(base.getDate() + i)
       out.push({
         d: d.getDate(),
         wd: d.toLocaleDateString('fr-FR', { weekday: 'narrow' }),
-        full: d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }),
+        full: formatDayLong(d),
       })
     }
     return out
   }, [])
   const chosenDay = dayList.find(item => item.d === days) ?? dayList[0]
+  const isToday = chosenDay.full === formatDayLong(new Date())
+  const now = new Date()
+  const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  const visibleSlots = coach.slots.filter(item => {
+    if (/^aujourd/i.test(item)) return isToday && slotTime(item) >= nowTime
+    if (/^demain/i.test(item)) return !isToday
+    return !isToday || slotTime(item) >= nowTime
+  })
 
   return (
     <div className="coach-screen">
@@ -132,7 +141,7 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
           <h1>{coach.name}</h1>
           <p>{coach.role}</p>
           <div className="hero-meta">
-            <span className="rating"><Icon name="star" size={12} /> {coach.rating} ({coach.reviews})</span>
+            <span className="rating"><Icon name="star" size={12} /> {coach.rating.toFixed(1).replace('.', ',')} / 5</span>
             <span><Icon name="location" size={12} /> {coach.city}</span>
             <span><Icon name="check" size={12} /> Vérifié</span>
           </div>
@@ -156,19 +165,6 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
           </button>
         )}
 
-        <div className="stat-duo">
-          <div className="stat-cell glass-lite">
-            <Icon name="users" size={19} />
-            <strong>{coach.students}+</strong>
-            <span>élèves accompagnés</span>
-          </div>
-          <div className="stat-cell glass-lite">
-            <Icon name="star" size={19} />
-            <strong>{coach.rating} / 5</strong>
-            <span>{coach.reviews} avis vérifiés</span>
-          </div>
-        </div>
-
         <div className="block-title">Expertises</div>
         <div className="tag-row expertise-tags">
           {coach.tags.map(t => <span className="tag glass-lite expertise-tag" key={t}>{t}</span>)}
@@ -185,7 +181,7 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
           ))}
         </div>
 
-        <div className="block-title">Témoignages <em>{coach.reviews} avis</em></div>
+        <div className="block-title">Témoignages <em>avis des élèves</em></div>
         <div className="reviews">
           {coach.testimonial.map((t, k) => (
             <div className="review glass-lite testimonial-card" key={k}>
@@ -220,11 +216,15 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
               </button>
             ))}
           </div>
-          <div className="slots">
-            {coach.slots.map(s => (
-              <button key={s} className={'slot' + (slot === s ? ' on' : '')} onClick={() => { setSlot(s); setBookingOpen(true) }}>{s}</button>
-            ))}
-          </div>
+          {visibleSlots.length > 0 ? (
+            <div className="slots">
+              {visibleSlots.map(s => (
+                <button key={s} className={'slot' + (slot === s ? ' on' : '')} onClick={() => { setSlot(s); setBookingOpen(true) }}>{slotTime(s)}</button>
+              ))}
+            </div>
+          ) : (
+            <p className="booking-safety"><Icon name="calendar" size={12} /> Aucun créneau restant aujourd’hui. Choisissez un autre jour.</p>
+          )}
           <div className="price-line">
             {!program && <strong>{coach.price} €</strong>}
             <span className="dim">· 45 min · annulation gratuite 24 h avant</span>
@@ -236,13 +236,13 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
       {/* barre d'action flottante en verre, au-dessus du défilement */}
       <div className="coach-ctabar glass-lite">
         <button className="btn btn-glass solid" disabled={!slot} onClick={() => setBookingOpen(true)}>
-          <span>{slot ? `Réserver · ${slot}` : 'Choisissez un créneau'}</span><Icon name="lock" size={15} />
+          <span>{slot ? `Réserver · ${slotTime(slot)}` : 'Choisissez un créneau'}</span><Icon name="lock" size={15} />
         </button>
         <button className="btn btn-glass round-cta" onClick={onChat} aria-label="Envoyer un message">
           <Icon name="chat" size={18} />
         </button>
       </div>
-      <div className="stripe-note"><Icon name="lock" size={12} /> Paiement via Stripe Checkout · 3D Secure</div>
+      <div className="stripe-note"><Icon name="lock" size={12} /> Paiement sécurisé · aperçu de démonstration</div>
 
       {bookingOpen && slot && chosenDay && (
         <BookingTunnel
@@ -276,7 +276,8 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
 }) {
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [mode, setMode] = useState<'Distanciel' | 'Présentiel'>('Distanciel')
-  const [consent, setConsent] = useState(false)
+  const [dataConsent, setDataConsent] = useState(false)
+  const [withdrawalConsent, setWithdrawalConsent] = useState(false)
   const [calendarAdded, setCalendarAdded] = useState(false)
 
   /* Dès la séance confirmée, le radar de vie prend le relais : le nouvel axe
@@ -286,8 +287,8 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
     const timer = window.setTimeout(onHome, 1800)
     return () => window.clearTimeout(timer)
   }, [step, onHome])
-  const time = slot.match(/\d{2}:\d{2}/)?.[0] ?? slot
-  const domain = coach.domains[0] ?? 'votre suivi'
+  const time = slotTime(slot)
+  const domain = explorerDomain(coach) ?? 'votre suivi'
   const service = coach.tags[0] ? `${coach.tags[0]} · séance découverte` : 'Séance découverte'
   const session: SpecSession = {
     coachId: coach.id,
@@ -301,7 +302,7 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
   }
 
   const confirm = () => {
-    if (!consent) return
+    if (!dataConsent || !withdrawalConsent) return
     onConfirmed(session)
     setStep(3)
   }
@@ -362,30 +363,36 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
 
         {step === 2 && (
           <>
-            <div className="prog-kicker">CONSENTEMENT & VALIDATION</div>
-            <h1>Ce que vous<br />partagez.</h1>
+            <div className="prog-kicker">CONSENTEMENTS & VALIDATION</div>
+            <h1>Avant de<br />confirmer.</h1>
             <p className="booking-lede">Ce partage concerne uniquement votre suivi {domain.toLowerCase()} avec {coach.name.split(' ')[0]}.</p>
 
             <label className="booking-consent">
               <input
                 type="checkbox"
-                checked={consent}
-                onChange={event => setConsent(event.target.checked)}
+                checked={dataConsent}
+                onChange={event => setDataConsent(event.target.checked)}
               />
-              <span className="booking-consent-box">{consent && <Icon name="check" size={12} strokeWidth={2.5} />}</span>
+              <span className="booking-consent-box">{dataConsent && <Icon name="check" size={12} strokeWidth={2.5} />}</span>
               <span>J’autorise {coach.name.split(' ')[0]} à consulter uniquement mes données <strong>{domain}</strong> (séances, ressenti et objectifs partagés). Mes autres données restent privées.</span>
             </label>
 
-            <p className="booking-legal">
-              Je reconnais que cette prestation commence immédiatement et renonce expressément à mon droit de rétractation de 14 jours, conformément à l’article L221-28 du Code de la consommation.
-            </p>
+            <label className="booking-consent">
+              <input
+                type="checkbox"
+                checked={withdrawalConsent}
+                onChange={event => setWithdrawalConsent(event.target.checked)}
+              />
+              <span className="booking-consent-box">{withdrawalConsent && <Icon name="check" size={12} strokeWidth={2.5} />}</span>
+              <span>Je reconnais que cette prestation commence immédiatement et renonce expressément à mon droit de rétractation de 14 jours, conformément à l’article L221-28 du Code de la consommation.</span>
+            </label>
 
             <div className="booking-total">
               <span>{service}<em>{day} · {time} · {mode}</em></span>
               <strong>{included ? 'Inclus' : `${coach.price} €`}</strong>
             </div>
 
-            <button className="btn btn-primary booking-main" disabled={!consent} onClick={confirm}>
+            <button className="btn btn-primary booking-main" disabled={!dataConsent || !withdrawalConsent} onClick={confirm}>
               <Icon name="lock" size={15} /><span>Confirmer et payer</span>
             </button>
             <button className="booking-back-link" onClick={() => setStep(1)}>Revenir au récapitulatif</button>

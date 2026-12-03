@@ -67,7 +67,7 @@ export function EvaImmersive({ prefill, onClose }: { prefill?: string; onClose: 
       from: 'eva',
       text: coachMode
         ? `Bonjour ${name === 'Alex' ? 'Camille' : name}. Je suis EVA, votre assistante d’activité. Comment puis-je vous faire gagner du temps aujourd’hui ?`
-        : `Bonjour ${name}. Je suis EVA, Comment puis-je vous aider aujourd’hui ?`,
+        : `Bonjour ${name}. Je suis EVA. Comment puis-je vous aider aujourd’hui ?`,
     },
   ])
   const [draft, setDraft] = useState('')
@@ -165,6 +165,7 @@ export function EvaImmersive({ prefill, onClose }: { prefill?: string; onClose: 
       </div>
 
       <div className="eva-bottom">
+        <p className="eva-disclaimer"><Icon name="shield" size={11} /> EVA peut se tromper. Elle ne remplace pas un professionnel. Urgence : 15 ou 112.</p>
         <div className="eva-suggestions">
           {suggestions.map(suggestion => (
             <button

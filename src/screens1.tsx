@@ -16,6 +16,7 @@ import {
   type Coach, type CommunityEvent, type SharedDocument,
 } from './data'
 import { EXPLORER_COACHES, explorerDomain, explorerSubdomain } from './spec/explorerData'
+import { hasSlotToday, nextSlotLabel } from './date'
 
 function todayLabel() {
   return new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -1468,7 +1469,9 @@ export function LegacyExplorer({ onOpenCoach }: { onOpenCoach: (c: Coach) => voi
    ===================================================== */
 
 const EXPLORER_DOMAIN_FILTERS = ['Sport', 'Nutrition', 'Mental', 'Organisation']
-const EXPLORER_TODAY_IDS = new Set(['marc', 'thomas', 'lea', 'nora', 'claire', 'camille', 'elodie', 'ines', 'karim', 'nadia'])
+const EXPLORER_TODAY_IDS = new Set(
+  EXPLORER_COACHES.filter(coach => hasSlotToday(coach.slots)).map(coach => coach.id),
+)
 const EXPLORER_TOMORROW_IDS = new Set(['lea', 'sofiane', 'hugo', 'salome', 'claire', 'lucas', 'ines', 'julien', 'manon'])
 const EXPLORER_3D_IDS = new Set([
   'marc', 'thomas', 'lea', 'sofiane',
@@ -1585,7 +1588,7 @@ function ExplorerCoachCard({ coach, active, textOnly, variant, quizDomains, onSe
       </div>
 
       <div className="xcoach-next">
-        <Icon name="calendar" size={12} /> Prochain créneau <strong>{coach.slots[0]}</strong>
+        <Icon name="calendar" size={12} /> Prochain créneau <strong>{nextSlotLabel(coach.slots)}</strong>
       </div>
 
       <div className="xcoach-foot">

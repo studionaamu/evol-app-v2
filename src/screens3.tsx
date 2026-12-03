@@ -45,7 +45,7 @@ export function Profile({ onBack, onLogout }: { onBack?: () => void; onLogout: (
             </button>
           )}
           <div>
-            <div className="date-line">RÉGLAGES</div>
+            <div className="date-line">PROFIL</div>
             <h1>{guest ? 'Mode invité' : name}</h1>
             {guest && <p>Vos données restent sur cet appareil.</p>}
           </div>
@@ -83,14 +83,7 @@ export function Profile({ onBack, onLogout }: { onBack?: () => void; onLogout: (
         <p>Les appareils associés à votre suivi. Vous pouvez les déconnecter à tout moment.</p>
 
         {visibleDevices.map(device => (
-          <div
-            className={'settings-object' + (device.connected ? '' : ' clickable')}
-            key={device.id}
-            role={device.connected ? undefined : 'button'}
-            tabIndex={device.connected ? undefined : 0}
-            onClick={() => { if (!device.connected) setDeviceId(device.id) }}
-            onKeyDown={event => { if (!device.connected && (event.key === 'Enter' || event.key === ' ')) setDeviceId(device.id) }}
-          >
+          <div className={'settings-object' + (device.connected ? '' : ' clickable')} key={device.id}>
             <span className="settings-object-ico"><Icon name={device.icon} size={18} /></span>
             <div className="settings-object-copy">
               <strong>{device.name}</strong>
@@ -181,7 +174,7 @@ export function Profile({ onBack, onLogout }: { onBack?: () => void; onLogout: (
       <button className="logout" onClick={() => { reset(); onLogout() }}>
         <Icon name="close" size={15} /> {guest ? 'Quitter le mode invité' : 'Se déconnecter'}
       </button>
-      <footer className="tab-footer">Evol v1.0 · © 2026 · hébergé en UE</footer>
+      <footer className="tab-footer">Evol v1.0 · © 2026</footer>
 
       {deviceId && (
         <DeviceConnectSheet
@@ -1239,7 +1232,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
                     <span className="metric-val good">6 840 €</span>
                   </div>
                   <div className="metric">
-                    <div className="metric-top"><span>CATALOGUE ACTIF</span></div>
+                    <div className="metric-top"><span>VALEUR DU CATALOGUE</span></div>
                     <span className="metric-val">{programRevenue} €</span>
                   </div>
                   <div className="metric">
@@ -1255,13 +1248,13 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
                   <div className="eco-thead">
                     <span>Source de revenus</span>
                     <span>Encaissé</span>
-                    <span>Part de l'objectif</span>
+                    <span>Part du chiffre d'affaires</span>
                   </div>
                   {[
-                    { name: 'Programmes & accompagnements', detail: `${activePrograms.length} offres publiées`, amount: '3 420 €', share: 74 },
-                    { name: 'Séances 1:1', detail: '22 séances · 16h30', amount: '1 870 €', share: 62 },
-                    { name: 'Groupes & ateliers', detail: '12 sessions', amount: '980 €', share: 41 },
-                    { name: 'Freebies convertis', detail: '5 nouveaux élèves', amount: '570 €', share: 28 },
+                    { name: 'Programmes & accompagnements', detail: `${activePrograms.length} offres publiées`, amount: '3 420 €', share: 50 },
+                    { name: 'Séances 1:1', detail: '22 séances · 16h30', amount: '1 870 €', share: 27 },
+                    { name: 'Groupes & ateliers', detail: '12 sessions', amount: '980 €', share: 14 },
+                    { name: 'Freebies convertis', detail: '5 nouveaux élèves', amount: '570 €', share: 9 },
                   ].map(row => (
                     <div className="eco-trow" key={row.name}>
                       <div className="eco-tmain">
@@ -1769,7 +1762,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
                         </div>
                       )}
                       <div className="public-meta">
-                        <span><Icon name="star" size={12} /> {publicCoach.rating} · {publicCoach.reviews} avis</span>
+                        <span><Icon name="star" size={12} /> {publicCoach.rating.toFixed(1).replace('.', ',')} / 5 · avis élèves</span>
                         <span><Icon name="location" size={12} /> {publicCoach.city} · {publicCoach.mode}</span>
                       </div>
                     </div>
@@ -1778,9 +1771,9 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
 
                 <div className="public-profile-body">
                   <div className="public-proof">
-                    <div><strong>{publicCoach.students}+</strong><span>élèves accompagnés</span></div>
-                    <div><strong>{publicCoach.successRate}%</strong><span>objectifs atteints</span></div>
-                    <div><strong>24 h</strong><span>réponse moyenne</span></div>
+                    <div><strong>1:1</strong><span>séances individuelles</span></div>
+                    <div><strong>Visio</strong><span>ou présentiel</span></div>
+                    <div><strong>Suivi</strong><span>objectifs partagés</span></div>
                   </div>
 
                   <section className="public-section">
@@ -2107,7 +2100,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
 
                   <section className="public-testimonials">
                     <div className="public-section-head">
-                      <div><h2>Témoignages</h2><span className="public-section-kicker">{publicCoach.reviews} avis vérifiés</span></div>
+                      <div><h2>Témoignages</h2><span className="public-section-kicker">Avis des élèves</span></div>
                     </div>
                     <div className="public-testimonial-rail" aria-label="Témoignages clients, défilement horizontal">
                       {publicCoach.testimonial.map(t => (
@@ -2184,24 +2177,6 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
                   <div className="metric-top"><span>ALERTES EVA</span></div>
                   <span className={'metric-val ' + (clientAlerts > 0 ? 'bad' : 'good')}>{clientAlerts}</span>
                 </div>
-              </div>
-              <div className="eco-table" style={{ marginTop: 10 }}>
-                <div className="eco-thead eco-thead-2">
-                  <span>Élève & Programme</span>
-                  <span>Assiduité</span>
-                </div>
-                {COACH_CLIENTS.map(c => (
-                  <div className="eco-trow eco-trow-2" key={c.id}>
-                    <div className="eco-tmain">
-                      <strong>{c.name}{c.encadre && <span className="prog-tag">Programme</span>}</strong>
-                      <span>{c.program} ({c.startedAgo})</span>
-                    </div>
-                    <div className="eco-tprog">
-                      <strong className={c.adherence < 70 ? 'bad' : c.adherence >= 85 ? 'good' : ''}>{c.adherence}%</strong>
-                      <div className="group-meter"><span style={{ width: `${c.adherence}%` }} /></div>
-                    </div>
-                  </div>
-                ))}
               </div>
             </section>
           )}
@@ -2337,7 +2312,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
 
                   <div className="coach-chat-feed">
                     <span className="coach-chat-day">Aujourd'hui</span>
-                    <div className="coach-chat-note"><Icon name="shield" size={12} /> Échange privé · données chiffrées</div>
+                    <div className="coach-chat-note"><Icon name="shield" size={12} /> Échange privé · visible par vous et votre élève</div>
                     {msgs.map((m, i) => (
                       <div key={i} className={'bubble-row ' + (m.from === 'coach' ? 'me' : 'coach')}>
                         <div className="bubble">
@@ -2375,9 +2350,9 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
                       <div className="thread-info">
                         <div className="thread-top">
                           <strong>{c.name}{c.evolia && <span className="thread-evolia">EVOLIA</span>}</strong>
-                          <span>{last?.time ?? 'hier'}</span>
+                          <span>{last?.time ?? ''}</span>
                         </div>
-                        <p>{last ? (last.from === 'coach' ? `Vous : ${last.text}` : last.text) : c.program}</p>
+                        <p>{last ? (last.from === 'coach' ? `Vous : ${last.text}` : last.text) : 'Aucun message pour l’instant'}</p>
                       </div>
                     </button>
                   )
@@ -2395,8 +2370,8 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
                           : <Avatar hue="152" initials="G" size={26} />}
                       </div>
                       <div className="thread-info">
-                        <div className="thread-top"><strong>{g.name}</strong><span>{last?.time ?? 'lun'}</span></div>
-                        <p>{last ? (last.from === 'coach' ? `Vous : ${last.text}` : `${last.author ?? 'Élève'} : ${last.text}`) : g.schedule}</p>
+                        <div className="thread-top"><strong>{g.name}</strong><span>{last?.time ?? ''}</span></div>
+                        <p>{last ? (last.from === 'coach' ? `Vous : ${last.text}` : `${last.author ?? 'Élève'} : ${last.text}`) : 'Aucun message pour l’instant'}</p>
                       </div>
                     </button>
                   )
@@ -2417,7 +2392,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
             <div className="call-list">
               <section className="card card-grad slim">
                 <strong className="grad-title">Prochaine visio de groupe</strong>
-                <p className="light-dim">Groupe Dos & Mobilité · Jeu 26 · 18:00 — EVA enregistre, transcrit et génère le bilan à la clôture.</p>
+                <p className="light-dim">Groupe Dos & Mobilité · jeudi 10 décembre · 18:00 — EVA enregistre, transcrit et génère le bilan à la clôture.</p>
                 <div className="row">
                   <button className="btn btn-inverse sm" onClick={() => setLiveVisio({ who: 'Groupe Dos & Mobilité', isGroup: true })}>
                     <span>Ouvrir la salle</span><Icon name="video" size={15} />
@@ -2436,8 +2411,8 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onLogout, onOpe
         <>
           <header className="page-head coach-settings-head">
             <div>
-              <div className="date-line">RÉGLAGES</div>
-              <h1>Vos réglages.</h1>
+              <div className="date-line">PROFIL</div>
+              <h1>Votre profil.</h1>
             </div>
             <button className="profile-avatar-btn" type="button" onClick={() => coachAvatarInput.current?.click()} aria-label="Changer la photo de profil">
               <Avatar hue="152" initials="CD" photo={avatar ?? COACHES.find(c => c.id === 'camille')?.photo} size={56} ring />
