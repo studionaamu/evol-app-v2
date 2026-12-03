@@ -457,7 +457,6 @@ function LiveRadarPanel({ radar, entries, selectedDomain, connectedSources, anal
         <RadarChartV2 data={radar} selectedDomainId={selectedDomain} onSelect={selectDomain} />
         <div className="v1-live-legend">
           <span><i className="acquired" /> Acquis</span>
-          <span><i className="momentum" /> Élan</span>
           <span className="v1-live-legend-note">Mis à jour à chaque saisie</span>
         </div>
       </div>
@@ -1628,6 +1627,7 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
   const [priceCap, setPriceCap] = useState<number | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [zoom, setZoom] = useState(1)
+  const [layout, setLayout] = useState<'map' | 'list'>('map')
   const [sheetExpanded, setSheetExpanded] = useState(false)
   const [drag, setDrag] = useState(0)
   const dragStart = useRef<number | null>(null)
@@ -1681,6 +1681,9 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
   }, [activeId, mode])
 
   const mapResults = results.filter(coach => coach.mode === 'Présentiel')
+  /* En visio, la liste est le seul affichage pertinent. Ailleurs, carte et
+     liste restent deux vues du même résultat. */
+  const listMode = mode === 'distance' || layout === 'list'
   const activeSpot = activeId ? EXPLORER_MAP_POSITIONS[activeId] : undefined
   const hasFilters = Boolean(query || domain || availability || priceCap !== null)
   /* La sélection reste stable : elle ne zoome plus la carte au clic. */
@@ -1770,6 +1773,30 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
           ))}
         </div>
 
+        {mode !== 'distance' && (
+          <div className="xview">
+            <span>Affichage</span>
+            <div className="xview-seg" role="group" aria-label="Affichage des coachs">
+              <button
+                type="button"
+                className={layout === 'map' ? 'on' : ''}
+                aria-pressed={layout === 'map'}
+                onClick={() => setLayout('map')}
+              >
+                Carte
+              </button>
+              <button
+                type="button"
+                className={layout === 'list' ? 'on' : ''}
+                aria-pressed={layout === 'list'}
+                onClick={() => setLayout('list')}
+              >
+                Liste
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="xfilters" aria-label="Filtres de recherche">
           <button
             type="button"
@@ -1844,7 +1871,7 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
         )}
       </header>
 
-      {mode !== 'distance' ? (
+      {!listMode ? (
         <>
           <div className="xmap" role="region" aria-label="Carte indicative des coachs en présentiel">
             <div
@@ -1973,9 +2000,9 @@ export function Explorer({ onOpenCoach, presetDomains, onClearPreset }: {
       ) : (
         <div className="xlist" role="region" aria-label="Consultations à distance" aria-live="polite">
           <div className="xlist-head">
-            <div className="xheader-kicker">CONSULTATIONS VISIO</div>
-            <h2>Sans déplacement.</h2>
-            <p>Des accompagnants partout en France, en visio sécurisée.</p>
+            <div className="xheader-kicker">{mode === 'distance' ? 'CONSULTATIONS VISIO' : 'TOUS LES COACHS'}</div>
+            <h2>{mode === 'distance' ? 'Sans déplacement.' : 'La liste complète.'}</h2>
+            <p>{mode === 'distance' ? 'Des accompagnants partout en France, en visio sécurisée.' : 'Tous les profils disponibles, sans passer par la carte.'}</p>
           </div>
           <div className="xlist-count">{results.length} coach{results.length > 1 ? 's' : ''} disponible{results.length > 1 ? 's' : ''}</div>
           <div className="xlist-cards">

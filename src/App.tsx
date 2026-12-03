@@ -96,13 +96,14 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
         { id: 'hub', icon: 'home', label: 'Accueil' },
         { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
         { id: 'synergy', icon: 'chat', label: 'Messages' },
-        { id: 'profile', icon: 'user', label: 'Réglages' },
+        { id: 'profile', icon: 'user', label: 'Profil' },
       ]
     : [
         { id: 'hub', icon: 'home', label: 'Accueil' },
         { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
         { id: 'explorer', icon: 'compass', label: 'Explorer' },
         { id: 'synergy', icon: 'chat', label: 'Messages' },
+        { id: 'profile', icon: 'user', label: 'Profil' },
       ]
 
   /* overlays */
@@ -263,8 +264,8 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
     <div className="phone">
       <main className={'tab-content' + (tab === 'explorer' ? ' explorer-content' : '')} key={tab}>
         {tab === 'hub' && (program
-          ? <EvoliaHome months={programMonths} onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} onOpenSettings={() => setTab('profile')} />
-          : <HomeSpec onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} onOpenExplorer={() => setTab('explorer')} onOpenSettings={() => setTab('profile')} />)}
+          ? <EvoliaHome months={programMonths} onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} />
+          : <HomeSpec onOpenMessages={(coachId) => { setTab('synergy'); openChat(coachId) }} onOpenEcosystem={() => setTab('ecosystem')} onOpenExplorer={() => setTab('explorer')} />)}
         {tab === 'carnet' && <CarnetPage onBack={() => setTab('ecosystem')} />}
         {tab === 'ecosystem' && (
           <EcosystemSpec
@@ -285,7 +286,7 @@ function Shell({ initialPhase = 'welcome' }: { initialPhase?: Phase }) {
           />
         )}
         {tab === 'synergy' && <Synergy onOpenChat={openChat} onExplore={() => setTab(program ? 'ecosystem' : 'explorer')} />}
-        {tab === 'profile' && <Profile onBack={() => setTab('hub')} onLogout={() => setPhase('welcome')} />}
+        {tab === 'profile' && <Profile onLogout={() => setPhase('welcome')} />}
       </main>
 
       <nav className={'tabbar eva-nav' + (program ? ' program-nav' : '')} aria-label="Navigation principale">

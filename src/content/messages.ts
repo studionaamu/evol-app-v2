@@ -115,7 +115,7 @@ export const messages = {
     reports: 'Comptes-rendus partagés',
     open: 'Ouvrir le dossier complet',
     back: 'Retour à la fiche coach',
-    adjust: 'Demander un ajustement',
+    adjust: 'Contacter',
   },
   program: {
     accessKicker: 'ACCÈS PAR INVITATION',

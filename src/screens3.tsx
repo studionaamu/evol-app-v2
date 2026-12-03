@@ -445,8 +445,8 @@ function moveMilestone(items: RadarMilestone[], index: number, delta: number): R
 
 const initialMilestones = (client: CoachClient): RadarMilestone[] => [
   { id: 'm1', label: client.id === 'alex' ? 'Respiration guidée avant le coucher' : 'Reprendre deux séances par semaine', target: 2, unit: 'séances', validation: 'auto' },
-  { id: 'm2', label: 'Tenir le rythme sur quatre semaines', target: 4, unit: 'semaines', validation: 'coach' },
-  { id: 'm3', label: client.id === 'alex' ? 'Noter le sommeil cinq jours sur sept' : 'Partager un check-in cinq jours sur sept', target: 5, unit: 'jours', validation: 'eleve' },
+  { id: 'm2', label: 'Tenir le rythme sur quatre semaines', target: 4, unit: 'semaines', validation: 'ensemble' },
+  { id: 'm3', label: client.id === 'alex' ? 'Noter le sommeil cinq jours sur sept' : 'Partager un check-in cinq jours sur sept', target: 5, unit: 'jours', validation: 'ensemble' },
 ]
 
 function ClientDossier({ client, onBack, onMessage }: {
@@ -529,10 +529,15 @@ function ClientDossier({ client, onBack, onMessage }: {
 
           <section className="dossier-card dossier-radar-plan">
             <div className="dossier-card-head">
-              <span className="dossier-card-kicker">OBJECTIFS & PALIERS DU RADAR</span>
+              <span className="dossier-card-kicker">APRÈS LA SÉANCE · OBJECTIFS & PALIERS</span>
               <span className="dossier-badge"><Icon name="activity" size={10} /> Radar de l’élève</span>
             </div>
-            <p className="dossier-copy">Rédigez l’objectif principal, puis les paliers que {firstName} verra dans son Radar de vie.</p>
+            <div className="dossier-session-done">
+              <span className="dossier-session-done-ico"><Icon name="check" size={12} /></span>
+              <div><strong>Séance réalisée</strong><span>Le compte rendu est publié. Fixez maintenant les objectifs avec {firstName}.</span></div>
+              <em>Validé ensemble</em>
+            </div>
+            <p className="dossier-copy">Chaque objectif et palier fixé ici dessine le Radar de vie de {firstName}. Vous validez ensuite l’atteinte ensemble, selon votre méthode de suivi.</p>
 
             <div className="plan-domain-chips" role="group" aria-label="Domaine du radar">
               {SPEC_DOMAINS.map(domain => (
@@ -584,6 +589,7 @@ function ClientDossier({ client, onBack, onMessage }: {
                     <label><span>Unité</span><input value={milestone.unit} onChange={event => { const value = event.target.value; setMilestones(current => current.map(item => item.id === milestone.id ? { ...item, unit: value } : item)); setPlanPublished(false) }} /></label>
                     <label><span>Validation</span>
                       <select value={milestone.validation} onChange={event => { const value = event.target.value as RadarMilestone['validation']; setMilestones(current => current.map(item => item.id === milestone.id ? { ...item, validation: value } : item)); setPlanPublished(false) }}>
+                        <option value="ensemble">Ensemble</option>
                         <option value="auto">Capteur</option>
                         <option value="eleve">Saisie élève</option>
                         <option value="coach">Coach</option>
@@ -593,7 +599,7 @@ function ClientDossier({ client, onBack, onMessage }: {
                 </div>
               ))}
             </div>
-            <button type="button" className="plan-add" onClick={() => { setMilestones(current => [...current, { id: `m${Date.now()}`, label: 'Nouveau palier', target: 1, unit: 'séances', validation: 'coach' }]); setPlanPublished(false) }}>
+            <button type="button" className="plan-add" onClick={() => { setMilestones(current => [...current, { id: `m${Date.now()}`, label: 'Nouveau palier', target: 1, unit: 'séances', validation: 'ensemble' }]); setPlanPublished(false) }}>
               <Icon name="plus" size={13} /> Ajouter un palier
             </button>
             <button

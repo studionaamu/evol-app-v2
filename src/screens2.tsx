@@ -278,6 +278,14 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
   const [mode, setMode] = useState<'Distanciel' | 'Présentiel'>('Distanciel')
   const [consent, setConsent] = useState(false)
   const [calendarAdded, setCalendarAdded] = useState(false)
+
+  /* Dès la séance confirmée, le radar de vie prend le relais : le nouvel axe
+     apparaît immédiatement, sans objectif tant que la séance n'a pas eu lieu. */
+  useEffect(() => {
+    if (step !== 3) return
+    const timer = window.setTimeout(onHome, 1800)
+    return () => window.clearTimeout(timer)
+  }, [step, onHome])
   const time = slot.match(/\d{2}:\d{2}/)?.[0] ?? slot
   const domain = coach.domains[0] ?? 'votre suivi'
   const service = coach.tags[0] ? `${coach.tags[0]} · séance découverte` : 'Séance découverte'
@@ -402,7 +410,10 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
             <button className="btn btn-primary booking-main" onClick={onChat}>
               <Icon name="chat" size={15} /><span>Ouvrir la conversation</span>
             </button>
-            <button className="booking-back-link" onClick={onHome}>Voir mon radar de vie</button>
+            <p className="booking-auto-redirect" role="status">
+              <i /> Ouverture de votre radar de vie…
+            </p>
+            <button className="booking-back-link" onClick={onHome}>Ouvrir mon radar maintenant</button>
           </div>
         )}
       </div>

@@ -95,10 +95,9 @@ function EvoliaProgramSheet({ months, onClose }: { months: 6 | 12; onClose: () =
   )
 }
 
-export function EvoliaHome({ onOpenMessages, onOpenEcosystem, onOpenSettings, months = 6 }: {
+export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
   onOpenMessages?: (coachId: string) => void
   onOpenEcosystem?: () => void
-  onOpenSettings?: () => void
   months?: 6 | 12
 }) {
   const { name, emptyPreview, notifications, dismissNotification } = useStore()
@@ -139,9 +138,6 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, onOpenSettings, mo
           <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label={messages.common.notifications}>
             <Icon name="bell" size={19} />
             {notifications.length > 0 && <i />}
-          </button>
-          <button className="home-bell home-settings" onClick={onOpenSettings} aria-label="Profil et réglages">
-            <Icon name="gear" size={18} />
           </button>
         </div>
       </header>

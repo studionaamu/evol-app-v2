@@ -675,11 +675,10 @@ export function JournalBlock({ empty = false }: { empty?: boolean }) {
   )
 }
 
-export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer, onOpenSettings }: {
+export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
   onOpenMessages?: (coachId: string) => void
   onOpenEcosystem?: () => void
   onOpenExplorer?: () => void
-  onOpenSettings?: () => void
 }) {
   const { name, nextSession, emptyPreview, notifications, dismissNotification } = useStore()
   const [notifOpen, setNotifOpen] = useState(false)
@@ -706,9 +705,6 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer, onOp
             <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label={messages.common.notifications}>
               <Icon name="bell" size={19} />
               {notifications.length > 0 && <i />}
-            </button>
-            <button className="home-bell home-settings" onClick={onOpenSettings} aria-label="Profil et réglages">
-              <Icon name="gear" size={18} />
             </button>
           </div>
         </header>

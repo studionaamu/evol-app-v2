@@ -56,7 +56,7 @@ export type RadarMilestone = {
   label: string
   target: number
   unit: string
-  validation: 'auto' | 'eleve' | 'coach'
+  validation: 'auto' | 'eleve' | 'coach' | 'ensemble'
 }
 
 export type RadarPlan = {
@@ -456,8 +456,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const advanceGoal = useCallback((coachId: string, amount = 1) => {
     const goal = SPEC_GOALS[coachId]
     if (!goal) return
-    const current = goalProgressRef.current[coachId] ?? goal.done
-    const next = Math.min(goal.total, current + Math.max(0, Math.round(amount)))
+    /* Un plan publié après séance fait foi : le nombre de paliers validés
+       suit les objectifs fixés ensemble, pas la progression de démonstration. */
+    const plan = radarPlans[specCoachDomain(coachId)]
+    const total = plan?.milestones.length ? plan.milestones.length : goal.total
+    const current = goalProgressRef.current[coachId] ?? (plan ? 0 : goal.done)
+    const next = Math.min(total, current + Math.max(0, Math.round(amount)))
     if (next <= current) return
     goalProgressRef.current = { ...goalProgressRef.current, [coachId]: next }
     setGoalProgress(goalProgressRef.current)
@@ -466,11 +470,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       id: `avancee-${coachId}-${next}-${Date.now()}`,
       date: localDayKey(),
       domain: domainId,
-      text: next >= goal.total
-        ? `Palier atteint · ${dom(domainId).label} : ${goal.milestone}.`
-        : `Avancée · ${dom(domainId).label} : ${next}/${goal.total} ${goal.unit}.`,
+      text: next >= total
+        ? `Palier atteint · ${dom(domainId).label} : ${plan?.objective ?? goal.milestone}.`
+        : `Avancée · ${dom(domainId).label} : ${next}/${total} paliers validés ensemble.`,
     })
-  }, [addCarnetNote])
+  }, [addCarnetNote, radarPlans])
 
   const bookSession = useCallback((session: SpecSession) => {
     setNextSession(session)
