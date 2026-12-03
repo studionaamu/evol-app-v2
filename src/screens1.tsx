@@ -2084,7 +2084,7 @@ function EventScreen({ ev, joined, onJoin, onBack }: {
         </section>
 
         <div className="privacy">
-          <Icon name="shield" size={13} /> Réservé aux élèves Evol · annulation libre jusqu’à 24 h avant.
+          <Icon name="shield" size={13} /> Réservé aux élèves Evol.
         </div>
       </div>
 

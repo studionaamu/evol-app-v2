@@ -227,7 +227,7 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
           )}
           <div className="price-line">
             {!program && <strong>{coach.price} €</strong>}
-            <span className="dim">· 45 min · annulation gratuite 24 h avant</span>
+            <span className="dim">· 45 min</span>
           </div>
         </div>
 

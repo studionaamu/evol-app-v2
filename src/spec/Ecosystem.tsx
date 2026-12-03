@@ -590,7 +590,6 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
                 <Icon name="edit" size={14} /><span>Carnet</span>
               </button>
             )}
-            {!program && <button className="eco-head-explore" onClick={onExplore} aria-label="Explorer les coachs"><Icon name="compass" size={14} /><span>{messages.ecosystem.explore}</span></button>}
           </div>
         </header>
 
@@ -622,7 +621,7 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
           )}
         </section>
 
-        {selectedActive ? (
+        {selectedActive && (
           <section className="eco-single-card" aria-label={`Détail du suivi de ${selectedActive.coach.firstName}`}>
             <div className="eco-single-head">
               <div><span className="kicker">SUIVI SÉLECTIONNÉ</span><h2>{dom(selectedActive.coach.domainId).label} · {selectedActive.coach.firstName}</h2></div>
@@ -638,8 +637,6 @@ export function EcosystemSpec({ program = false, onContactCoach, onExplore, onOp
               {tab === 'coach' && <CoachFollowTab active={selectedActive} onOpenDossier={onOpenDossier} onContact={onContactCoach} />}
             </div>
           </section>
-        ) : (
-          <div className="eco-no-selection"><Icon name="compass" size={20} /><strong>{messages.ecosystem.noSelection}</strong><button className="eco-outline-action" onClick={onExplore}>Explorer les coachs <Icon name="arrow-right" size={12} /></button></div>
         )}
       </div>
 

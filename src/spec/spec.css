@@ -3716,15 +3716,12 @@ html.dark .journal-summary-edit textarea { color: #D4D4D8; }
 .eco-next-session em { display: block; color: #71717A; font-size: 8.5px; font-style: normal; }
 .eco-coach-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
 .eco-coach-actions .eco-outline-action, .eco-coach-actions .eco-advance { margin: 0; }
-.eco-no-selection { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 16px; border: 1px dashed #E4E4E7; border-radius: 18px; color: #71717A; }
-.eco-no-selection strong { color: #111827; font-size: 12px; }
 html.dark .eco-single-card { background: #17171B; border-color: rgba(255,255,255,.1); }
 html.dark .eco-single-head h2,
 html.dark .eco-panel-subhead h3,
 html.dark .eco-source-main strong,
 html.dark .eco-source-main span,
-html.dark .eco-next-session strong,
-html.dark .eco-no-selection strong { color: #F4F4F5; }
+html.dark .eco-next-session strong { color: #F4F4F5; }
 html.dark .eco-single-objective,
 html.dark .eco-team-kicker span,
 html.dark .eco-team-kicker em { color: #A1A1AA; }
@@ -3742,7 +3739,6 @@ html.dark .eco-coach-note { background: #101013; }
 html.dark .eco-coach-note p { color: #D4D4D8; }
 html.dark .eco-next-session { border-color: rgba(255,255,255,.1); }
 html.dark .eco-next-session-ico { background: #1F1F24; color: #D4D4D8; }
-html.dark .eco-no-selection { border-color: rgba(255,255,255,.14); color: #A1A1AA; }
 
 /* estimation d’un repas */
 .photo-meal-sheet h2 { margin: 10px 0 5px; font-size: 21px; }
