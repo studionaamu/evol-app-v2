@@ -416,8 +416,6 @@ export function StartScreen({ onBack, onEnter, onFindCoach }: {
    INSCRIPTION COACH — 3 blocs + statut de vérification
    ============================================================ */
 
-const COACH_STEPS = ['Identité', 'Offre', 'Paiement & charte'] as const
-
 export function CoachSignup({ onBack, onEnter }: { onBack: () => void; onEnter: () => void }) {
   const [step, setStep] = useState(0)
   const [done, setDone] = useState(false)
@@ -458,13 +456,12 @@ export function CoachSignup({ onBack, onEnter }: { onBack: () => void; onEnter: 
     <div className="screen coach-signup">
       <header className="spec-onboarding-top coach-signup-top">
         <button className="icon-btn" onClick={step === 0 ? onBack : () => setStep(step - 1)} aria-label="Retour"><Icon name="chevron-left" size={19} /></button>
-        <span>Étape {step + 1} sur 3 · {COACH_STEPS[step]}</span>
+        <span>Étape {step + 1} sur 3</span>
       </header>
       <div className="coach-signup-progress"><span style={{ width: `${((step + 1) / 3) * 100}%` }} /></div>
 
       {step === 0 && (
         <div className="coach-signup-body">
-          <div className="kicker">VOTRE IDENTITÉ</div>
           <h1>Votre identité<br />professionnelle.</h1>
           <p>Ces informations restent privées. Seuls votre nom et votre spécialité seront visibles.</p>
           {previewMini}

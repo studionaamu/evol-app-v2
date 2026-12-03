@@ -149,12 +149,6 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
       </div>
 
       <div className="coach-body">
-        <div className="coach-intro">
-          <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={64} ring />
-          <strong>{coach.name}</strong>
-          <span className="intro-role"><Icon name="sparkle" size={12} /> {coach.role}</span>
-        </div>
-
         {/* vignette vidéo éditoriale */}
         {coach.video && (
           <button className="video-feature" aria-label={`Lire la vidéo de présentation de ${coach.name}`}>
@@ -321,8 +315,7 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
         {step === 1 && (
           <>
             <div className="prog-kicker">VOTRE RÉSERVATION</div>
-            <h1>Vérifiez votre<br />réservation.</h1>
-            <p className="booking-lede">Vérifiez les informations avant de confirmer.</p>
+            <h1>Vérifiez les<br />informations.</h1>
 
             <section className="booking-summary">
               <div className="booking-summary-top">
@@ -402,7 +395,6 @@ function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onCha
         {step === 3 && (
           <div className="booking-confirmed">
             <span className="booking-confirmed-ico"><Icon name="check" size={28} strokeWidth={2.2} /></span>
-            <div className="prog-kicker">SÉANCE CONFIRMÉE</div>
             <h1>La séance est<br />confirmée.</h1>
             <p className="booking-lede">Votre séance est ajoutée à l’accueil et le fil de discussion avec {coach.name.split(' ')[0]} est prêt dans Messages.</p>
             <section className="booking-summary compact">

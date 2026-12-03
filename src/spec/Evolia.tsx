@@ -170,7 +170,6 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
       <section className="home-section" id="evol-events">
         <div className="home-section-head">
           <h2>Événements</h2>
-          <span>{mine.length} inscription{mine.length > 1 ? 's' : ''}</span>
         </div>
         <div className="evol-event-tabs" role="tablist" aria-label="Événements">
           <button role="tab" aria-selected={eventTab === 'mine'} className={eventTab === 'mine' ? 'on' : ''} onClick={() => setEventTab('mine')}>

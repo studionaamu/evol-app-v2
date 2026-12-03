@@ -274,10 +274,9 @@ export function Testimonials({ title = messages.home.testimonials }: { title?: s
 }
 
 /* ---- liste de notifications directement sur l’accueil ---- */
-export function HomeNotifications({ items, onAction, onOpenAll, empty = false }: {
+export function HomeNotifications({ items, onAction, empty = false }: {
   items: SpecNotification[]
   onAction: (item: SpecNotification) => void
-  onOpenAll: () => void
   empty?: boolean
 }) {
   if (empty || items.length === 0) return null
@@ -285,9 +284,6 @@ export function HomeNotifications({ items, onAction, onOpenAll, empty = false }:
     <section className="home-notifs" aria-label="Notifications récentes">
       <div className="home-section-head">
         <h2>Notifications</h2>
-        <button className="home-notif-all" onClick={onOpenAll}>
-          Tout voir <Icon name="arrow-right" size={12} />
-        </button>
       </div>
       <div className="home-notif-list home-notif-inline">
         {items.map(item => (
@@ -718,7 +714,7 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
         </header>
 
         <QuoteCard />
-        <HomeNotifications items={shownNotifications} onAction={onAction} onOpenAll={() => setNotifOpen(true)} />
+        <HomeNotifications items={shownNotifications} onAction={onAction} />
         <SessionCard session={emptyPreview ? null : nextSession} onExplore={onOpenExplorer} />
         <Testimonials />
       </div>

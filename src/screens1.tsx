@@ -16,7 +16,7 @@ import {
   type Coach, type CommunityEvent, type SharedDocument,
 } from './data'
 import { EXPLORER_COACHES, explorerDomain, explorerSubdomain } from './spec/explorerData'
-import { hasSlotToday, nextSlotLabel } from './date'
+import { hasSlotToday, nextSlotLabel, slotTime } from './date'
 
 function todayLabel() {
   return new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -1551,6 +1551,7 @@ function ExplorerCoachCard({ coach, active, textOnly, variant, quizDomains, onSe
   const today = EXPLORER_TODAY_IDS.has(coach.id)
   const spot = EXPLORER_MAP_POSITIONS[coach.id]
   const isMatch = coach.domains.some(domain => quizDomains.includes(domain))
+  const nextSlot = nextSlotLabel(coach.slots)
 
   return (
     <article
@@ -1588,7 +1589,7 @@ function ExplorerCoachCard({ coach, active, textOnly, variant, quizDomains, onSe
       </div>
 
       <div className="xcoach-next">
-        <Icon name="calendar" size={12} /> Prochain créneau <strong>{nextSlotLabel(coach.slots)}</strong>
+        <Icon name="calendar" size={12} /> Prochain créneau <strong>{today ? slotTime(nextSlot) : nextSlot}</strong>
       </div>
 
       <div className="xcoach-foot">
