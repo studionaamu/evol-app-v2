@@ -82,7 +82,6 @@ export function SharedDossier({ coachId, onBack, onContact }: {
         <div>
           <span className="domain-kicker">{messages.dossier.kicker}</span>
           <h1>{coach.firstName} · {dom(coach.domainId).label}</h1>
-          <span className="domain-focus-role">Partagé avec votre coach</span>
         </div>
         <button className="domain-top-ico" onClick={() => setReportIndex(0)} aria-label="Ouvrir le dernier compte rendu partagé">
           <Icon name="file" size={18} />
@@ -159,7 +158,7 @@ export function SharedDossier({ coachId, onBack, onContact }: {
         <section className="domain-section">
           <div className="domain-section-head">
             <h2>{messages.dossier.reports}</h2>
-            <span>Fichiers partagés avec vous</span>
+            <span>{reports.length} fichiers</span>
           </div>
           <div className="domain-reports">
             {reports.map((report, index) => (
@@ -180,7 +179,6 @@ export function SharedDossier({ coachId, onBack, onContact }: {
                 <span className="domain-report-date">{report.date}</span>
                 <strong>{report.title}</strong>
                 <p>{report.body}</p>
-                <em>Partagé par {coach.firstName}</em>
                 <span className="domain-report-open"><Icon name="file" size={11} /> Ouvrir le fichier</span>
               </article>
             ))}
@@ -206,7 +204,7 @@ export function SharedDossier({ coachId, onBack, onContact }: {
         <div className="report-file-backdrop" onClick={() => setReportIndex(null)}>
           <div className="report-file-sheet" role="dialog" aria-modal="true" aria-label={`Compte rendu ${activeReport.title}`} onClick={event => event.stopPropagation()}>
             <header className="report-file-head">
-              <span>COMPTE RENDU PARTAGÉ</span>
+              <span>COMPTE RENDU</span>
               <button className="icon-btn" onClick={() => setReportIndex(null)} aria-label="Fermer le fichier"><Icon name="close" size={16} /></button>
             </header>
             <div className="report-file-paper">

@@ -105,16 +105,14 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
   const [eventTab, setEventTab] = useState<'mine' | 'all'>('mine')
   const [notifOpen, setNotifOpen] = useState(false)
   const [programOpen, setProgramOpen] = useState(false)
+  /* La carte « Prochaine séance » porte déjà l’information : pas de notification en doublon. */
+  const shownNotifications = notifications.filter(item => item.action !== 'session')
 
   const handleNotification = (item: SpecNotification) => {
     dismissNotification(item.id)
     if (item.action === 'message' && item.coachId) onOpenMessages?.(item.coachId)
     else if (item.action === 'ecosystem') onOpenEcosystem?.()
-    else if (item.action === 'events') document.getElementById('evol-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    else {
-      document.querySelector('.home-session')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      window.setTimeout(() => document.querySelector<HTMLButtonElement>('.home-session-cta')?.click(), 220)
-    }
+    else document.getElementById('evol-events')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const toggleEvent = (id: string) => {
@@ -137,7 +135,7 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
           </button>
           <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label={messages.common.notifications}>
             <Icon name="bell" size={19} />
-            {notifications.length > 0 && <i />}
+            {shownNotifications.length > 0 && <i />}
           </button>
         </div>
       </header>
@@ -145,14 +143,14 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
       <QuoteCard />
 
       {/* notifications visibles et actionnables */}
-      {notifications.length > 0 && (
+      {shownNotifications.length > 0 && (
         <section className="evol-notifs">
           <div className="home-section-head">
             <h2>{messages.common.notifications}</h2>
-            <span>{notifications.filter(n => n.fresh).length} nouvelles</span>
+            <span>{shownNotifications.filter(n => n.fresh).length} nouvelles</span>
           </div>
           <div className="home-notif-list">
-            {notifications.map(item => (
+            {shownNotifications.map(item => (
               <button
                 className={'home-notif' + (item.fresh ? ' new' : '')}
                 key={item.id}
@@ -214,7 +212,7 @@ export function EvoliaHome({ onOpenMessages, onOpenEcosystem, months = 6 }: {
 
       <Testimonials />
 
-      <NotificationsSheet open={notifOpen} items={notifications} onClose={() => setNotifOpen(false)} onAction={handleNotification} />
+      <NotificationsSheet open={notifOpen} items={shownNotifications} onClose={() => setNotifOpen(false)} onAction={handleNotification} />
       {programOpen && <EvoliaProgramSheet months={months} onClose={() => setProgramOpen(false)} />}
     </div>
   )

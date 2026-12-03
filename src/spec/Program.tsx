@@ -35,7 +35,7 @@ export function ProgramCode({ onBack, onAccess }: {
     setChecking(true)
     window.setTimeout(() => {
       setChecking(false)
-      const months = import.meta.env.DEV ? DEMO_CODES[code.trim().toUpperCase()] : undefined
+      const months = DEMO_CODES[code.trim().toUpperCase()]
       if (months) onAccess(months)
       else setError(true)
     }, 650)
@@ -68,7 +68,7 @@ export function ProgramCode({ onBack, onAccess }: {
               onKeyDown={e => e.key === 'Enter' && submit()}
             />
             <em className={'prog-hint' + (error ? ' bad' : '')}>
-              {error ? 'Ce code n’est pas reconnu. Vérifiez auprès de votre référent.' : 'Format fourni par votre organisme prescripteur'}
+              {error ? 'Ce code n’est pas reconnu. Vérifiez auprès de votre référent.' : 'Format fourni par votre organisme prescripteur · code de démo : EVOLIA-6'}
             </em>
           </label>
           <button className="btn btn-primary" disabled={!code.trim() || checking} onClick={submit}>

@@ -678,23 +678,13 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
 }) {
   const { name, nextSession, emptyPreview, notifications, dismissNotification } = useStore()
   const [notifOpen, setNotifOpen] = useState(false)
-  const shownNotifications = notifications.map(item => item.action === 'session'
-    ? {
-        ...item,
-        title: `Séance ${nextSession.date.toLowerCase()} à ${nextSession.time}`,
-        text: `${nextSession.title} avec ${nextSession.coach} · ${nextSession.format.toLowerCase()}`,
-        coachId: nextSession.coachId,
-      }
-    : item)
+  /* La carte « Prochaine séance » porte déjà l’information : pas de notification en doublon. */
+  const shownNotifications = notifications.filter(item => item.action !== 'session')
 
   const onAction = (item: SpecNotification) => {
     dismissNotification(item.id)
     if (item.action === 'message' && item.coachId) onOpenMessages?.(item.coachId)
-    else if (item.action === 'ecosystem') onOpenEcosystem?.()
-    else if (item.action === 'session') {
-      document.querySelector('.home-session')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      window.setTimeout(() => document.querySelector<HTMLButtonElement>('.home-session-cta')?.click(), 220)
-    } else onOpenEcosystem?.()
+    else onOpenEcosystem?.()
   }
 
   return (
@@ -708,7 +698,7 @@ export function HomeSpec({ onOpenMessages, onOpenEcosystem, onOpenExplorer }: {
           <div className="home-head-actions">
             <button className="home-bell" onClick={() => setNotifOpen(true)} aria-label={messages.common.notifications}>
               <Icon name="bell" size={19} />
-              {notifications.length > 0 && <i />}
+              {shownNotifications.length > 0 && <i />}
             </button>
           </div>
         </header>
