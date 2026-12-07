@@ -1,4 +1,4 @@
-export type Domain = 'Stress' | 'Sommeil' | 'Nutrition' | 'Mouvement' | 'Mental' | 'Confiance'
+export type Domain = 'Stress' | 'Sommeil' | 'Nutrition' | 'Mouvement' | 'Mental' | 'Confiance' | 'Sport' | 'Organisation'
 
 export type Coach = {
   id: string
@@ -23,6 +23,8 @@ export type Coach = {
   freeContent: { title: string; kind: string; duration: string }[]
   testimonial: { text: string; author: string }[]
   slots: string[]
+  explorerDomain?: 'Sport' | 'Nutrition' | 'Mental' | 'Organisation'
+  subdomain?: string
 }
 
 export const COACHES: Coach[] = [
@@ -209,7 +211,7 @@ export const COACHES: Coach[] = [
     reviews: 76,
     city: 'Lille',
     mode: 'Présentiel',
-    tags: ['Réinsertion', 'Carrière', 'Confiance'],
+    tags: ['Coaching carrière', 'Transition professionnelle', 'Confiance'],
     domains: ['Confiance', 'Mental'],
     price: 60,
     available: true,
@@ -316,7 +318,7 @@ export type Thread = {
   coachId: string
   unread: number
   messages: Message[]
-  group?: { name: string; memberIds: string[]; students?: { name: string; hue: string }[] }
+  group?: { name: string; memberIds: string[]; students?: { name: string; hue: string }[]; kind?: 'coaches' | 'class' | 'post' }
 }
 
 export const THREADS: Thread[] = [
@@ -346,6 +348,29 @@ export const THREADS: Thread[] = [
     unread: 1,
     messages: [
       { from: 'coach', text: 'J’ai préparé votre programme mobilité épaules. 12 min, 3 fois par semaine.', time: '08:05' },
+    ],
+  },
+  {
+    id: 'g-coaches-sommeil',
+    coachId: 'camille',
+    unread: 1,
+    group: { name: 'Groupe coachs · Sommeil', memberIds: ['camille', 'nora', 'elodie'], kind: 'coaches' },
+    messages: [
+      { from: 'coach', text: 'Nous avons relu votre semaine ensemble. On garde le rituel du soir et on ajoute une marche douce.', time: '11:42', author: 'Camille, Nora & Élodie' },
+    ],
+  },
+  {
+    id: 'g-post-seance',
+    coachId: 'camille',
+    unread: 0,
+    group: {
+      name: 'Post-séance · Cohérence cardiaque',
+      memberIds: ['camille'],
+      students: [{ name: 'Alex', hue: '158' }, { name: 'Leïla', hue: '42' }],
+      kind: 'post',
+    },
+    messages: [
+      { from: 'coach', text: 'La séance est terminée. Vous pouvez déposer votre ressenti ici pendant 24 h.', time: '09:30', author: 'Camille' },
     ],
   },
 ]
@@ -421,12 +446,12 @@ export const INTENTIONS = [
 ]
 
 export const QUOTES = [
-  { text: 'La discipline est le pont entre les objectifs et les accomplissements.', src: 'Jim Rohn' },
-  { text: 'Un voyage de mille lieues commence toujours par un premier pas.', src: 'Lao Tseu' },
-  { text: 'La seule façon de faire un excellent travail est d’aimer ce que vous faites.', src: 'Steve Jobs' },
+  { text: 'Ce qui n’est pas bon pour l’essaim n’est pas bon pour l’abeille.', src: 'Marc Aurèle' },
+  { text: 'Ce n’est pas parce que les choses sont difficiles que nous n’osons pas ; c’est parce que nous n’osons pas qu’elles sont difficiles.', src: 'Sénèque' },
+  { text: 'On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.', src: 'Antoine de Saint-Exupéry' },
+  { text: 'Vous ne pouvez pas utiliser votre créativité si vous ne vous trompez jamais.', src: 'Maya Angelou' },
+  { text: 'La douleur est inévitable. La souffrance est optionnelle.', src: 'Haruki Murakami' },
   { text: 'Le succès, c’est tomber sept fois et se relever huit.', src: 'Proverbe japonais' },
-  { text: 'La meilleure façon de prédire l’avenir, c’est de le créer.', src: 'Peter Drucker' },
-  { text: 'Fais de ta vie un rêve, et d’un rêve une réalité.', src: 'Antoine de Saint-Exupéry' },
 ]
 
 /* --- Espace coach : clients, groupes, agenda, appels --- */
@@ -447,6 +472,7 @@ export type CoachClient = {
   adherence: number
   journal?: string
   encadre?: boolean
+  evolia?: boolean
   flags: { type: 'alert' | 'watch' | 'ok'; text: string }[]
 }
 
@@ -497,6 +523,30 @@ export const COACH_CLIENTS: CoachClient[] = [
     trend: [60, 64, 70, 72, 76, 80, 84], energy: 84, sleep: '8h05 · profond', adherence: 93,
     flags: [{ type: 'ok', text: 'Meilleur mois depuis le début du programme' }],
   },
+  {
+    id: 'sabrina', name: 'Sabrina L.', initials: 'SL', hue: '318', photo: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=300&q=80&auto=format&fit=crop',
+    program: 'Parcours EVOLIA · 6 mois', encadre: true, evolia: true, startedAgo: 'mois 2', nextSession: 'Ven 4 · 10:00',
+    metrics: [
+      { label: 'Énergie', value: '63', delta: '+9%', up: true },
+      { label: 'Sommeil', value: '7h10', delta: '+25min', up: true },
+      { label: 'Séances tenues', value: '78%', delta: '+6%', up: true },
+    ],
+    trend: [40, 44, 48, 50, 55, 59, 63], energy: 63, sleep: '7h10 · en progrès', adherence: 78,
+    journal: '« Reprendre un rythme me rassure. Je me sens de nouveau capable de tenir mes journées. »',
+    flags: [{ type: 'watch', text: 'Reprise progressive — maintien du rythme conseillé cette semaine.' }],
+  },
+  {
+    id: 'hugo', name: 'Hugo P.', initials: 'HP', hue: '198', photo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=300&q=80&auto=format&fit=crop',
+    program: 'Parcours EVOLIA · 6 mois · réinsertion', encadre: true, evolia: true, startedAgo: 'mois 1', nextSession: 'Mar 8 · 15:30',
+    metrics: [
+      { label: 'Énergie', value: '57', delta: '+11%', up: true },
+      { label: 'Sommeil', value: '6h55', delta: 'stable' },
+      { label: 'Séances tenues', value: '83%', delta: '+8%', up: true },
+    ],
+    trend: [34, 38, 41, 46, 49, 53, 57], energy: 57, sleep: '6h55 · stable', adherence: 83,
+    journal: '« Le bilan partagé m’a aidé à remettre des mots sur ce que je traversais. »',
+    flags: [{ type: 'ok', text: 'Premier mois bouclé, aucun signal d’alerte.' }],
+  },
 ]
 
 export type CoachGroup = {
@@ -518,7 +568,7 @@ export const COACH_GROUPS: CoachGroup[] = [
     program: 'Programme EVOLIA · Respiration & sommeil',
   },
   {
-    id: 'g2', name: 'Groupe Dos & Mobilité', memberIds: ['david', 'sofia'],
+    id: 'g2', name: 'Cours collectif · Dos & Mobilité', memberIds: ['david', 'sofia'],
     objective: 'Protocole 12 min · 3×/semaine',
     mode: 'Présentiel', schedule: 'Mar & Jeu · 18:00', progress: 46,
     program: 'Programme EVOLIA · Force & mobilité',
@@ -615,9 +665,11 @@ export type Consent = {
   health: boolean       // données de santé (obligatoire pour coaching)
   journal: boolean      // journal IA / transcription
   shareCoach: boolean   // partage journal & signaux avec coachs
+  terms?: boolean       // acceptation des CGU
+  privacy?: boolean     // acceptation de la politique de confidentialité
 }
 
-export const DEFAULT_CONSENT: Consent = { account: false, health: false, journal: false, shareCoach: false }
+export const DEFAULT_CONSENT: Consent = { account: false, health: false, journal: false, shareCoach: false, terms: false, privacy: false }
 
 /* --- Nouvelles données : Vitrine Coach, Rapports EVA, Écosystème Coaché, Statistiques Coach --- */
 
@@ -738,7 +790,7 @@ export const EVA_SESSION_REPORTS: EvaSessionReport[] = [
       'Couper les écrans lumineux dès 21h45',
       'Partager le relevé de pouls au repos avec Nora',
     ],
-    sentiment: 'Apaisé & engagé',
+    sentiment: 'Régulier & engagé',
     timeSaved: '22 min d’admin économisées (80%)',
   },
   {

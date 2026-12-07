@@ -1,11 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { Avatar } from './bits'
 import { useStore } from './store'
-import {
-  COACHES, SESSIONS,
-  type Coach, type Message, type Thread,
-} from './data'
+import { COACHES, type Coach, type Message, type Thread } from './data'
+import { EXPLORER_COACHES, coachProfile, explorerDomain } from './spec/explorerData'
+import { readCarnetNotes, specDomainLabel, type SpecSession } from './spec/data'
+import { messages } from './content/messages'
+import { formatDayLong, slotTime } from './date'
+
+const NEXT_BY_COACH: Record<string, string> = {
+  camille: 'jeu. 4 déc. · 09:30',
+  marc: 'jeu. 3 déc. · 18:00',
+  nora: 'ven. 4 déc. · 12:30',
+  elodie: 'lun. 7 déc. · 17:00',
+  karim: 'mar. 8 déc. · 14:00',
+  helene: 'mer. 9 déc. · 11:00',
+}
 
 /* =====================================================
    APPELS — audio & visio (spotlight) — partagé coaché / coach
@@ -32,7 +43,9 @@ export function CallScreen({ kind, name, photo, hue, initials, group, onEnd }: {
   const mm = String(Math.floor(secs / 60)).padStart(2, '0')
   const ss = String(secs % 60).padStart(2, '0')
   const isVideo = kind === 'video'
-  const members = group?.memberIds.map(id => COACHES.find(c => c.id === id)!).filter(Boolean) ?? []
+  const members = group?.memberIds
+    .map(id => coachProfile(id))
+    .filter((c): c is Coach => Boolean(c)) ?? []
 
   return (
     <div className="call-screen">
@@ -90,41 +103,33 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
   onBooked: () => void
   onChat: () => void
 }) {
-  const { guest, program, followedCoachIds, toggleFollowCoach } = useStore()
-  const isFollowed = followedCoachIds.includes(coach.id)
-  const [needAccount, setNeedAccount] = useState(false)
+  const { program, bookSession } = useStore()
   const [slot, setSlot] = useState<string | null>(null)
-  const [paying, setPaying] = useState(false)
-  const [paid, setPaid] = useState(false)
   const [days, setDays] = useState<number | null>(null)
+  const [bookingOpen, setBookingOpen] = useState(false)
 
   const dayList = useMemo(() => {
-    const out: { d: number; wd: string }[] = []
+    const out: { d: number; wd: string; full: string }[] = []
     const base = new Date()
-    for (let i = 1; i <= 7; i++) {
+    for (let i = 0; i <= 6; i++) {
       const d = new Date(base); d.setDate(base.getDate() + i)
-      out.push({ d: d.getDate(), wd: d.toLocaleDateString('fr-FR', { weekday: 'narrow' }) })
+      out.push({
+        d: d.getDate(),
+        wd: d.toLocaleDateString('fr-FR', { weekday: 'narrow' }),
+        full: formatDayLong(d),
+      })
     }
     return out
   }, [])
-
-  const startPay = () => {
-    if (guest) { setNeedAccount(true); return }
-    setPaying(true)
-  }
-
-  if (paid) {
-    return (
-      <div className="booked">
-        <div className="booked-card">
-          <div className="booked-ring"><Icon name="check" size={30} strokeWidth={2.2} /></div>
-          <h2>C'est réservé.</h2>
-          <p>{coach.name} · {slot ?? ''}<br />Un e-mail de confirmation vient de partir.</p>
-          <button className="btn btn-primary" onClick={onBooked}><span>Retour à l'app</span></button>
-        </div>
-      </div>
-    )
-  }
+  const chosenDay = dayList.find(item => item.d === days) ?? dayList[0]
+  const isToday = chosenDay.full === formatDayLong(new Date())
+  const now = new Date()
+  const nowTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  const visibleSlots = coach.slots.filter(item => {
+    if (/^aujourd/i.test(item)) return isToday && slotTime(item) >= nowTime
+    if (/^demain/i.test(item)) return !isToday
+    return !isToday || slotTime(item) >= nowTime
+  })
 
   return (
     <div className="coach-screen">
@@ -136,7 +141,7 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
           <h1>{coach.name}</h1>
           <p>{coach.role}</p>
           <div className="hero-meta">
-            <span className="rating"><Icon name="star" size={12} /> {coach.rating} ({coach.reviews})</span>
+            <span className="rating"><Icon name="star" size={12} /> {coach.rating.toFixed(1).replace('.', ',')} / 5</span>
             <span><Icon name="location" size={12} /> {coach.city}</span>
             <span><Icon name="check" size={12} /> Vérifié</span>
           </div>
@@ -144,24 +149,6 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
       </div>
 
       <div className="coach-body">
-        <div className="coach-intro">
-          <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={64} ring />
-          <strong>{coach.name}</strong>
-          <span className="intro-role"><Icon name="sparkle" size={12} /> {coach.role}</span>
-          <button
-            className={'btn sm ' + (isFollowed ? 'btn-soft' : 'btn-primary')}
-            style={{ marginTop: 10 }}
-            onClick={() => { if (!isFollowed) toggleFollowCoach(coach.id) }}
-            aria-pressed={isFollowed}
-          >
-            <Icon name={isFollowed ? 'check' : 'plus'} size={14} />
-            <span>{isFollowed ? 'Dans votre équipe (suivi)' : 'Choisir ce coach dans mon équipe'}</span>
-          </button>
-          {isFollowed && (
-            <span className="follow-hint">Pour retirer un coach : Profil → Mon équipe.</span>
-          )}
-        </div>
-
         {/* vignette vidéo éditoriale */}
         {coach.video && (
           <button className="video-feature" aria-label={`Lire la vidéo de présentation de ${coach.name}`}>
@@ -171,19 +158,6 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
             <span className="vf-label">Présentation · {coach.video.duration}</span>
           </button>
         )}
-
-        <div className="stat-duo">
-          <div className="stat-cell glass-lite">
-            <Icon name="users" size={19} />
-            <strong>{coach.students}+</strong>
-            <span>élèves accompagnés</span>
-          </div>
-          <div className="stat-cell glass-lite">
-            <Icon name="star" size={19} />
-            <strong>{coach.rating} / 5</strong>
-            <span>{coach.reviews} avis vérifiés</span>
-          </div>
-        </div>
 
         <div className="block-title">Expertises</div>
         <div className="tag-row expertise-tags">
@@ -201,7 +175,7 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
           ))}
         </div>
 
-        <div className="block-title">Témoignages <em>{coach.reviews} avis</em></div>
+        <div className="block-title">Témoignages <em>avis des élèves</em></div>
         <div className="reviews">
           {coach.testimonial.map((t, k) => (
             <div className="review glass-lite testimonial-card" key={k}>
@@ -231,19 +205,23 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
           <div className="card-kicker"><Icon name="calendar" size={13} /> RÉSERVER</div>
           <div className="days-row">
             {dayList.map(d => (
-              <button key={d.d} className={'day' + (days === d.d ? ' on' : '')} onClick={() => { setDays(d.d); setSlot(null) }}>
+              <button key={d.d} className={'day' + ((days ?? chosenDay.d) === d.d ? ' on' : '')} onClick={() => { setDays(d.d); setSlot(null) }}>
                 <span>{d.wd}</span><strong>{d.d}</strong>
               </button>
             ))}
           </div>
-          <div className="slots">
-            {coach.slots.map(s => (
-              <button key={s} className={'slot' + (slot === s ? ' on' : '')} onClick={() => setSlot(s)}>{s}</button>
-            ))}
-          </div>
+          {visibleSlots.length > 0 ? (
+            <div className="slots">
+              {visibleSlots.map(s => (
+                <button key={s} className={'slot' + (slot === s ? ' on' : '')} onClick={() => { setSlot(s); setBookingOpen(true) }}>{slotTime(s)}</button>
+              ))}
+            </div>
+          ) : (
+            <p className="booking-safety"><Icon name="calendar" size={12} /> Aucun créneau restant aujourd’hui. Choisissez un autre jour.</p>
+          )}
           <div className="price-line">
             {!program && <strong>{coach.price} €</strong>}
-            <span className="dim">· 45 min · annulation gratuite 24 h avant</span>
+            <span className="dim">· 45 min</span>
           </div>
         </div>
 
@@ -251,93 +229,227 @@ export function CoachScreen({ coach, onBack, onBooked, onChat }: {
 
       {/* barre d'action flottante en verre, au-dessus du défilement */}
       <div className="coach-ctabar glass-lite">
-        <button className="btn btn-glass solid" disabled={!slot || paying} onClick={startPay}>
-          {paying
-            ? <><i className="dot pulsing" /><span>Paiement sécurisé…</span></>
-            : <><span>{slot ? `Réserver · ${slot}` : 'Choisissez un créneau'}</span><Icon name="lock" size={15} /></>}
+        <button className="btn btn-glass solid" disabled={!slot} onClick={() => setBookingOpen(true)}>
+          <span>{slot ? `Réserver · ${slotTime(slot)}` : 'Choisissez un créneau'}</span><Icon name="lock" size={15} />
         </button>
         <button className="btn btn-glass round-cta" onClick={onChat} aria-label="Envoyer un message">
           <Icon name="chat" size={18} />
         </button>
       </div>
-      <div className="stripe-note"><Icon name="lock" size={12} /> Paiement via Stripe Checkout · 3D Secure</div>
+      <div className="stripe-note"><Icon name="lock" size={12} /> Paiement sécurisé · aperçu de démonstration</div>
 
-      {paying && (
-        <div className="pay-layer" onClick={() => {}}>
-          <div className="pay-sheet" onClick={e => e.stopPropagation()}>
-            <div className="pay-head">
-              <strong>Stripe Checkout</strong>
-              <span className="dim">Démo</span>
-            </div>
-            <div className="pay-line"><span>Séance découverte · {coach.name}</span><strong>{coach.price} €</strong></div>
-            <div className="pay-line dim"><span>Frais de service</span><span>0 €</span></div>
-            <div className="pay-line total"><span>Total</span><strong>{coach.price} €</strong></div>
-            <div className="pay-card">
-              <span className="pay-num">•••• •••• •••• 4242</span>
-              <span className="pay-brand">VISA</span>
-            </div>
-            <button className="btn btn-primary" onClick={() => { setPaying(false); setPaid(true) }}>
-              <Icon name="lock" size={15} /><span>Payer {coach.price} €</span>
-            </button>
-            <button className="btn btn-ghost" onClick={() => setPaying(false)}>Annuler</button>
-          </div>
-        </div>
-      )}
-
-      {needAccount && (
-        <div className="pay-layer" onClick={() => setNeedAccount(false)}>
-          <div className="pay-sheet" onClick={e => e.stopPropagation()}>
-            <div className="booked-ring slim"><Icon name="lock" size={22} /></div>
-            <h2 style={{ textAlign: 'center', marginBottom: 8 }}>Un compte pour réserver.</h2>
-            <p style={{ textAlign: 'center', color: 'var(--ink-2)', fontSize: 13.5, marginBottom: 16 }}>
-              La création de compte (et le consentement) n'est demandée qu'au moment de réserver — c'est maintenant.
-            </p>
-            <button className="btn btn-primary" onClick={() => { setNeedAccount(false); onBooked() }}><span>Créer mon compte</span></button>
-            <button className="btn btn-ghost" onClick={() => setNeedAccount(false)}>Plus tard</button>
-          </div>
-        </div>
+      {bookingOpen && slot && chosenDay && (
+        <BookingTunnel
+          coach={coach}
+          day={chosenDay.full}
+          slot={slot}
+          included={program}
+          onClose={() => setBookingOpen(false)}
+          onConfirmed={session => bookSession(session)}
+          onChat={() => { setBookingOpen(false); onChat() }}
+          onHome={() => { setBookingOpen(false); onBooked() }}
+        />
       )}
     </div>
   )
 }
 
 /* =====================================================
+   TUNNEL DE RÉSERVATION — 3 étapes depuis Explorer
+   ===================================================== */
+
+function BookingTunnel({ coach, day, slot, included, onClose, onConfirmed, onChat, onHome }: {
+  coach: Coach
+  day: string
+  slot: string
+  included: boolean
+  onClose: () => void
+  onConfirmed: (session: SpecSession) => void
+  onChat: () => void
+  onHome: () => void
+}) {
+  const [step, setStep] = useState<1 | 2 | 3>(1)
+  const [mode, setMode] = useState<'Distanciel' | 'Présentiel'>('Distanciel')
+  const [dataConsent, setDataConsent] = useState(false)
+  const [withdrawalConsent, setWithdrawalConsent] = useState(false)
+  const [calendarAdded, setCalendarAdded] = useState(false)
+
+  /* Dès la séance confirmée, le radar de vie prend le relais : le nouvel axe
+     apparaît immédiatement, sans objectif tant que la séance n'a pas eu lieu. */
+  useEffect(() => {
+    if (step !== 3) return
+    const timer = window.setTimeout(onHome, 1800)
+    return () => window.clearTimeout(timer)
+  }, [step, onHome])
+  const time = slotTime(slot)
+  const domain = explorerDomain(coach) ?? 'votre suivi'
+  const service = coach.tags[0] ? `${coach.tags[0]} · séance découverte` : 'Séance découverte'
+  const session: SpecSession = {
+    coachId: coach.id,
+    coach: coach.name.split(' ')[0],
+    title: service,
+    date: day,
+    time,
+    format: mode,
+    place: mode === 'Distanciel' ? 'Visio sécurisée Evol' : `${coach.city} · zone à 800 m`,
+    domainId: (explorerDomain(coach) ?? 'Sport').toLowerCase() as SpecSession['domainId'],
+  }
+
+  const confirm = () => {
+    if (!dataConsent || !withdrawalConsent) return
+    onConfirmed(session)
+    setStep(3)
+  }
+
+  return createPortal((
+    <div className="booking-flow" role="dialog" aria-modal="true" aria-label="Réservation d’une séance">
+      <header className="booking-flow-head">
+        <button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="close" size={18} /></button>
+        <div className="booking-steps" aria-label={`Étape ${step} sur 3`}>
+          {[1, 2, 3].map(item => <i key={item} className={item <= step ? 'on' : ''} />)}
+        </div>
+        <span className="booking-step-label">{step}/3</span>
+      </header>
+
+      <div className="booking-flow-body">
+        {step === 1 && (
+          <>
+            <div className="prog-kicker">VOTRE RÉSERVATION</div>
+            <h1>Vérifiez les<br />informations.</h1>
+
+            <section className="booking-summary">
+              <div className="booking-summary-top">
+                <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={48} ring />
+                <div className="booking-summary-copy"><strong>{coach.name}</strong><span>{coach.role}</span></div>
+                <strong className="booking-price">{included ? 'Inclus' : `${coach.price} €`}</strong>
+              </div>
+              <div className="booking-summary-row"><Icon name="sparkle" size={14} /><span>{service}</span></div>
+              <div className="booking-summary-row"><Icon name="calendar" size={14} /><span>{day} · {time}</span></div>
+              <div className="booking-summary-row"><Icon name={mode === 'Distanciel' ? 'video' : 'location'} size={14} /><span>{mode === 'Distanciel' ? 'Distanciel · visio sécurisée' : 'Présentiel · zone à 800 m'}</span></div>
+            </section>
+
+            <div className="booking-mode" role="group" aria-label="Modalité de la séance">
+              {(['Distanciel', 'Présentiel'] as const).map(item => (
+                <button key={item} className={mode === item ? 'on' : ''} onClick={() => setMode(item)} aria-pressed={mode === item}>
+                  <Icon name={item === 'Distanciel' ? 'video' : 'location'} size={15} />{item}
+                </button>
+              ))}
+            </div>
+
+            {mode === 'Présentiel' ? (
+              <div className="booking-zone">
+                <div className="booking-zone-map" aria-hidden>
+                  <span /><span /><span />
+                  <i><Icon name="location" size={14} /></i>
+                </div>
+                <p><strong>Zone approximative · 800 m</strong><span>{coach.city} · l’adresse exacte est partagée après confirmation.</span></p>
+              </div>
+            ) : (
+              <p className="booking-safety"><Icon name="shield" size={12} /> Lien de visio envoyé après confirmation. Aucun numéro partagé.</p>
+            )}
+
+            <button className="btn btn-primary booking-main" onClick={() => setStep(2)}>
+              <span>Continuer</span><Icon name="arrow-right" size={16} />
+            </button>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <div className="prog-kicker">CONSENTEMENTS & VALIDATION</div>
+            <h1>Avant de<br />confirmer.</h1>
+            <p className="booking-lede">Ce partage concerne uniquement votre suivi {domain.toLowerCase()} avec {coach.name.split(' ')[0]}.</p>
+
+            <label className="booking-consent">
+              <input
+                type="checkbox"
+                checked={dataConsent}
+                onChange={event => setDataConsent(event.target.checked)}
+              />
+              <span className="booking-consent-box">{dataConsent && <Icon name="check" size={12} strokeWidth={2.5} />}</span>
+              <span>J’autorise {coach.name.split(' ')[0]} à consulter uniquement mes données <strong>{domain}</strong> (séances, ressenti et objectifs partagés). Mes autres données restent privées.</span>
+            </label>
+
+            <label className="booking-consent">
+              <input
+                type="checkbox"
+                checked={withdrawalConsent}
+                onChange={event => setWithdrawalConsent(event.target.checked)}
+              />
+              <span className="booking-consent-box">{withdrawalConsent && <Icon name="check" size={12} strokeWidth={2.5} />}</span>
+              <span>Je reconnais que cette prestation commence immédiatement et renonce expressément à mon droit de rétractation de 14 jours, conformément à l’article L221-28 du Code de la consommation.</span>
+            </label>
+
+            <div className="booking-total">
+              <span>{service}<em>{day} · {time} · {mode}</em></span>
+              <strong>{included ? 'Inclus' : `${coach.price} €`}</strong>
+            </div>
+
+            <button className="btn btn-primary booking-main" disabled={!dataConsent || !withdrawalConsent} onClick={confirm}>
+              <Icon name="lock" size={15} /><span>Confirmer et payer</span>
+            </button>
+            <button className="booking-back-link" onClick={() => setStep(1)}>Revenir au récapitulatif</button>
+          </>
+        )}
+
+        {step === 3 && (
+          <div className="booking-confirmed">
+            <span className="booking-confirmed-ico"><Icon name="check" size={28} strokeWidth={2.2} /></span>
+            <h1>La séance est<br />confirmée.</h1>
+            <p className="booking-lede">Votre séance est ajoutée à l’accueil et le fil de discussion avec {coach.name.split(' ')[0]} est prêt dans Messages.</p>
+            <section className="booking-summary compact">
+              <div className="booking-summary-row"><Icon name="calendar" size={14} /><span>{day} · {time}</span></div>
+              <div className="booking-summary-row"><Icon name="sparkle" size={14} /><span>{service}</span></div>
+              <div className="booking-summary-row"><Icon name={mode === 'Distanciel' ? 'video' : 'location'} size={14} /><span>{session.place}</span></div>
+            </section>
+            <button className={'btn btn-soft booking-calendar' + (calendarAdded ? ' added' : '')} onClick={() => setCalendarAdded(true)}>
+              <Icon name={calendarAdded ? 'check' : 'calendar'} size={15} />
+              <span>{calendarAdded ? 'Ajouté à votre calendrier' : 'Ajouter à mon calendrier'}</span>
+            </button>
+            <button className="btn btn-primary booking-main" onClick={onChat}>
+              <Icon name="chat" size={15} /><span>Ouvrir la conversation</span>
+            </button>
+            <p className="booking-auto-redirect" role="status">
+              <i /> Ouverture de votre radar de vie…
+            </p>
+            <button className="booking-back-link" onClick={onHome}>Ouvrir mon radar maintenant</button>
+          </div>
+        )}
+      </div>
+    </div>
+  ), document.body)
+}
+
+/* =====================================================
    SYNERGY — liste + création multi-coachs + gestion participants
    ===================================================== */
 
-export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void }) {
-  const { threads, setThreads } = useStore()
+export function Synergy({ onOpenChat, onExplore }: { onOpenChat: (coachId: string) => void; onExplore?: () => void }) {
+  const { threads, setThreads, program, emptyPreview, nextSession } = useStore()
   const [q, setQ] = useState('')
-  const [filter, setFilter] = useState<'all' | 'unread'>('all')
+  const [filter, setFilter] = useState<'all' | 'coach' | 'group'>('all')
 
   /* Tous les fils existants : 1:1 coachs et groupes de séance */
   const shown = useMemo(() => {
     const ql = q.trim().toLowerCase()
-    return threads
-      .filter(t => (filter === 'unread' ? t.unread > 0 : true))
+    return (emptyPreview ? [] : threads)
+      .filter(t => (filter === 'all' ? true : filter === 'group' ? Boolean(t.group) : !t.group))
       .filter(t => {
         if (!ql) return true
-        const c = COACHES.find(x => x.id === t.coachId)
+        const c = coachProfile(t.coachId)
         const title = (t.group?.name ?? c?.name ?? '').toLowerCase()
         const last = (t.messages[t.messages.length - 1]?.text ?? '').toLowerCase()
         return title.includes(ql) || last.includes(ql)
       })
-  }, [threads, q, filter])
+  }, [threads, q, filter, emptyPreview])
 
   const unread = shown.reduce((n, t) => n + t.unread, 0)
-  const totalUnread = threads.reduce((n, t) => n + t.unread, 0)
-  const count = threads.filter(t => !t.group).length
+  const totalUnread = (emptyPreview ? [] : threads).reduce((n, t) => n + t.unread, 0)
+  const count = (emptyPreview ? [] : threads).filter(t => !t.group).length
   const markAll = () => setThreads(ts => ts.map(t => ({ ...t, unread: 0 })))
 
-  const next = SESSIONS[0]
-  const nextCoach = COACHES.find(c => c.id === next.coachId)!
-  const quick = useMemo(() => {
-    const ids = [...new Set(threads.filter(t => !t.group).map(t => t.coachId))]
-    return ids.map(id => COACHES.find(c => c.id === id)).filter((c): c is Coach => !!c)
-  }, [threads])
-
   const threadRow = (t: Thread) => {
-    const c = COACHES.find(x => x.id === t.coachId)!
+    const c = coachProfile(t.coachId) ?? COACHES[0]
     const last = t.messages[t.messages.length - 1]
     const title = t.group?.name ?? c.name
     return (
@@ -348,7 +460,7 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
                 {(t.group.students?.length
                   ? t.group.students.map(st => ({ id: st.name, hue: st.hue, initials: st.name.slice(0, 2).toUpperCase(), photo: undefined as string | undefined }))
                   : t.group.memberIds.map(id => {
-                      const cc = COACHES.find(x => x.id === id)!
+                      const cc = coachProfile(id) ?? COACHES[0]
                       return { id, hue: cc.hue, initials: cc.initials, photo: cc.photo as string | undefined }
                     })).slice(0, 2).map(f => (
                   <Avatar key={f.id} hue={f.hue} initials={f.initials} photo={f.photo} size={30} />
@@ -367,6 +479,14 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
             </span>
             <span>{last?.time}</span>
           </div>
+          {!t.group && (
+            <span className="thread-next">
+              <Icon name="calendar" size={10} />
+              {(nextSession.coachId === t.coachId ? `${nextSession.date} · ${nextSession.time}` : NEXT_BY_COACH[t.coachId])
+                ? `Prochaine séance · ${nextSession.coachId === t.coachId ? `${nextSession.date} · ${nextSession.time}` : NEXT_BY_COACH[t.coachId]}`
+                : 'Aucune séance programmée'}
+            </span>
+          )}
           <p>
             {last?.from === 'me' && <Icon name="check" size={12} />}
             {last?.from === 'me' ? 'Vous : ' : ''}{last?.text}
@@ -377,45 +497,13 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
   }
 
   return (
-    <div className="tab-page synergy-page">
+    <div className="tab-page synergy-page msg-immersive">
       <header className="page-head">
         <div>
-          <div className="date-line">MESSAGES</div>
-          <h1>Vos conversations.</h1>
+          <h1>Messages</h1>
         </div>
         {totalUnread > 0 && <span className="tag mini">{totalUnread} non lus</span>}
       </header>
-
-      <div className="msg-next glass-lite">
-        <Avatar hue={nextCoach.hue} initials={nextCoach.initials} photo={nextCoach.photo} size={40} />
-        <span className="msg-next-body">
-          <span>PROCHAIN RENDEZ-VOUS</span>
-          <strong>{nextCoach.name.split(' ')[0]} · {next.day} {next.month.toLowerCase()} · {next.time}</strong>
-          <em>{next.title} · {next.duration} min · {next.mode}</em>
-        </span>
-      </div>
-
-      <div className="msg-people">
-        <div className="row between" style={{ marginTop: 0, marginBottom: 6 }}>
-          <h2 style={{ margin: 0 }}>Écrire à</h2>
-          <span className="dim" style={{ fontSize: 11 }}>Accès direct</span>
-        </div>
-        <div className="msg-people-row">
-          {quick.map(c => {
-            const u = threads.find(t => !t.group && t.coachId === c.id)?.unread ?? 0
-            return (
-              <button className="msg-person" key={c.id} onClick={() => onOpenChat(c.id)}>
-                <span className="msg-person-photo">
-                  <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={46} />
-                  {u > 0 && <span className="badge">{u}</span>}
-                </span>
-                <strong>{c.name.split(' ')[0]}</strong>
-                <span>{c.domains[0]}</span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
 
       <div className="search glass-lite">
         <Icon name="search" size={17} />
@@ -423,27 +511,46 @@ export function Synergy({ onOpenChat }: { onOpenChat: (coachId: string) => void 
       </div>
 
       <div className="msg-filters">
-        {([['all', 'Tous'], ['unread', 'Non lus']] as const).map(([id, label]) => (
+        {threads.length > 4 && ([['all', 'Tous'], ['coach', 'Coachs'], ['group', 'Groupes']] as const).map(([id, label]) => (
           <button key={id} className={'msg-filter' + (filter === id ? ' on' : '')} onClick={() => setFilter(id)}>
             {label}
-            {id === 'unread' && unread > 0 && <em>{unread}</em>}
           </button>
         ))}
         {unread > 0 && <button className="link-btn" style={{ marginLeft: 'auto' }} onClick={markAll}>Tout lire</button>}
       </div>
 
-      <div className={'thread-list' + (count >= 4 ? ' compact' : '')}>
-        {shown.map(threadRow)}
-        {shown.length === 0 && (
+      {([
+        ['', shown.filter(t => !t.group)],
+        ['Groupes de coachs', shown.filter(t => t.group?.kind === 'coaches')],
+        ['Cours collectifs', shown.filter(t => t.group?.kind === 'class')],
+        ['Post-séance', shown.filter(t => t.group?.kind === 'post')],
+      ] as const).map(([label, items]) => items.length > 0 && (
+        <section className="spec-msg-section" key={label}>
+          {label && <div className="card-kicker">{label}</div>}
+          <div className={'thread-list' + (count >= 4 ? ' compact' : '')}>
+            {items.map(threadRow)}
+          </div>
+        </section>
+      ))}
+      {shown.length === 0 && (
+        (emptyPreview || threads.length === 0) ? (
+          <div className="empty msg-empty-state">
+            <span className="msg-empty-ico"><Icon name="chat" size={22} /></span>
+            <p>Aucun échange en cours.</p>
+            <button className="btn btn-soft sm" onClick={onExplore}>
+              <Icon name="compass" size={14} />
+              <span>{program ? 'Voir l’équipe EVOLIA' : 'Explorer les coachs'}</span>
+            </button>
+          </div>
+        ) : (
           <div className="empty">
             <Icon name="chat" size={26} />
             <p>Aucune conversation ne correspond.</p>
           </div>
-        )}
-      </div>
+        )
+      )}
 
-      <div className="privacy block"><Icon name="shield" size={13} /> Canal privé · vous contrôlez les participants et les données partagées.</div>
-      <footer className="tab-footer">Vos échanges restent chiffrés de bout en bout</footer>
+      <footer className="tab-footer">{messages.messages.privacy}</footer>
     </div>
   )
 }
@@ -458,16 +565,19 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
   const thread = threads.find(t => t.id === coachId) ?? threads.find(t => t.coachId === coachId)
   const [draft, setDraft] = useState('')
   const [managing, setManaging] = useState(false)
+  const [safety, setSafety] = useState<'reported' | 'blocked' | null>(null)
+  const [notes] = useState(() => readCarnetNotes())
   const [call, setCall] = useState<CallKind | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
-  const c = COACHES.find(x => x.id === coachId) ?? COACHES.find(x => x.id === thread?.coachId) ?? COACHES[0]
+  const documentRef = useRef<HTMLInputElement>(null)
+  const c = coachProfile(coachId) ?? coachProfile(thread?.coachId ?? '') ?? COACHES[0]
   const group = thread?.group
   const students = group?.students ?? []
   const groupFaces = group
     ? students.length > 0
       ? students.map(s => ({ hue: s.hue, initials: s.name.slice(0, 2).toUpperCase(), photo: undefined as string | undefined }))
       : group.memberIds.map(id => {
-          const cc = COACHES.find(x => x.id === id)!
+          const cc = coachProfile(id) ?? COACHES[0]
           return { hue: cc.hue, initials: cc.initials, photo: cc.photo as string | undefined }
         })
     : []
@@ -489,7 +599,7 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
 
   const addMember = (id: string) => {
     if (!thread) return
-    const nc = COACHES.find(x => x.id === id)!
+    const nc = coachProfile(id) ?? COACHES[0]
     if (group) {
       setThreads(ts => ts.map(t => t.id === thread.id
         ? { ...t, group: { ...group, memberIds: [...group.memberIds, id] }, messages: [...t.messages, { from: 'me', text: `J'invite ${nc.name} dans cette Synergy pour synchroniser notre suivi.`, time: 'maintenant' }] }
@@ -503,18 +613,38 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
         : t))
     }
   }
+  const shareNote = (noteId: string) => {
+    if (!thread) return
+    const note = notes.find(item => item.id === noteId)
+    if (!note) return
+    const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    setThreads(ts => ts.map(t => t.id === thread.id
+      ? { ...t, messages: [...t.messages, { from: 'me', text: `Note du carnet · ${specDomainLabel(note.domain)} — ${note.text}`, time: now }] }
+      : t))
+    setManaging(false)
+  }
+
+  const shareDocument = (file: File) => {
+    if (!thread) return
+    const now = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    setThreads(ts => ts.map(t => t.id === thread.id
+      ? { ...t, messages: [...t.messages, { from: 'me', text: `Document partagé · ${file.name}`, time: now }] }
+      : t))
+    setManaging(false)
+  }
+
   const removeMember = (id: string) => {
     if (!thread || !group) return
     if (group.memberIds.length <= 2) return
-    const nc = COACHES.find(x => x.id === id)!
+    const nc = coachProfile(id) ?? COACHES[0]
     setThreads(ts => ts.map(t => t.id === thread.id
       ? { ...t, group: { ...group, memberIds: group.memberIds.filter(m => m !== id) }, messages: [...t.messages, { from: 'me', text: `${nc.name} a été retiré de la Synergy.`, time: 'maintenant' }] }
       : t))
   }
 
   const candidates = group
-    ? COACHES.filter(x => !group.memberIds.includes(x.id))
-    : COACHES.filter(x => x.id !== coachId)
+    ? EXPLORER_COACHES.filter(x => !group.memberIds.includes(x.id))
+    : EXPLORER_COACHES.filter(x => x.id !== coachId)
 
   if (call) {
     return (
@@ -532,61 +662,77 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
 
   return (
     <div className="chat-screen">
-      <header className="chat-head">
-        <button className="icon-btn" onClick={onBack} aria-label="Retour"><Icon name="chevron-left" size={19} /></button>
-        {group
-          ? <div className="group-av head">{groupFaces.slice(0, 2).map((f, k) => (
-              <Avatar key={k} hue={f.hue} initials={f.initials} photo={f.photo} size={26} />
-            ))}</div>
-          : <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={38} />}
-        <div className="chat-who">
-          <strong>{group?.name ?? c.name}</strong>
-          <span>
-            <i className="dot" />{' '}
-            {students.length > 0
-              ? `${students.length + 1} élèves · groupe de séance`
-              : group ? `${group.memberIds.length} intervenants` : 'En ligne'}
-          </span>
+      <header className="chat-head chat-head-unified">
+        <button className="icon-btn chat-head-back" onClick={onBack} aria-label="Retour aux messages"><Icon name="chevron-left" size={18} /></button>
+        <div className="chat-identity">
+          {group
+            ? <div className="avatar-stack">{groupFaces.slice(0, 2).map((f, k) => (
+                <Avatar key={k} hue={f.hue} initials={f.initials} photo={f.photo} size={30} />
+              ))}</div>
+            : <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={36} />}
+          <div className="chat-identity-copy">
+            <strong>{group?.name ?? c.name}</strong>
+            <span>
+              {students.length > 0
+                ? `${students.length + 1} participants`
+                : group
+                  ? `${group.memberIds.length} participants`
+                  : messages.messages.sla}
+            </span>
+          </div>
         </div>
-        <button className="icon-btn" onClick={() => setCall('audio')} aria-label="Appel audio"><Icon name="phone" size={17} /></button>
-        <button className="icon-btn" onClick={() => setCall('video')} aria-label="Appel visio"><Icon name="video" size={17} /></button>
-        {students.length === 0 && (
-          <button className="icon-btn" onClick={() => setManaging(true)} aria-label="Participants">
-            <Icon name={group ? 'users' : 'plus'} size={18} />
-          </button>
-        )}
+        <div className="chat-head-actions">
+          <button className="chat-head-action" onClick={() => setCall('audio')} aria-label="Appel audio"><Icon name="phone" size={16} /></button>
+          <button className="chat-head-action" onClick={() => setCall('video')} aria-label="Appel visio"><Icon name="video" size={16} /></button>
+        </div>
       </header>
+      {group && <p className="chat-sla">{messages.messages.sla}</p>}
 
       <div className="chat-body">
-        <div className="date-pill">Aujourd’hui</div>
-        <div className="chat-note"><Icon name="shield" size={12} /> Canal privé · vous contrôlez les participants et les données partagées.</div>
-        {thread?.messages.map((m, k) => (
-          <div key={k} className={'bubble-row ' + m.from}>
-            <div className="bubble">
-              {group && m.from === 'coach' && <em className="bubble-author">{m.author ?? COACHES.find(x => x.id === coachId)?.name.split(' ')[0]}</em>}
-              <p>{m.text}</p>
-              <span>{m.time}</span>
+        <div className="chat-day">Aujourd’hui</div>
+        {thread?.messages.map((m, k) => {
+          const mine = m.from === 'me'
+          const authorFirst = m.author ?? c.name.split(' ')[0]
+          const authorCoach = EXPLORER_COACHES.find(x => x.name.split(' ')[0] === authorFirst) ?? COACHES.find(x => x.name.split(' ')[0] === authorFirst)
+          const multiCoach = Boolean(group && /[,&]/.test(authorFirst) && COACHES.some(x => authorFirst.includes(x.name.split(' ')[0])))
+          const authorRole = !mine
+            ? multiCoach
+              ? 'Coachs du groupe'
+              : authorCoach?.role ?? (group ? 'Membre du groupe' : c.role)
+            : ''
+          return (
+            <div key={k} className={'chat-line ' + (mine ? 'out' : 'in')}>
+              {!mine && (
+                <div className="chat-line-author">
+                  <strong>{authorFirst}</strong>
+                  <span>{authorRole}</span>
+                </div>
+              )}
+              {mine
+                ? <div className="chat-out-bubble"><p>{m.text}</p><time>{m.time}</time></div>
+                : <div className="chat-in-copy"><p>{m.text}</p><time>{m.time}</time></div>}
             </div>
-          </div>
-        ))}
+          )
+        })}
         <div ref={endRef} />
       </div>
 
-      <div className="chat-input glass">
-        {students.length === 0 && (
-          <button className="chat-plus" onClick={() => setManaging(true)} aria-label="Participants et options">
-            <Icon name="plus" size={18} />
+      <div className="chat-composer-wrap">
+        <div className="chat-composer">
+          <button className="chat-composer-plus" onClick={() => setManaging(true)} aria-label="Partager une entrée du carnet ou un document">
+            <Icon name="plus" size={17} />
           </button>
-        )}
-        <input
-          placeholder="Écrire un message…"
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && send()}
-        />
-        <button className={'send-btn' + (draft.trim() ? ' ready' : '')} onClick={send} aria-label="Envoyer">
-          <Icon name="send" size={17} />
-        </button>
+          <input
+            placeholder="Écrire un message…"
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && send()}
+            aria-label="Votre message"
+          />
+          <button className={'chat-composer-send' + (draft.trim() ? ' ready' : '')} onClick={send} aria-label="Envoyer">
+            <Icon name="send" size={16} />
+          </button>
+        </div>
       </div>
 
       {managing && (
@@ -596,10 +742,39 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
             <p style={{ fontSize: 13, color: 'var(--ink-2)', marginBottom: 14 }}>
               {group ? 'Ajoutez ou retirez des intervenants. Vous gardez le contrôle.' : 'Créez un pont entre vos intervenants en les réunissant ici.'}
             </p>
+            <div className="chat-share">
+              <div className="card-kicker"><Icon name="edit" size={12} /> PARTAGER DANS LA CONVERSATION</div>
+              {notes.slice(0, 3).map(note => (
+                <button key={note.id} className="chat-share-note" onClick={() => shareNote(note.id)}>
+                  <span>
+                    <strong>{specDomainLabel(note.domain)} · Carnet</strong>
+                    <em>{note.text}</em>
+                  </span>
+                  <Icon name="share" size={14} />
+                </button>
+              ))}
+              <button className="chat-share-note" onClick={() => documentRef.current?.click()}>
+                <span>
+                  <strong>Document</strong>
+                  <em>PDF, image ou audio</em>
+                </span>
+                <Icon name="plus" size={14} />
+              </button>
+              <input
+                ref={documentRef}
+                type="file"
+                hidden
+                onChange={event => {
+                  const file = event.target.files?.[0]
+                  if (file) shareDocument(file)
+                  event.target.value = ''
+                }}
+              />
+            </div>
             {group && (
               <div className="pick-list">
                 {group.memberIds.map(id => {
-                  const cc = COACHES.find(x => x.id === id)!
+                  const cc = coachProfile(id) ?? COACHES[0]
                   return (
                     <div className="pick static" key={id}>
                       <Avatar hue={cc.hue} initials={cc.initials} photo={cc.photo} size={40} />
@@ -625,6 +800,20 @@ export function ChatScreen({ coachId, onBack }: { coachId: string; onBack: () =>
                   ))}
                 </div>
               </>
+            )}
+            <div className="chat-safety">
+              <button className="chat-safety-link" onClick={() => setSafety('reported')}>
+                <Icon name="alert" size={14} /><span>{messages.messages.report}</span>
+              </button>
+              <button className="chat-safety-link" onClick={() => setSafety('blocked')}>
+                <Icon name="shield" size={14} /><span>{messages.messages.block}</span>
+              </button>
+            </div>
+            {safety && (
+              <p className="chat-safety-note" role="status">
+                <Icon name={safety === 'reported' ? 'check' : 'shield'} size={12} />
+                {safety === 'reported' ? messages.messages.reportDone : messages.messages.blockDone}
+              </p>
             )}
             <button className="btn btn-soft" onClick={() => setManaging(false)}>Terminé</button>
           </div>

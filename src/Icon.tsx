@@ -1,4 +1,4 @@
-export function Icon({ name, size = 22, strokeWidth = 1.6, filled = false }: {
+export function Icon({ name, size = 22, strokeWidth = 1.5, filled = false }: {
   name: string
   size?: number
   strokeWidth?: number
@@ -195,6 +195,31 @@ export function Icon({ name, size = 22, strokeWidth = 1.6, filled = false }: {
           <path d="M3 12h4l2.5-6 5 12 2.5-6h4" />
         </svg>
       )
+    case 'watch':
+      return (
+        <svg {...common}>
+          <rect x="7" y="6.5" width="10" height="11" rx="3" />
+          <path d="M9 6.5 9.5 3h5l.5 3.5M9 17.5 9.5 21h5l.5-3.5" />
+          <path d="M12 10v2.5l1.7 1" />
+        </svg>
+      )
+    case 'scale':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="4" />
+          <path d="M8 9.5a4 4 0 0 1 8 0" />
+          <path d="M12 9.5v2" />
+        </svg>
+      )
+    case 'hand':
+      return (
+        <svg {...common}>
+          <path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11" />
+          <path d="M11 10V4.5a1.5 1.5 0 0 1 3 0V11" />
+          <path d="M14 10V6a1.5 1.5 0 0 1 3 0v6.5" />
+          <path d="M17 10.5a1.5 1.5 0 0 1 3 0V15c0 3.3-2.7 6-6 6h-1.5a6 6 0 0 1-4.6-2.1L5 15.5a1.6 1.6 0 0 1 2.4-2.1L9 15" />
+        </svg>
+      )
     case 'logo':
       return (
         <svg width={size} height={size} viewBox="0 0 40 40" fill="none">
@@ -370,13 +395,6 @@ export function Icon({ name, size = 22, strokeWidth = 1.6, filled = false }: {
           <circle cx="12" cy="12" r="8.5" />
           <circle cx="12" cy="12" r="4.5" />
           <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
-        </svg>
-      )
-    case 'scale':
-      return (
-        <svg {...common}>
-          <rect x="4" y="4" width="16" height="16" rx="4" />
-          <path d="M8 9.5a4 4 0 0 1 8 0M12 9.5v3.5" />
         </svg>
       )
     default:
