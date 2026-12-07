@@ -1,9 +1,10 @@
 # caches & dépendances locales
-node_modules/.vite/
+node_modules/
 .vite/
 
 # build généré (Vercel reconstruit depuis les sources)
 dist/
+*.tsbuildinfo
 
 # système / éditeurs
 .DS_Store
