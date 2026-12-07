@@ -21,7 +21,7 @@ export function Welcome({ onAccount, onCoach, onProgramme }: {
   const { theme, setTheme } = useStore()
 
   return (
-    <div className="screen auth">
+    <div className="screen auth welcome-v4">
       <div className="auth-art" aria-hidden>
         <div className="aurora" />
       </div>
@@ -29,27 +29,46 @@ export function Welcome({ onAccount, onCoach, onProgramme }: {
         <span>Thème</span>
         <ThemeToggle theme={theme} onChange={setTheme} />
       </div>
-      <div className="auth-body">
-        <div className="auth-head">
-          <div className="auth-brand" aria-label="Evol">
-            <img className="auth-logo-img" src={logoUrl} alt="EVOL" />
-          </div>
-          <h1 className="auth-slogan">votre évolution, vos succès</h1>
+
+      <div className="wv4-body">
+        <div className="wv4-brand">
+          <img className="auth-logo-img" src={logoUrl} alt="EVOL" />
+          <p className="wv4-tagline">Votre évolution, vos succès</p>
         </div>
-        <div className="auth-actions">
-          <button className="btn btn-glass solid" onClick={() => onAccount()}>
-            <AppleIcon size={19} /><span>Continuer avec Apple</span>
+
+        <h1 className="wv4-title">Trouver le <span>coach idéal</span></h1>
+        <p className="wv4-sub">Des professionnels vérifiés autour de vous, un suivi qui s'adapte à votre rythme de vie.</p>
+
+        <div className="wv4-doors">
+          <button type="button" className="wv4-primary" onClick={() => onAccount()}>
+            <span>
+              <strong>Je cherche un coach</strong>
+              <em>Des professionnels vérifiés, autour de vous.</em>
+            </span>
+            <Icon name="arrow-right" size={17} />
           </button>
-          <button className="btn btn-glass" onClick={() => onAccount()}>
-            <GoogleIcon size={18} /><span>Continuer avec Google</span>
+          <button type="button" className="wv4-program" onClick={onProgramme}>
+            Programmes Evolia <Icon name="arrow-right" size={12} />
           </button>
-          <button className="btn btn-glass" onClick={() => setMailOpen(v => !v)}>
-            <Icon name="send" size={17} /><span>Continuer avec l'adresse mail</span>
-          </button>
+        </div>
+
+        <div className="wv4-auth">
+          <div className="wv4-or"><span>Continuer avec</span></div>
+          <div className="wv4-auth-row">
+            <button type="button" className="wv4-auth-btn" onClick={() => onAccount()} aria-label="Continuer avec Apple">
+              <AppleIcon size={18} />
+            </button>
+            <button type="button" className="wv4-auth-btn" onClick={() => onAccount()} aria-label="Continuer avec Google">
+              <GoogleIcon size={17} />
+            </button>
+            <button type="button" className="wv4-auth-btn" onClick={() => setMailOpen(v => !v)} aria-label="Continuer avec l’adresse mail" aria-expanded={mailOpen}>
+              <Icon name="send" size={16} />
+            </button>
+          </div>
           {mailOpen && (
-            <div className="auth-mail">
+            <div className="wv4-mail">
               <input
-                className="email-input auth-mail-input"
+                className="email-input"
                 type="email"
                 autoFocus
                 placeholder="prenom@exemple.com"
@@ -57,24 +76,16 @@ export function Welcome({ onAccount, onCoach, onProgramme }: {
                 onChange={e => setEmail(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && email.includes('@')) onAccount(email.trim()) }}
               />
-              <button className="btn btn-glass solid" disabled={!email.includes('@')} onClick={() => onAccount(email.trim())}>
-                <span>Continuer par e-mail</span><Icon name="arrow-right" size={16} />
+              <button type="button" className="wv4-mail-go" disabled={!email.includes('@')} onClick={() => onAccount(email.trim())}>
+                Continuer <Icon name="arrow-right" size={14} />
               </button>
             </div>
           )}
-          <div className="or-divider glass-div"><span>ou</span></div>
-          <button className="btn btn-glass ghost" onClick={onProgramme}>
-            <Icon name="lock" size={16} /><span>Accès à mon programme {PROGRAM_NAME}</span>
-          </button>
-          <button className="coach-link on-photo" onClick={onCoach}>
-            <Icon name="user" size={15} /> Espace coach
-          </button>
-          <p className="auth-legal glass-div">
-            Espace confidentiel · chiffré et hébergé en UE.
-          </p>
+          <p className="wv4-legal">Espace confidentiel · chiffré et hébergé en UE.</p>
         </div>
       </div>
 
+      <button type="button" className="wv4-coach" onClick={onCoach}>Espace coach</button>
     </div>
   )
 }

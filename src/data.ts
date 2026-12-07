@@ -28,7 +28,7 @@ export type Coach = {
 export const COACHES: Coach[] = [
   {
     id: 'camille',
-    name: 'Camille Durand',
+    name: 'Camille Renard',
     role: 'Coach holistique & respiration',
     rating: 4.9,
     reviews: 127,
@@ -38,7 +38,7 @@ export const COACHES: Coach[] = [
     domains: ['Stress', 'Sommeil'],
     price: 65,
     available: true,
-    initials: 'CD',
+    initials: 'CR',
     hue: '152',
     photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=500&q=80&auto=format&fit=crop',
     bio: "10 ans d'accompagnement en gestion du stress et respiration consciente. Sessions douces, orientées vers le système nerveux.",
@@ -48,7 +48,7 @@ export const COACHES: Coach[] = [
     video: { duration: '1:42', views: '12,4k', thumb: 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?w=900&q=80&auto=format&fit=crop' },
     freeContent: [
       { title: 'Respiration du matin', kind: 'Audio', duration: '8 min' },
-      { title: 'Pourquoi vous malvotre souffle', kind: 'Article', duration: '4 min' },
+      { title: 'Pourquoi vous malmenez votre souffle', kind: 'Article', duration: '4 min' },
     ],
     testimonial: [
       { text: 'Une douceur et une écoute rares. Mon sommeil a changé en trois semaines.', author: 'Marie L.' },
@@ -299,7 +299,7 @@ export type CommunityEvent = {
 
 /* événements ouverts à la communauté (visio ou présentiel) */
 export const EVENTS: CommunityEvent[] = [
-  { id: 'e1', title: 'Cohérence cardiaque collective', day: 26, month: 'JUIN', time: '07:30', mode: 'Visio', host: 'Camille Durand', place: 'Salle Synergy', seats: 12, tag: 'Respiration', desc: 'Vingt minutes de cohérence cardiaque guidée à distance, puis un temps d’échange libre. Idéal pour commencer la journée le souffle posé, seul ou en famille.',
+  { id: 'e1', title: 'Cohérence cardiaque collective', day: 26, month: 'JUIN', time: '07:30', mode: 'Visio', host: 'Camille Renard', place: 'Salle Synergy', seats: 12, tag: 'Respiration', desc: 'Vingt minutes de cohérence cardiaque guidée à distance, puis un temps d’échange libre. Idéal pour commencer la journée le souffle posé, seul ou en famille.',
     img: 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?w=900&q=80&auto=format&fit=crop' },
   { id: 'e2', title: 'Marche consciente au parc Monceau', day: 28, month: 'JUIN', time: '10:00', mode: 'Présentiel', host: 'Marc Lefèvre', place: 'Paris 8e', seats: 8, tag: 'Mouvement', desc: 'Une heure de marche lente en plein air, respiration et mobilité douce, pour retrouver de l’aisance dans le corps et rencontrer les autres élèves du programme.',
     img: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=900&q=80&auto=format&fit=crop' },
@@ -723,7 +723,7 @@ export const EVA_SESSION_REPORTS: EvaSessionReport[] = [
     id: 'r1',
     date: 'Hier · 09:30',
     coachId: 'camille',
-    coachName: 'Camille Durand',
+    coachName: 'Camille Renard',
     clientName: 'Alex Martin',
     title: 'Séance Respiration & Sommeil #4',
     duration: '45 min',
@@ -820,7 +820,7 @@ export type HomeAnnouncement = {
 
 export const HOME_ANNOUNCEMENTS: HomeAnnouncement[] = [
   {
-    id: 'a1', title: 'Cohérence cardiaque collective', host: 'Camille Durand',
+    id: 'a1', title: 'Cohérence cardiaque collective', host: 'Camille Renard',
     when: 'Mardi 26', time: '07:30', mode: 'Visio', tag: 'Respiration',
     seats: '12 places', place: 'Salle Synergy', note: 'Vingt minutes guidées, puis un temps d’échange. Idéal pour ouvrir la semaine.',
     img: 'https://images.unsplash.com/photo-1545205597-3d9d02c29597?w=900&q=80&auto=format&fit=crop',
@@ -859,7 +859,7 @@ export const STORIES: Story[] = [
     domain: 'Sommeil', duration: '0:48', views: '4,2 k',
     poster: 'https://images.unsplash.com/photo-1520206183501-b80df61043c2?w=900&q=80&auto=format&fit=crop',
     quote: 'En six semaines, je me suis endormie sans écran et sans compter les heures.',
-    caption: 'Programme EVOLIA · suivi Camille Durand',
+    caption: 'Programme EVOLIA · suivi Camille Renard',
   },
   {
     id: 'st2', kind: 'Podcast', title: 'Retrouver un rythme après un arrêt long', author: 'Hélène Vasseur',

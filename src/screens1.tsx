@@ -222,7 +222,7 @@ export function Hub({ onOpenCoach, onOpenChat, onOpenEva }: {
                 <span className="alert-ico"><Icon name="users" size={15} /></span>
                 <div>
                   <strong>Votre séance vient de se terminer.</strong>
-                  <span>Cohérence cardiaque · 20 min · Camille Durand</span>
+                  <span>Cohérence cardiaque · 20 min · Camille Renard</span>
                 </div>
               </div>
               <p>Souhaitez-vous être ajouté au groupe de chat de la séance ?</p>
@@ -2216,7 +2216,7 @@ function evaRoutes(): { match: RegExp; tone: EvaTone; reply: string; actions: Ev
     tone: 'stress',
     reply: 'Je note un pic de stress. Deux leviers marchent très bien : une respiration guidée maintenant, et un point avec une coach respiration cette semaine.',
     actions: [
-      { label: 'Voir Camille (respiration)', kind: 'coach', coachId: 'camille', coachName: 'Camille Durand' },
+      { label: 'Voir Camille (respiration)', kind: 'coach', coachId: 'camille', coachName: 'Camille Renard' },
       { label: 'Comprendre le stress', kind: 'info' },
     ],
   },
@@ -2225,7 +2225,7 @@ function evaRoutes(): { match: RegExp; tone: EvaTone; reply: string; actions: Ev
     tone: 'sommeil',
     reply: 'Vos nuits sont un signal important. Je peux vous orienter vers un accompagnement sommeil et vous donner une routine du soir.',
     actions: [
-      { label: 'Voir Camille (sommeil & respiration)', kind: 'coach', coachId: 'camille', coachName: 'Camille Durand' },
+      { label: 'Voir Camille (sommeil & respiration)', kind: 'coach', coachId: 'camille', coachName: 'Camille Renard' },
       { label: 'Routine du soir', kind: 'info' },
     ],
   },

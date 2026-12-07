@@ -5,10 +5,12 @@ import { StoreProvider, useStore } from './store'
 import { Welcome, Quiz, QuizResults, ConsentScreen, Onboarding, Programme, ProgramAccess, GuestWelcome } from './entry'
 import { Hub, Explorer, Ecosystem, Carnet, EvaPanel } from './screens1'
 import { CoachScreen, Synergy, ChatScreen } from './screens2'
-import { Profile, CoachSpace, type CoachTab, type VitrineSub } from './screens3'
+import { Profile } from './screens3'
+import { CoachV2 } from './coach2'
+import { CoacheeApp } from './coach3'
 import { COACHES, EXERCISES, type Coach, type Domain } from './data'
 
-type Phase = 'welcome' | 'programme' | 'programLogin' | 'guestWelcome' | 'quiz' | 'results' | 'consent' | 'onboarding' | 'app'
+type Phase = 'welcome' | 'programme' | 'programLogin' | 'guestWelcome' | 'quiz' | 'results' | 'consent' | 'onboarding' | 'coachee' | 'app'
 
 function Shell() {
   const {
@@ -18,9 +20,7 @@ function Shell() {
     setProgram, setConsent,
   } = useStore()
   const [phase, setPhase] = useState<Phase>('welcome')
-  const [coachTab, setCoachTab] = useState<CoachTab>('bord')
-  const [coachThreadId, setCoachThreadId] = useState<string | null>(null)
-  const [coachVSub, setCoachVSub] = useState<VitrineSub>('business')
+  const [coachEntry, setCoachEntry] = useState<'choose' | 'agenda'>('choose')
   const [coachView, setCoachView] = useState<Coach | null>(null)
   const [chatId, setChatId] = useState<string | null>(null)
   const [exerciseId, setExerciseId] = useState<string | null>(null)
@@ -61,8 +61,6 @@ function Shell() {
       <EvaAvatar size={42} />
     </button>
   ) : null
-  const coachChatOpen = phase === 'app' && role === 'coach' && coachTab === 'messagerie' && !!coachThreadId
-
   if (exerciseId) return <><PlayerScreen id={exerciseId} onExit={() => setExerciseId(null)} />{floatingEva}</>
   if (chatId) return <ChatScreen coachId={chatId} onBack={() => setChatId(null)} />
   if (coachView) return (
@@ -78,18 +76,18 @@ function Shell() {
   )
 
   /* création de compte : quiz results → consent → onboarding */
-  function enterApp(n: string, asGuest: boolean) {
+  function enterApp(n: string, asGuest: boolean, target: Phase = 'onboarding') {
     setName(n.charAt(0).toUpperCase() + n.slice(1))
     setGuest(asGuest)
     setRole('coache')
-    setPhase('onboarding')
+    setPhase(target)
   }
 
   if (phase === 'welcome') return (
     <Welcome
-      onAccount={() => setPhase('consent')}
+      onAccount={() => setPhase('coachee')}
       onProgramme={() => setPhase('programme')}
-      onCoach={() => { setRole('coach'); setPhase('app'); setTab('hub') }}
+      onCoach={() => { setCoachEntry('choose'); setRole('coach'); setPhase('app'); setTab('hub') }}
     />
   )
 
@@ -148,55 +146,27 @@ function Shell() {
   if (phase === 'consent') return (
     <ConsentScreen
       onBack={() => setPhase('welcome')}
-      onAccept={() => { setHideExplorer(false); enterApp('Alex', false) }}
+      onAccept={() => { setHideExplorer(false); enterApp('Alex', false, 'coachee') }}
     />
   )
 
   if (phase === 'onboarding') return <Onboarding onDone={() => setPhase('app')} />
 
+  /* ---- PARCOURS COACHÉ v3 ---- */
+  if (phase === 'coachee') return (
+    <CoacheeApp
+      onExit={() => setPhase('welcome')}
+      onOpenCoach={() => { setCoachEntry('agenda'); setRole('coach'); setPhase('app'); setTab('hub') }}
+    />
+  )
+
   /* ---- APP ---- */
   if (role === 'coach') return (
-    <div className={'phone' + (coachChatOpen ? ' chat-fullscreen' : '')}>
-      <main className="tab-content" key={coachTab}>
-        <CoachSpace
-          coachTab={coachTab}
-          onChangeCoachTab={setCoachTab}
-          onExit={() => { setCoachThreadId(null); setRole('coache'); reset() }}
-          onOpenEva={openEva}
-          activeThreadId={coachThreadId}
-          onChangeThread={setCoachThreadId}
-          vitrineSub={coachVSub}
-          onChangeVitrineSub={setCoachVSub}
-        />
-      </main>
-      {!coachChatOpen && floatingEva}
-      {!coachChatOpen && (
-        <nav className="tabbar coach-tabbar" aria-label="Navigation coach">
-          {([
-            { id: 'bord', icon: 'home', label: 'Accueil' },
-            { id: 'vitrine', icon: 'store', label: 'Vitrine' },
-            { id: 'clients', icon: 'chart', label: 'Suivi' },
-            { id: 'messagerie', icon: 'chat', label: 'Messages' },
-            { id: 'reglages', icon: 'gear', label: 'Réglages' },
-          ] as const).map(t => (
-            <button
-              key={t.id}
-              className={'tab' + (coachTab === t.id ? ' on' : '')}
-              onClick={() => {
-                setCoachTab(t.id)
-                if (t.id === 'messagerie') setCoachThreadId(null)
-              }}
-              aria-label={t.label}
-            >
-              <span className="tab-icon">
-                <Icon name={t.icon} size={20} filled={coachTab === t.id} />
-              </span>
-              <span className="tab-label">{t.label}</span>
-            </button>
-          ))}
-        </nav>
-      )}
-    </div>
+    <CoachV2
+      entry={coachEntry}
+      onExit={() => { setRole('coache'); reset(); setCoachEntry('choose'); setPhase('welcome') }}
+      onFindCoach={() => { setRole('coache'); setCoachEntry('choose'); setPhase('coachee') }}
+    />
   )
 
   return (

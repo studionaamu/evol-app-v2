@@ -303,6 +303,20 @@ export function Icon({ name, size = 22, strokeWidth = 1.6, filled = false }: {
           <path d="M14 3.5v5h5M9 13h6M9 16.5h4" />
         </svg>
       )
+    case 'award':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="9" r="5.2" />
+          <path d="M8.7 13.3 7 21l5-2.7 5 2.7-1.7-7.7" />
+        </svg>
+      )
+    case 'card':
+      return (
+        <svg {...common}>
+          <rect x="3" y="5.5" width="18" height="13" rx="3" />
+          <path d="M3 10h18M7 14.5h3.5" />
+        </svg>
+      )
     case 'store':
       return (
         <svg {...common}>
@@ -328,6 +342,41 @@ export function Icon({ name, size = 22, strokeWidth = 1.6, filled = false }: {
       return (
         <svg {...common}>
           <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5" />
+        </svg>
+      )
+    case 'utensils':
+      return (
+        <svg {...common}>
+          <path d="M7 3.5v7.2M4.5 3.5v4.2A2.5 2.5 0 0 0 7 10.2a2.5 2.5 0 0 0 2.5-2.5V3.5M7 10.2v10.3" />
+          <path d="M16.5 3.5c-1.6 1.4-2.5 3.6-2.5 6.2 0 2 .8 3.2 2.2 3.8.9.4 1.3 1.3 1.3 2.4v4.6" />
+        </svg>
+      )
+    case 'dumbbell':
+      return (
+        <svg {...common}>
+          <path d="M4 9.5v5M7.5 7.5v9M16.5 7.5v9M20 9.5v5M7.5 12h9" />
+        </svg>
+      )
+    case 'leaf':
+      return (
+        <svg {...common}>
+          <path d="M20.5 3.5C12 3.5 5 7 5 14.2c0 3.4 2.1 5.8 5.4 5.8 7 0 10.1-7.4 10.1-16.5Z" />
+          <path d="M4 21c2.2-5.8 6-9.3 11-12" />
+        </svg>
+      )
+    case 'target':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="8.5" />
+          <circle cx="12" cy="12" r="4.5" />
+          <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      )
+    case 'scale':
+      return (
+        <svg {...common}>
+          <rect x="4" y="4" width="16" height="16" rx="4" />
+          <path d="M8 9.5a4 4 0 0 1 8 0M12 9.5v3.5" />
         </svg>
       )
     default:

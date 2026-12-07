@@ -14,6 +14,31 @@ export type Personalization = {
   feedback: Record<string, EvaFeedback>
 }
 
+export type SharedMetric = { key: string; label: string; value: string }
+export type CoacheeShare = { coachId: string; goal: string; domains: string[]; metrics: SharedMetric[] }
+export type CoacheeTandem = {
+  id: string
+  studentId: string
+  studentName: string
+  coachIds: string[]
+  coachNames: string[]
+  active: boolean
+  studentConsent: boolean
+  since: string
+}
+export type CoacheeBooking = {
+  id: string
+  coachId: string
+  coachName: string
+  date: string
+  time: string
+  duration: number
+  modality: 'visio' | 'presentiel' | 'appel'
+  format: 'prive' | 'groupe'
+  price: number
+  address?: string
+}
+
 type Store = {
   role: Role
   setRole: (r: Role) => void
@@ -49,6 +74,14 @@ type Store = {
   setQuizDomains: (d: string[]) => void
   coachClient: string
   setCoachClient: (id: string) => void
+  coacheeShares: CoacheeShare[]
+  setCoacheeShares: React.Dispatch<React.SetStateAction<CoacheeShare[]>>
+  coacheeBooking: CoacheeBooking | null
+  setCoacheeBooking: React.Dispatch<React.SetStateAction<CoacheeBooking | null>>
+  coacheeTandems: CoacheeTandem[]
+  setCoacheeTandems: React.Dispatch<React.SetStateAction<CoacheeTandem[]>>
+  coachOpen: boolean
+  setCoachOpen: (open: boolean) => void
   reset: () => void
 }
 
@@ -83,6 +116,52 @@ function initialTheme(): Theme {
   }
 }
 
+const INITIAL_TANDEMS: CoacheeTandem[] = [
+  {
+    id: 'tandem-alex',
+    studentId: 'alex',
+    studentName: 'Alex Martin',
+    coachIds: ['camille', 'nora'],
+    coachNames: ['Camille Renard', 'Nora Benali'],
+    active: true,
+    studentConsent: true,
+    since: 'Depuis le 12 mai',
+  },
+  {
+    id: 'tandem-sofia',
+    studentId: 'sofia',
+    studentName: 'Sofia M.',
+    coachIds: ['camille', 'nora'],
+    coachNames: ['Camille Renard', 'Nora Benali'],
+    active: false,
+    studentConsent: false,
+    since: 'Demande envoyée hier',
+  },
+]
+
+const INITIAL_SHARES: CoacheeShare[] = [
+  {
+    coachId: 'camille',
+    goal: 'Retrouver de l’énergie',
+    domains: ['Sport', 'Nutrition', 'Bien-être'],
+    metrics: [
+      { key: 'sleep', label: 'Sommeil', value: '7 h 12' },
+      { key: 'nutrition', label: 'Nutrition', value: '1 840 kcal' },
+      { key: 'activity', label: 'Activité', value: '42 min' },
+      { key: 'stress', label: 'Stress', value: 'Modéré' },
+    ],
+  },
+  {
+    coachId: 'nora',
+    goal: 'Mieux dormir',
+    domains: ['Bien-être'],
+    metrics: [
+      { key: 'sleep', label: 'Sommeil', value: '7 h 12' },
+      { key: 'stress', label: 'Stress', value: 'Modéré' },
+    ],
+  },
+]
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<Role>('coache')
   const [name, setName] = useState('Alex')
@@ -100,6 +179,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [consent, setConsent] = useState<Consent>(DEFAULT_CONSENT)
   const [quizDomains, setQuizDomains] = useState<string[]>([])
   const [coachClient, setCoachClient] = useState('camille')
+  const [coacheeShares, setCoacheeShares] = useState<CoacheeShare[]>(INITIAL_SHARES)
+  const [coacheeBooking, setCoacheeBooking] = useState<CoacheeBooking | null>(null)
+  const [coacheeTandems, setCoacheeTandems] = useState<CoacheeTandem[]>(INITIAL_TANDEMS)
+  const [coachOpen, setCoachOpen] = useState(true)
 
   useEffect(() => {
     try { window.localStorage.setItem('evol-personalization', JSON.stringify(personalization)) } catch { /* stockage indisponible */ }
@@ -147,14 +230,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     selectedRadarAxis, setSelectedRadarAxis,
     consent, setConsent, quizDomains, setQuizDomains,
     coachClient, setCoachClient,
+    coacheeShares, setCoacheeShares, coacheeBooking, setCoacheeBooking,
+    coacheeTandems, setCoacheeTandems, coachOpen, setCoachOpen,
     reset: () => {
       setRole('coache'); setTab('hub'); setGuest(false); setName('Alex'); setAvatar(null)
       setHideExplorer(false); setProgram(false); setCoachSync({ agenda: true, signaux: true })
       setPersonalization(DEFAULT_PERSONALIZATION)
       setThreads(THREADS); setFollowedCoachIds(['camille', 'nora'])
       setConsent(DEFAULT_CONSENT); setQuizDomains([])
+      setCoacheeShares(INITIAL_SHARES); setCoacheeBooking(null); setCoacheeTandems(INITIAL_TANDEMS)
     },
-  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, theme, threads, followedCoachIds, selectedRadarAxis, consent, quizDomains, coachClient, program])
+  }), [role, name, avatar, guest, tab, hideExplorer, coachSync, personalization, theme, threads, followedCoachIds, selectedRadarAxis, consent, quizDomains, coachClient, coacheeShares, coacheeBooking, coacheeTandems, coachOpen, program])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

@@ -18,7 +18,7 @@ export type VitrineSub = 'business' | 'programmes' | 'creneaux' | 'galerie'
    ===================================================== */
 
 export function Profile({ onGoCoach }: { onGoCoach: () => void }) {
-  const { name, avatar, setAvatar, guest, reset, role, program, theme, setTheme, personalization, setPersonalization, quizDomains } = useStore()
+  const { name, avatar, setAvatar, guest, reset, role, program, theme, setTheme } = useStore()
   const [openInfo, setOpenInfo] = useState<keyof Consent | null>(null)
   const avatarInput = useRef<HTMLInputElement>(null)
   const changeAvatar = (file?: File) => {
@@ -57,92 +57,11 @@ export function Profile({ onGoCoach }: { onGoCoach: () => void }) {
             <span className="appearance-aa" aria-hidden>Aa</span>
             <div className="setting-txt">
               <strong>Thème {theme === 'light' ? 'clair' : 'sombre'}</strong>
-              <span>Une interface claire, aérée et fidèle à la charte Evol.</span>
+              <span>{theme === 'light' ? 'Une interface claire, aérée et fidèle à la charte Evol.' : 'Une interface sombre, feutrée et fidèle à la charte Evol.'}</span>
             </div>
           </div>
           <ThemeToggle theme={theme} onChange={setTheme} />
         </div>
-      </section>
-
-      <section className="card eva-profile-card">
-        <div className="row between" style={{ marginTop: 0, marginBottom: 6 }}>
-          <div className="card-kicker" style={{ margin: 0 }}><Icon name="sparkle" size={13} /> MON PROFIL EVA</div>
-          <span className="tag mini">{personalization.time} min</span>
-        </div>
-        <h2>Ce qu’EVA retient.</h2>
-        <p>Ces préférences adaptent les propositions du radar, sans modifier votre programme.</p>
-
-        <div className="eva-profile-block">
-          <span className="eva-profile-label">TEMPS DISPONIBLE</span>
-          <div className="eva-profile-chips">
-            {([5, 10, 20] as const).map(time => (
-              <button
-                key={time}
-                type="button"
-                className={'eva-pref-chip' + (personalization.time === time ? ' on' : '')}
-                aria-pressed={personalization.time === time}
-                onClick={() => setPersonalization(current => ({ ...current, time }))}
-              >
-                {time} min
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="eva-profile-block">
-          <span className="eva-profile-label">À ÉVITER DANS LES RECETTES</span>
-          <div className="eva-profile-chips">
-            {['Œuf', 'Lactose', 'Fruits à coque', 'Gluten'].map(tag => {
-              const on = personalization.avoid.includes(tag)
-              return (
-                <button
-                  key={tag}
-                  type="button"
-                  className={'eva-pref-chip' + (on ? ' on' : '')}
-                  aria-pressed={on}
-                  onClick={() => setPersonalization(current => ({
-                    ...current,
-                    avoid: on ? current.avoid.filter(item => item !== tag) : [...current.avoid, tag],
-                  }))}
-                >
-                  {tag}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="eva-profile-block">
-          <span className="eva-profile-label">FORMAT PRÉFÉRÉ</span>
-          <div className="eva-profile-chips">
-            {([
-              { id: 'visio', label: 'Visio' },
-              { id: 'presentiel', label: 'Présentiel' },
-              { id: 'both', label: 'Les deux' },
-            ] as const).map(format => (
-              <button
-                key={format.id}
-                type="button"
-                className={'eva-pref-chip' + (personalization.quizMode === format.id ? ' on' : '')}
-                aria-pressed={personalization.quizMode === format.id}
-                onClick={() => setPersonalization(current => ({ ...current, quizMode: format.id }))}
-              >
-                {format.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {quizDomains.length > 0 && (
-          <div className="eva-profile-priorities">
-            <span className="eva-profile-label">VOS PRIORITÉS</span>
-            <div className="row" style={{ marginTop: 6 }}>
-              {quizDomains.map(domain => <span className="tag mini" key={domain}>{domain}</span>)}
-            </div>
-          </div>
-        )}
-
-        <p className="eva-profile-hint"><Icon name="shield" size={12} /> Modifiable à tout moment. EVA ne partage pas ces préférences avec vos coachs.</p>
       </section>
 
       {program && (
@@ -156,7 +75,7 @@ export function Profile({ onGoCoach }: { onGoCoach: () => void }) {
             <div className="client-line"><Icon name="check" size={14} /><span><strong>Statut</strong> · programme encadré, accès nominatif</span></div>
             <div className="client-line"><Icon name="user" size={14} /><span><strong>Prescripteur</strong> · Dr L. Perrin, médecin traitant</span></div>
             <div className="client-line"><Icon name="file" size={14} /><span><strong>Prise en charge</strong> · Assurance maladie, dossier 74-221 908</span></div>
-            <div className="client-line"><Icon name="users" size={14} /><span><strong>Référent programme</strong> · Camille Durand</span></div>
+            <div className="client-line"><Icon name="users" size={14} /><span><strong>Référent programme</strong> · Camille Renard</span></div>
             <div className="client-line"><Icon name="calendar" size={14} /><span><strong>Période</strong> · 12 nov. 2026 → 12 nov. 2027</span></div>
             <div className="client-line"><Icon name="clock" size={14} /><span><strong>Coach carrière</strong> · Karim Bensaïd, contact toutes les 2 semaines</span></div>
           </div>
@@ -949,7 +868,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
               <section className="card">
                 <div className="card-kicker"><Icon name="chart" size={13} /> REVENUS & FACTURATION · CE MOIS</div>
                 <h2>Votre business, dans le détail</h2>
-                <div className="metrics" style={{ marginTop: 8 }}>
+                <div className="metrics four" style={{ marginTop: 8 }}>
                   <div className="metric">
                     <div className="metric-top"><span>CHIFFRE D'AFFAIRES</span><span className="delta up">+12%</span></div>
                     <span className="metric-val good">6 840 €</span>
@@ -2116,7 +2035,7 @@ export function CoachSpace({ coachTab, onChangeCoachTab, onExit, onOpenEva, acti
             <div className="client-row wide" style={{ paddingBottom: 12 }}>
               <Avatar hue="152" initials="CD" photo={COACHES.find(c => c.id === 'camille')?.photo} size={46} ring />
               <div className="session-info">
-                <strong>Camille Durand</strong>
+                <strong>Camille Renard</strong>
                 <span>Coach holistique & respiration · Paris</span>
               </div>
             </div>
