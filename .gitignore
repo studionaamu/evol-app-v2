@@ -2,6 +2,9 @@
 node_modules/.vite/
 .vite/
 
+# build généré (Vercel reconstruit depuis les sources)
+dist/
+
 # système / éditeurs
 .DS_Store
 Thumbs.db
