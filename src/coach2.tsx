@@ -2,9 +2,10 @@ import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from 'r
 import { Icon } from './Icon'
 import { COACHES, COACH_CLIENTS } from './data'
 import { AgendaScreen, useAgendaModel } from './coachAgenda'
-import { U3Orb } from './design3'
+import { EvaCard, EvaOrb } from './Eva'
 import { useStore, type CoacheeBooking, type CoacheeShare, type CoacheeTandem } from './store'
 import { haptic } from './haptics'
+import { readCoachSetup, saveCoachStep } from './session'
 
 /* ============================================================
    EVOL COACH — v2
@@ -220,10 +221,6 @@ function formatClock(total: number) {
   return `${m}:${s}`
 }
 
-function avgBars(bars: readonly number[]) {
-  return Math.round(bars.reduce((sum, n) => sum + n, 0) / Math.max(1, bars.length))
-}
-
 const SPECS: Spec[] = ['Force', 'Mobilité', 'Cardio', 'Posture', 'Respiration', 'Préparation']
 const FORMATS: Format[] = ['Présentiel', 'Distanciel', 'Les deux']
 
@@ -270,7 +267,10 @@ export function CoachV2({ onExit, onFindCoach }: {
 }) {
   /* Démo ancrée sur la semaine type de l’agenda : lundi 8 juin, 9 h. */
   const [today] = useState(() => parseIso('2026-06-08'))
-  const [step, setStep] = useState<Step>('home')
+  const [step, setStep] = useState<Step>(() => {
+    const setup = readCoachSetup()
+    return setup?.done ? 'home' : setup?.step ?? 'choose'
+  })
   const [verified, setVerified] = useState(false)
   const [stripe, setStripe] = useState<StripeState>('idle')
   const [published, setPublished] = useState(true)
@@ -331,6 +331,10 @@ export function CoachV2({ onExit, onFindCoach }: {
       ? { name: GROUP.name, first: 'le groupe', photo: '', initials: '3', time: call.time, meta: GROUP.meta }
       : { ...STUDENTS[call.id], time: call.time, meta: 'Visio · 45 min · Mobilité' }
     : null
+
+  useEffect(() => {
+    saveCoachStep(step)
+  }, [step])
 
   /* L'espace coach est une ambiance sombre, quel que soit le thème choisi côté coaché. */
   useEffect(() => {
@@ -573,8 +577,6 @@ export function CoachV2({ onExit, onFindCoach }: {
           onToggleAvailability={() => { haptic('light'); setCoachOpen(!coachOpen) }}
           onOpenAgenda={() => goTab('agenda')}
           onOpenCall={() => openCall('alex', '09:00')}
-          onAlert={handleAlert}
-          onOpenNotifications={() => setNotificationsOpen(true)}
           onOpenEva={() => setEvaOpen(true)}
           onOpenInvite={() => setInviteOpen(true)}
           onProfile={() => goTab('profile')}
@@ -1101,7 +1103,7 @@ function ProfileScreen({ photo, onPhoto, bio, setBio, specs, toggleSpec, format,
 const BOOKING_MODALITY: Record<CoacheeBooking['modality'], string> = { visio: 'Visio', presentiel: 'Présentiel', appel: 'Appel' }
 const BOOKING_FORMAT: Record<CoacheeBooking['format'], string> = { prive: 'Privé', groupe: 'Groupe' }
 
-function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone, unavailable, synthPending, onToggleAvailability, onOpenCall, onAlert, onOpenNotifications, onOpenEva, onOpenAgenda, onOpenInvite, onProfile }: {
+function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone, unavailable, synthPending, onToggleAvailability, onOpenCall, onOpenEva, onOpenAgenda, onOpenInvite, onProfile }: {
   dateLabel: string
   booking: CoacheeBooking | null
   photo: string
@@ -1112,13 +1114,13 @@ function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone
   synthPending: number
   onToggleAvailability: () => void
   onOpenCall: () => void
-  onAlert: (alert: Alert) => void
-  onOpenNotifications: () => void
   onOpenEva: () => void
   onOpenAgenda: () => void
   onOpenInvite: () => void
   onProfile: () => void
 }) {
+  const [evaHidden, setEvaHidden] = useState(false)
+
   return (
     <div className="c2-screen">
       <main className="c2-scroll c2-home">
@@ -1148,30 +1150,6 @@ function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone
           <span className="c2-availbar-switch" aria-hidden="true"><i /></span>
         </button>
 
-        <section className="c2-alerts" aria-label="Signaux à surveiller">
-          <div className="c2-sec-head">
-            <h2>À surveiller</h2>
-            <button type="button" className="c2-sec-link" onClick={onOpenNotifications}>Tout voir</button>
-          </div>
-          <div className="c2-alert-list">
-            {ALERTS.slice(0, 3).map(a => {
-              const details = ALERT_DETAILS[a.id]
-              return (
-                <div key={a.id} className={'c2-alert is-' + a.tone}>
-                  <span className="c2-alert-dot" aria-hidden="true" />
-                  <p>
-                    <strong>{STUDENTS[a.id].first}</strong> · {a.cause}
-                    {details.length > 1 && <em className="c2-alert-count">+{details.length - 1}</em>}
-                  </p>
-                  <button type="button" onClick={() => onAlert(a)}>
-                    {a.label} <Icon name="arrow-right" size={11} />
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-
         <section className={'c2-today' + (callPhase === 'live' ? ' is-live' : '')} aria-label="Prochaine séance">
           <div className="c2-today-top">
             <span className="c2-eyebrow">PROCHAINE SÉANCE</span>
@@ -1188,7 +1166,6 @@ function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone
               <h2>Alex Martin</h2>
               <p>Aujourd’hui · 09:00 · Visio · 45 min</p>
             </div>
-            <span className="c2-today-orb"><U3Orb size={38} /></span>
           </div>
           <p className="c2-today-note">
             {callPhase === 'done'
@@ -1211,30 +1188,21 @@ function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone
           </div>
         </section>
 
-        <button type="button" className="c2-eva-summary" onClick={onOpenEva}>
-          <span className="c2-eva-summary-head">
-            <span className="c2-eva-orb"><U3Orb size={36} /></span>
-            <span className="c2-eva-copy">
-              <strong>{synthPending > 0 ? `${synthPending} synthèses prêtes` : 'Synthèses à jour'}</strong>
-              <em>{adminDone ? 'Rien d’autre ne requiert votre accord.' : 'Et 1 facture attend votre accord.'}</em>
-            </span>
-            <span className="c2-eva-go"><Icon name="arrow-right" size={15} /></span>
-          </span>
-          <span className="c2-eva-bars" aria-hidden="true">
-            {AI_SUMMARIES.slice(0, 3).map(s => (
-              <span key={s.id} className="c2-eva-bar">
-                <i style={{ height: `${s.bars[0]}%` }} />
-                <i style={{ height: `${s.bars[1]}%` }} />
-                <i style={{ height: `${s.bars[2]}%` }} />
-                <em>{s.name}</em>
-              </span>
-            ))}
-          </span>
-          <span className="c2-eva-foot">
-            <span>Lecture par EVA · prêt à valider ou ajuster</span>
-            <span>{synthPending > 0 ? 'Relire' : 'Ouvrir'}</span>
-          </span>
-        </button>
+        {!evaHidden && (
+          <EvaCard
+            title={synthPending > 0 ? 'Synthèse prête' : 'Synthèses à jour'}
+            body={
+              synthPending > 0
+                ? `${synthPending} séance${synthPending > 1 ? 's' : ''} à relire. ${adminDone ? 'Le back-office est à jour.' : '1 facture attend votre accord.'}`
+                : adminDone ? 'Aucune décision en attente.' : '1 facture attend votre accord.'
+            }
+            actions={[
+              { label: synthPending > 0 ? 'Relire' : 'Ouvrir', primary: true, onClick: onOpenEva },
+              { label: 'Plus tard', onClick: () => setEvaHidden(true) },
+            ]}
+            coachControl
+          />
+        )}
 
         <button type="button" className="c2-loyalty" onClick={onOpenInvite}>
           <span className="c2-loyalty-ico"><Icon name="users" size={16} /></span>
@@ -1928,7 +1896,7 @@ function VisioSheet({ target, phase, onJoin, onEnd, onValidate, onClose }: {
         </div>
 
         <div className="c2-visio-stage">
-          <U3Orb size={92} className={phase === 'live' ? 'is-pulsing' : ''} />
+          <EvaOrb size={82} breathe={false} />
           {phase === 'live'
             ? <span className="c2-visio-timer">{formatClock(seconds)}</span>
             : <span className="c2-visio-time">{target.time}</span>}
@@ -1975,7 +1943,7 @@ function AdminSheet({ done, onApprove, onClose }: {
       <div className="c2-sheet c2-admin-sheet" role="dialog" aria-modal="true" aria-label="Résumé admin EVA" onClick={e => e.stopPropagation()}>
         <span className="c2-sheet-grip" />
         <div className="c2-admin-head">
-          <span className="c2-eva-orb"><U3Orb size={38} /></span>
+          <span className="c2-eva-orb"><EvaOrb size={38} breathe={false} /></span>
           <span className="c2-eyebrow">EVA · BACK-OFFICE</span>
         </div>
         <h2>{done ? 'Tout est à jour.' : 'Une décision, pas dix.'}</h2>
@@ -2143,67 +2111,63 @@ function EvaSheet({ done, synthDone, onValidate, onOpenAdmin, onClose }: {
   onOpenAdmin: () => void
   onClose: () => void
 }) {
-  const [adjusting, setAdjusting] = useState<string | null>(null)
-  const [note, setNote] = useState('')
+  const [adjusting, setAdjusting] = useState(false)
+  const summary = AI_SUMMARIES.find(item => !synthDone[item.id]) ?? null
+  const bodies: Record<string, string> = {
+    alex: 'La mobilité progresse. La charge de la prochaine séance reste à contenir.',
+    sofia: 'Le dos se libère. La régularité est le point à consolider.',
+    groupe: 'Le groupe tient le rythme. Deux élèves demandent une charge allégée.',
+  }
 
   return (
     <div className="c2-sheet-backdrop" onPointerDown={onClose}>
-      <div className="c2-sheet c2-eva-sheet" role="dialog" aria-modal="true" aria-label="Synthèses EVA" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
+      <div className="c2-sheet c2-eva-sheet" role="dialog" aria-modal="true" aria-label="Synthèse EVA" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
         <span className="c2-sheet-grip" />
         <div className="c2-eva-sheet-head">
-          <span className="c2-eva-orb"><U3Orb size={46} /></span>
+          <span className="c2-eva-orb"><EvaOrb size={40} /></span>
           <div>
             <span className="c2-eyebrow">EVA · APRÈS LES SÉANCES</span>
-            <h2>Prêt à valider.</h2>
+            <h2>{summary ? 'Synthèse prête.' : 'Tout est à jour.'}</h2>
           </div>
           <button type="button" className="c2-icon" onClick={onClose} aria-label="Fermer">
             <Icon name="close" size={17} />
           </button>
         </div>
-        <p className="c2-sheet-sub">EVA a écouté, résumé et rangé. Vous validez ou vous ajustez — jamais tout ressaisir.</p>
+        <p className="c2-sheet-sub">Une synthèse, une décision. EVA prépare, le coach tranche.</p>
 
-        <div className="c2-synth-list">
-          {AI_SUMMARIES.map(summary => {
-            const validated = Boolean(synthDone[summary.id])
-            const avg = avgBars(summary.bars)
-            return (
-              <article key={summary.id} className={'c2-synth' + (validated ? ' is-done' : '')}>
-                <div className="c2-synth-top">
-                  <span><strong>{summary.name}</strong><em>{summary.context}</em></span>
-                  <span className={'c2-synth-state' + (validated ? ' is-done' : '')}>{validated ? 'Validée' : 'À valider'}</span>
+        {summary ? (
+          <article className="c2-eva-one">
+            <div className="c2-eva-one-top">
+              <span><strong>{summary.name}</strong><em>{summary.context}</em></span>
+              <span className="c2-synth-state">À valider</span>
+            </div>
+            <h3>{summary.title}</h3>
+            <p>{bodies[summary.id]}</p>
+            <div className="c2-eva-one-actions">
+              <button type="button" className="c2-btn" onClick={() => onValidate(summary.id)}>
+                <Icon name="check" size={15} /> Valider
+              </button>
+              <button type="button" className="c2-synth-adjust-btn" onClick={() => setAdjusting(value => !value)}>
+                Ajuster
+              </button>
+            </div>
+            {adjusting && (
+              <div className="c2-eva-adjust">
+                <p>Deux ajustements rapides. Le reste ne bouge pas.</p>
+                <div className="c2-eva-adjust-actions">
+                  <button type="button" onClick={() => { onValidate(summary.id); setAdjusting(false) }}>Alléger la charge</button>
+                  <button type="button" onClick={() => { onValidate(summary.id); setAdjusting(false) }}>Garder le plan</button>
                 </div>
-                <h3>{summary.title}</h3>
-                <div className="c2-synth-visual">
-                  <div className="c2-synth-ring" style={{ background: `conic-gradient(#B49CFF ${avg}%, rgba(255,255,255,0.07) 0)` }}>
-                    <span>{avg}<em>%</em></span>
-                  </div>
-                  <div className="c2-synth-bars">
-                    {['Mobilité', 'Charge', 'Régularité'].map((label, i) => (
-                      <span key={label}><em>{label}</em><i><b style={{ width: `${summary.bars[i]}%` }} /></i></span>
-                    ))}
-                  </div>
-                </div>
-                {adjusting === summary.id ? (
-                  <div className="c2-synth-adjust">
-                    <textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Ce que vous ajustez dans la synthèse…" rows={2} />
-                    <button type="button" className="c2-btn" onClick={() => { onValidate(summary.id); setAdjusting(null); setNote('') }}>
-                      Enregistrer l’ajustement
-                    </button>
-                  </div>
-                ) : (
-                  <div className="c2-synth-actions">
-                    <button type="button" className="c2-btn" disabled={validated} onClick={() => onValidate(summary.id)}>
-                      <Icon name="check" size={15} /> {validated ? 'Validée' : 'Valider'}
-                    </button>
-                    <button type="button" className="c2-synth-adjust-btn" disabled={validated} onClick={() => setAdjusting(adjusting === summary.id ? null : summary.id)}>
-                      Ajuster
-                    </button>
-                  </div>
-                )}
-              </article>
-            )
-          })}
-        </div>
+              </div>
+            )}
+            <p className="c2-eva-control">Le coach garde la main.</p>
+          </article>
+        ) : (
+          <div className="c2-eva-one">
+            <p>Les synthèses sont validées. Rien d’autre ne requiert votre accord.</p>
+            <p className="c2-eva-control">Le coach garde la main.</p>
+          </div>
+        )}
 
         <button type="button" className="c2-eva-admin" onClick={onOpenAdmin}>
           <span className="c2-pending-ico"><Icon name="card" size={16} /></span>
@@ -2212,7 +2176,7 @@ function EvaSheet({ done, synthDone, onValidate, onOpenAdmin, onClose }: {
         </button>
 
         <p className="c2-sheet-hint">
-          <Icon name="sparkle" size={11} /> EVA reste sur le bien-être et les habitudes. Pas de diagnostic, pas de conseil médical : en cas de doute, renvoyer vers un professionnel de santé.
+          <Icon name="sparkle" size={11} /> EVA prépare, le coach décide. Aucune synthèse ne part sans validation.
         </p>
       </div>
     </div>
@@ -2386,7 +2350,7 @@ function C2Bar({ title, onBack, right }: { title: string; onBack?: () => void; r
 }
 
 function C2OrbMark({ size = 15 }: { size?: number }) {
-  return <span className="c2-orb-mark" aria-hidden="true"><U3Orb size={size} /></span>
+  return <span className="c2-orb-mark" aria-hidden="true"><EvaOrb size={size} breathe={false} /></span>
 }
 
 function ConfirmSheet({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {

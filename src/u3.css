@@ -2430,81 +2430,6 @@ html.dark .u3 .xp-map .leaflet-tile-pane { filter: grayscale(1) invert(0.92) con
 .u3 .xp-row-foot span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .u3 .xp-note { margin-top: 18px; }
 
-/* --- fiche --- */
-
-.u3 .xp-profile .u3-topbar { padding-bottom: 4px; }
-.u3 .xp-profile-hero { height: 352px; }
-.u3 .xp-profile-scroll { padding-bottom: 20px; }
-.u3 .xp-profile .u3-profile-name strong { font-size: 30px; letter-spacing: -0.045em; }
-.u3 .xp-profile .u3-bio { font-size: 12.5px; line-height: 1.55; }
-.u3 .xp-formats { margin-top: 8px; font-size: 9.5px; color: var(--u3-dim); letter-spacing: 0.02em; }
-.u3 .xp-block { margin-top: 24px; }
-.u3 .xp-block-title {
-  margin-bottom: 9px;
-  font-family: var(--u3-sans);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--u3-dim);
-}
-.u3 .xp-review {
-  margin: 0 0 7px;
-  padding: 12px 13px;
-  border-radius: 15px;
-  background: var(--u3-surface);
-  border: 1px solid var(--u3-line);
-}
-.u3 .xp-review p { font-size: 11.5px; line-height: 1.5; color: var(--u3-ink); }
-.u3 .xp-review span { display: block; margin-top: 7px; font-size: 9px; color: var(--u3-dim); }
-.u3 .xp-slots { display: flex; flex-direction: column; gap: 6px; }
-.u3 .xp-slot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 11px 12px;
-  border-radius: 13px;
-  background: var(--u3-surface);
-  border: 1px solid var(--u3-line);
-  text-align: left;
-  transition: border-color 0.18s, background 0.18s;
-}
-.u3 .xp-slot.is-on { border-color: var(--u3-grad-b); background: var(--u3-grad-soft); }
-.u3 .xp-slot span:first-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.u3 .xp-slot strong { font-size: 11.5px; font-weight: 650; letter-spacing: -0.01em; }
-.u3 .xp-slot em { font-style: normal; font-size: 9px; color: var(--u3-dim); }
-.u3 .xp-slot-radio {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1px solid var(--u3-line-2);
-  color: var(--u3-grad-ink);
-}
-.u3 .xp-slot.is-on .xp-slot-radio { background: var(--u3-grad); border-color: transparent; }
-
-html:not(.dark) .u3 .xp-lpin { box-shadow: 0 4px 12px rgba(17, 17, 21, 0.14); }
-html:not(.dark) .u3 .xp-lpin.is-on { box-shadow: 0 0 0 4px rgba(91, 52, 199, 0.12), 0 6px 14px rgba(17, 17, 21, 0.16); }
-html:not(.dark) .u3 .xp-view button.is-on,
-html:not(.dark) .u3 .xp-sort button.is-on { box-shadow: 0 1px 3px rgba(17, 17, 21, 0.08); }
-
-@media (prefers-reduced-motion: reduce) {
-  .u3 .xp-lpin,
-  .u3 .xp-mini { transition: none; animation: none; }
-}
-
-/* CTA de la fiche coach : primaire neutre, le dégradé reste réservé à EVA. */
-.u3 .xp-profile .u3-footer .u3-btn {
-  background: var(--u3-ink);
-  color: var(--u3-bg);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
-}
-.u3 .xp-profile .u3-footer .u3-btn:hover { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22); }
-
 /* ============================================================
    V4 · navigation, accueil segmenté, carnet, profil
    ============================================================ */
@@ -2514,8 +2439,8 @@ html:not(.dark) .u3 .xp-sort button.is-on { box-shadow: 0 1px 3px rgba(17, 17, 2
 /* ---------- navigation 5 postes ---------- */
 .u3 .u3-nav4 {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  align-items: end;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
   gap: 0;
   padding: 7px 10px calc(9px + env(safe-area-inset-bottom));
 }
@@ -2542,25 +2467,26 @@ html:not(.dark) .u3 .xp-sort button.is-on { box-shadow: 0 1px 3px rgba(17, 17, 2
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  margin-bottom: 2px;
+  justify-content: center;
+  gap: 0;
+  min-height: 52px;
+  margin: 0;
   color: var(--u3-ink);
 }
 .u3 .u3-cam-btn > span {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-top: -22px;
-  border-radius: 18px;
+  width: 44px;
+  height: 44px;
+  margin-top: 0;
+  border-radius: 14px;
   color: #fff;
-  background: linear-gradient(145deg, #7A4BE0, #5B34C7);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 12px 28px -12px rgba(91, 52, 199, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: var(--u3-grad);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 12px rgba(91, 52, 199, 0.24);
   transition: transform 0.18s ease;
 }
 .u3 .u3-cam-btn:active > span { transform: scale(0.94); }
-.u3 .u3-cam-btn em { font-style: normal; font-size: 9px; color: var(--u3-dim); }
 
 /* ---------- accueil v4 ---------- */
 .u3 .u3-home4-head {

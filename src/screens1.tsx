@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { Avatar, EvaAvatar } from './bits'
+import { EvaOrb } from './Eva'
 import { useStore, type Personalization } from './store'
 import { QuickEntrySheet, RadarChart as RadarChartV2, CoachAvatar as CoachAvatarV2, StatePill as StatePillV2, Field } from './v2/EvolV2'
 import { DOMAINS, metricsForDomain, primaryMetricsForDomain } from './config/metrics'
@@ -3273,122 +3274,44 @@ export function EvaPanel({ role, prefill, onClose }: {
   prefill?: string
   onClose: () => void
 }) {
-  const { name } = useStore()
-  const firstName = role === 'coach' ? 'Camille' : name
-  const [msgs, setMsgs] = useState<EvaMessage[]>([])
-  const [draft, setDraft] = useState(prefill ?? '')
-  const [typing, setTyping] = useState(false)
-  const endRef = useRef<HTMLDivElement>(null)
-
-  /* Photo d'un plat prise à l'appareil → analyse nutritionnelle d'EVA */
-  const sendMeal = (file?: File) => {
-    if (!file) return
-    const url = URL.createObjectURL(file)
-    setMsgs(m => [...m, { from: 'me', text: 'Photo de mon plat', image: url }])
-    setTyping(true)
-    setTimeout(() => {
-      setTyping(false)
-      setMsgs(m => [...m, {
-        from: 'eva',
-        text: 'Je vois un bowl de lentilles, avocat et œuf mollet : environ 520 kcal, 26 g de protéines, 48 g de glucides et 22 g de lipides. L’équilibre fibres/protéines est bon — ajoutez un fruit pour la vitamine C. Je peux l’ajouter à votre carnet si vous le souhaitez.',
-      }])
-    }, 1400)
-  }
-
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs.length, typing])
-
-  const send = (text?: string) => {
-    const t = (text ?? draft).trim()
-    if (!t) return
-    setMsgs(m => [...m, { from: 'me', text: t }])
-    setDraft('')
-    setTyping(true)
-    setTimeout(() => {
-      const reply = evaReply(t)
-      const coach = role === 'coach'
-        ? 'Signal enregistré dans la fiche de votre client. Souhaitez-vous que je prépare une note d’ajustement pour votre prochaine séance ?'
-        : null
-      setMsgs(m => [...m, coach ? { ...reply, text: `${reply.text} ${coach}` } : reply])
-      setTyping(false)
-    }, 1100)
-  }
-
-  const act = (a: EvaAction) => {
-    if (a.kind === 'emergency') return
-    setMsgs(m => [...m, {
-      from: 'eva',
-      text: a.kind === 'coach'
-        ? `Je vous emmène vers ${a.coachName}. En cas de symptôme persistant ou aggravant, consultez votre médecin — Evol accompagne, il ne remplace pas un avis médical.`
-        : a.note ?? 'Guide et ressources : je vous en dis plus ici, puis un coach peut prendre le relais.',
-    }])
-  }
+  const message = evaReply(prefill ?? (role === 'coach' ? 'Synthèse des séances' : 'Synthèse de mon journal'))
+  const actions = message.actions?.slice(0, 2) ?? []
+  const text = role === 'coach'
+    ? 'Synthèse des séances prête. Une décision à valider, le coach garde la main.'
+    : 'Synthèse de votre évolution prête. Vous validez, ou vous corrigez.'
 
   return (
-    <div className="screen chat-screen eva-screen">
+    <div className="screen chat-screen eva-screen eva-nochat-panel">
       <header className="chat-head">
-        <button className="icon-btn" onClick={onClose} aria-label="Retour"><Icon name="chevron-left" size={19} /></button>
-        <EvaAvatar size={38} />
+        <button className="icon-btn" onClick={onClose} aria-label="Fermer"><Icon name="chevron-left" size={19} /></button>
+        <EvaOrb size={36} />
         <div className="chat-who">
           <strong>EVA</strong>
-          <span><i className="dot" /> Assistante Evol · IA</span>
+          <span>Synthèse · sans conversation</span>
         </div>
       </header>
 
       <div className="body eva-console">
         <div className="eva-feed">
-          <div className="eva-greet">
-            <h2>Bonjour {firstName},<br />en quoi puis-je vous aider ?</h2>
-            {role !== 'coach' && <p>Photo de plat, sommeil, stress, séance : je suis là pour vous orienter.</p>}
+          <div className="eva-cardmsg">
+            <div className="eva-cardmsg-head"><EvaOrb size={16} breathe={false} /><strong>EVA</strong></div>
+            <p>{text}</p>
+            {actions.length > 0 && (
+              <div className="eva-actions">
+                {actions.map(action => (
+                  <button key={action.label} className="eva-action" onClick={onClose}>
+                    <span>{action.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          {msgs.map((m, k) => (
-            m.from === 'me'
-              ? <div key={k} className="bubble-row me">
-                  <div className="bubble">
-                    {m.image && <img className="bubble-img" src={m.image} alt="Plat envoyé à EVA" />}
-                    <p>{m.text}</p><span>{new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>
-                  </div>
-                </div>
-              : <div key={k} className="eva-cardmsg">
-                  <div className="eva-cardmsg-head"><EvaAvatar size={16} /><strong>EVA</strong></div>
-                  <p>{m.text}</p>
-                  {m.actions && (
-                    <div className="eva-actions">
-                      {m.actions.map((a, i) => (
-                        <button key={i} className={'eva-action' + (a.kind === 'emergency' ? ' urgent' : '')} onClick={() => act(a)}>
-                          {a.kind === 'coach' && <Icon name="user" size={13} />}
-                          {a.kind === 'emergency' && <Icon name="alert" size={13} />}
-                          <span>{a.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-          ))}
-          {typing && <div className="eva-cardmsg eva-typing"><EvaAvatar size={15} /><i /><i /><i /></div>}
-          <div ref={endRef} />
+          <p className="eva-nochat-note">Une synthèse, deux choix au maximum. Aucune conversation à ouvrir, aucun champ libre.</p>
         </div>
       </div>
 
-      <div className="eva-composer glass">
-        <label className="eva-shot" title="Photographier mon plat">
-          <Icon name="camera" size={18} />
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            aria-label="Photographier un plat pour analyse IA"
-            onChange={e => { sendMeal(e.target.files?.[0]); e.target.value = '' }}
-          />
-        </label>
-        <input
-          aria-label={role === 'coach' ? 'Demander à EVA' : 'Écrire à EVA'}
-          value={draft}
-          onChange={e => setDraft(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); send() } }}
-        />
-        <button className={'send-btn' + (draft.trim() ? ' ready' : '')} onClick={() => send()} aria-label="Envoyer">
-          <Icon name="send" size={17} />
-        </button>
+      <div className="eva-nochat-actions">
+        <button type="button" onClick={onClose}>Fermer</button>
       </div>
     </div>
   )

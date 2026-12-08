@@ -80,9 +80,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['visio', 'presentiel', 'appel'],
     available: true,
     slots: [
-      { date: '2026-06-09', time: '18:30' },
-      { date: '2026-06-11', time: '07:30' },
-      { date: '2026-06-13', time: '10:00' },
+      { date: '2026-12-09', time: '18:30' },
+      { date: '2026-12-11', time: '07:30' },
+      { date: '2026-12-13', time: '10:00' },
     ],
   },
   {
@@ -110,9 +110,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['presentiel', 'visio'],
     available: true,
     slots: [
-      { date: '2026-06-10', time: '12:30' },
-      { date: '2026-06-12', time: '18:00' },
-      { date: '2026-06-14', time: '09:00' },
+      { date: '2026-12-10', time: '12:30' },
+      { date: '2026-12-12', time: '18:00' },
+      { date: '2026-12-14', time: '09:00' },
     ],
   },
   {
@@ -139,9 +139,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['presentiel', 'visio'],
     available: true,
     slots: [
-      { date: '2026-06-09', time: '10:00' },
-      { date: '2026-06-11', time: '17:30' },
-      { date: '2026-06-13', time: '09:30' },
+      { date: '2026-12-09', time: '10:00' },
+      { date: '2026-12-11', time: '17:30' },
+      { date: '2026-12-13', time: '09:30' },
     ],
   },
   {
@@ -168,9 +168,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['visio', 'presentiel'],
     available: true,
     slots: [
-      { date: '2026-06-10', time: '07:00' },
-      { date: '2026-06-12', time: '12:00' },
-      { date: '2026-06-14', time: '10:30' },
+      { date: '2026-12-10', time: '07:00' },
+      { date: '2026-12-12', time: '12:00' },
+      { date: '2026-12-14', time: '10:30' },
     ],
   },
   {
@@ -197,9 +197,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['presentiel', 'visio'],
     available: false,
     slots: [
-      { date: '2026-06-16', time: '17:00' },
-      { date: '2026-06-18', time: '12:30' },
-      { date: '2026-06-20', time: '11:00' },
+      { date: '2026-12-16', time: '17:00' },
+      { date: '2026-12-18', time: '12:30' },
+      { date: '2026-12-20', time: '11:00' },
     ],
   },
   {
@@ -226,9 +226,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['presentiel'],
     available: true,
     slots: [
-      { date: '2026-06-10', time: '18:30' },
-      { date: '2026-06-13', time: '08:30' },
-      { date: '2026-06-14', time: '09:30' },
+      { date: '2026-12-10', time: '18:30' },
+      { date: '2026-12-13', time: '08:30' },
+      { date: '2026-12-14', time: '09:30' },
     ],
   },
   {
@@ -255,9 +255,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['presentiel', 'appel'],
     available: true,
     slots: [
-      { date: '2026-06-09', time: '08:00' },
-      { date: '2026-06-12', time: '17:00' },
-      { date: '2026-06-14', time: '11:00' },
+      { date: '2026-12-09', time: '08:00' },
+      { date: '2026-12-12', time: '17:00' },
+      { date: '2026-12-14', time: '11:00' },
     ],
   },
   {
@@ -285,9 +285,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['presentiel', 'appel'],
     available: true,
     slots: [
-      { date: '2026-06-10', time: '19:00' },
-      { date: '2026-06-12', time: '07:30' },
-      { date: '2026-06-13', time: '18:00' },
+      { date: '2026-12-10', time: '19:00' },
+      { date: '2026-12-12', time: '07:30' },
+      { date: '2026-12-13', time: '18:00' },
     ],
   },
   {
@@ -314,9 +314,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['presentiel', 'visio'],
     available: true,
     slots: [
-      { date: '2026-06-09', time: '14:00' },
-      { date: '2026-06-11', time: '09:00' },
-      { date: '2026-06-15', time: '12:00' },
+      { date: '2026-12-09', time: '14:00' },
+      { date: '2026-12-11', time: '09:00' },
+      { date: '2026-12-15', time: '12:00' },
     ],
   },
   {
@@ -343,9 +343,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['presentiel', 'visio'],
     available: false,
     slots: [
-      { date: '2026-06-17', time: '09:30' },
-      { date: '2026-06-19', time: '15:00' },
-      { date: '2026-06-21', time: '10:00' },
+      { date: '2026-12-17', time: '09:30' },
+      { date: '2026-12-19', time: '15:00' },
+      { date: '2026-12-21', time: '10:00' },
     ],
   },
   {
@@ -372,9 +372,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['presentiel', 'visio'],
     available: true,
     slots: [
-      { date: '2026-06-09', time: '18:00' },
-      { date: '2026-06-11', time: '19:00' },
-      { date: '2026-06-13', time: '10:30' },
+      { date: '2026-12-09', time: '18:00' },
+      { date: '2026-12-11', time: '19:00' },
+      { date: '2026-12-13', time: '10:30' },
     ],
   },
   {
@@ -402,9 +402,9 @@ export const XP_SEEDS: XPSeed[] = [
     formats: ['visio', 'appel'],
     available: false,
     slots: [
-      { date: '2026-06-16', time: '07:00' },
-      { date: '2026-06-18', time: '08:00' },
-      { date: '2026-06-22', time: '07:30' },
+      { date: '2026-12-16', time: '07:00' },
+      { date: '2026-12-18', time: '08:00' },
+      { date: '2026-12-22', time: '07:30' },
     ],
   },
 ]

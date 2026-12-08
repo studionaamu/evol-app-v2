@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Icon, AppleIcon, GoogleIcon } from './Icon'
 import logoUrl from './assets/evol-logo.png'
-import { Avatar, ThemeToggle } from './bits'
+import { Avatar } from './bits'
 import { useStore } from './store'
 import { COACHES, QUIZ, IMAGES, PROGRAM_NAME, recommendedCoachIds, type Coach, type Domain } from './data'
 
@@ -11,81 +11,119 @@ import { COACHES, QUIZ, IMAGES, PROGRAM_NAME, recommendedCoachIds, type Coach, t
 
 /* ---------- welcome ---------- */
 
-export function Welcome({ onAccount, onCoach, onProgramme }: {
-  onAccount: (email?: string) => void
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
+  onLogin: (email?: string) => void
+  onSignup: () => void
   onCoach: () => void
   onProgramme: () => void
 }) {
-  const [mailOpen, setMailOpen] = useState(false)
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [status, setStatus] = useState<string | null>(null)
+  const emailRef = useRef<HTMLInputElement>(null)
   const { theme, setTheme } = useStore()
+  const light = theme === 'light'
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const value = email.trim()
+    if (!EMAIL_RE.test(value)) {
+      setStatus('Vérifiez votre adresse e-mail.')
+      emailRef.current?.focus()
+      return
+    }
+    if (!password) {
+      setStatus('Saisissez votre mot de passe.')
+      return
+    }
+    setStatus(null)
+    onLogin(value)
+  }
+
+  const forgot = () => {
+    const value = email.trim()
+    if (!EMAIL_RE.test(value)) {
+      setStatus('Indiquez votre e-mail pour recevoir le lien.')
+      emailRef.current?.focus()
+      return
+    }
+    setStatus(`Si un compte existe, un lien a été envoyé à ${value}.`)
+  }
 
   return (
     <div className="screen auth welcome-v4">
-      <div className="auth-art" aria-hidden>
-        <div className="aurora" />
-      </div>
-      <div className="auth-theme">
-        <span>Thème</span>
-        <ThemeToggle theme={theme} onChange={setTheme} />
-      </div>
-
       <div className="wv4-body">
-        <div className="wv4-brand">
-          <img className="auth-logo-img" src={logoUrl} alt="EVOL" />
+        <h1 className="wv4-sr">Connexion à votre espace EVOL</h1>
+        <button
+          type="button"
+          className="wv4-theme"
+          onClick={() => setTheme(light ? 'dark' : 'light')}
+          aria-label={light ? 'Activer le thème sombre' : 'Activer le thème clair'}
+          title="Thème"
+        >
+          <span>Thème</span>
+          <Icon name="moon" size={13} />
+        </button>
+        <header className="wv4-top">
+          <img className="wv4-logo" src={logoUrl} alt="EVOL" />
           <p className="wv4-tagline">Votre évolution, vos succès</p>
-        </div>
+        </header>
 
-        <h1 className="wv4-title">Trouver le <span>coach idéal</span></h1>
-        <p className="wv4-sub">Des professionnels vérifiés autour de vous, un suivi qui s'adapte à votre rythme de vie.</p>
+        <main className="wv4-main">
+          <form className="wv4-form" onSubmit={submit} noValidate>
+            <label className="wv4-field">
+              <span className="wv4-sr">Adresse e-mail</span>
+              <input
+                ref={emailRef}
+                type="email"
+                name="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="E-mail"
+                value={email}
+                onChange={e => { setEmail(e.target.value); if (status) setStatus(null) }}
+              />
+            </label>
+            <label className="wv4-field">
+              <span className="wv4-sr">Mot de passe</span>
+              <input
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                placeholder="Mot de passe"
+                value={password}
+                onChange={e => { setPassword(e.target.value); if (status) setStatus(null) }}
+              />
+            </label>
+            <button type="button" className="wv4-forgot" onClick={forgot}>Mot de passe oublié</button>
+            <p className="wv4-status" role="status" aria-live="polite">{status}</p>
+            <button type="submit" className="wv4-submit">Se connecter</button>
+          </form>
 
-        <div className="wv4-doors">
-          <button type="button" className="wv4-primary" onClick={() => onAccount()}>
-            <span>
-              <strong>Je cherche un coach</strong>
-              <em>Des professionnels vérifiés, autour de vous.</em>
-            </span>
-            <Icon name="arrow-right" size={17} />
-          </button>
-          <button type="button" className="wv4-program" onClick={onProgramme}>
-            Programmes Evolia <Icon name="arrow-right" size={12} />
-          </button>
-        </div>
-
-        <div className="wv4-auth">
-          <div className="wv4-or"><span>Continuer avec</span></div>
-          <div className="wv4-auth-row">
-            <button type="button" className="wv4-auth-btn" onClick={() => onAccount()} aria-label="Continuer avec Apple">
-              <AppleIcon size={18} />
+          <div className="wv4-sep"><span>ou</span></div>
+          <div className="wv4-social">
+            <button type="button" className="wv4-social-btn" onClick={() => onLogin()} aria-label="Se connecter avec Apple">
+              <AppleIcon size={17} /><span>Apple</span>
             </button>
-            <button type="button" className="wv4-auth-btn" onClick={() => onAccount()} aria-label="Continuer avec Google">
-              <GoogleIcon size={17} />
-            </button>
-            <button type="button" className="wv4-auth-btn" onClick={() => setMailOpen(v => !v)} aria-label="Continuer avec l’adresse mail" aria-expanded={mailOpen}>
-              <Icon name="send" size={16} />
+            <button type="button" className="wv4-social-btn" onClick={() => onLogin()} aria-label="Se connecter avec Google">
+              <GoogleIcon size={16} /><span>Google</span>
             </button>
           </div>
-          {mailOpen && (
-            <div className="wv4-mail">
-              <input
-                className="email-input"
-                type="email"
-                autoFocus
-                placeholder="prenom@exemple.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && email.includes('@')) onAccount(email.trim()) }}
-              />
-              <button type="button" className="wv4-mail-go" disabled={!email.includes('@')} onClick={() => onAccount(email.trim())}>
-                Continuer <Icon name="arrow-right" size={14} />
-              </button>
-            </div>
-          )}
-          <p className="wv4-legal">Espace confidentiel · chiffré et hébergé en UE.</p>
-        </div>
-      </div>
+        </main>
 
-      <button type="button" className="wv4-coach" onClick={onCoach}>Espace coach</button>
+        <footer className="wv4-foot">
+          <p className="wv4-account">Pas encore de compte ? <button type="button" onClick={onSignup}>Créer un compte</button></p>
+          <div className="wv4-links">
+            <button type="button" onClick={onProgramme}>Programmes Evolia</button>
+            <span aria-hidden>·</span>
+            <button type="button" onClick={onCoach}>vous êtes coach ? accéder à votre espace</button>
+          </div>
+        </footer>
+      </div>
     </div>
   )
 }

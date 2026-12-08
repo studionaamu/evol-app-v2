@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
-import { EvaAvatar } from './bits'
 import { StoreProvider, useStore } from './store'
 import { Welcome, Quiz, QuizResults, ConsentScreen, Onboarding, Programme, ProgramAccess, GuestWelcome } from './entry'
 import { Hub, Explorer, Ecosystem, Carnet, EvaPanel } from './screens1'
@@ -8,6 +7,7 @@ import { CoachScreen, Synergy, ChatScreen } from './screens2'
 import { Profile } from './screens3'
 import { CoachV2 } from './coach2'
 import { CoacheeApp } from './coach3'
+import { clearCoacheeProfile, isCoacheeReady, readCoacheeProfile } from './session'
 import { COACHES, EXERCISES, type Coach, type Domain } from './data'
 
 type Phase = 'welcome' | 'programme' | 'programLogin' | 'guestWelcome' | 'quiz' | 'results' | 'consent' | 'onboarding' | 'coachee' | 'app'
@@ -20,6 +20,7 @@ function Shell() {
     setProgram, setConsent,
   } = useStore()
   const [phase, setPhase] = useState<Phase>('welcome')
+  const [coacheeStart, setCoacheeStart] = useState<'onboarding' | 'home'>('onboarding')
   const [coachEntry, setCoachEntry] = useState<'choose' | 'agenda'>('choose')
   const [coachView, setCoachView] = useState<Coach | null>(null)
   const [chatId, setChatId] = useState<string | null>(null)
@@ -51,28 +52,15 @@ function Shell() {
   /* overlays */
   if (eva.open) return <EvaPanel role={role} prefill={eva.prefill} onClose={() => setEva({ open: false })} />
 
-  const floatingEva = phase === 'app' ? (
-    <button
-      className="eva-fab"
-      onClick={() => openEva()}
-      aria-label="EVA"
-      title="Interroger l'IA EVA"
-    >
-      <EvaAvatar size={42} />
-    </button>
-  ) : null
-  if (exerciseId) return <><PlayerScreen id={exerciseId} onExit={() => setExerciseId(null)} />{floatingEva}</>
+  if (exerciseId) return <PlayerScreen id={exerciseId} onExit={() => setExerciseId(null)} />
   if (chatId) return <ChatScreen coachId={chatId} onBack={() => setChatId(null)} />
   if (coachView) return (
-    <>
-      <CoachScreen
-        coach={coachView}
-        onBack={() => setCoachView(null)}
-        onBooked={() => { setCoachView(null); if (phase !== 'app') enterApp('Alex', false) }}
-        onChat={() => openChat(coachView.id)}
-      />
-      {floatingEva}
-    </>
+    <CoachScreen
+      coach={coachView}
+      onBack={() => setCoachView(null)}
+      onBooked={() => { setCoachView(null); if (phase !== 'app') enterApp('Alex', false) }}
+      onChat={() => openChat(coachView.id)}
+    />
   )
 
   /* création de compte : quiz results → consent → onboarding */
@@ -85,7 +73,15 @@ function Shell() {
 
   if (phase === 'welcome') return (
     <Welcome
-      onAccount={() => setPhase('coachee')}
+      onLogin={() => {
+        const profile = readCoacheeProfile()
+        const ready = isCoacheeReady(profile)
+        if (ready) setName(profile.name)
+        setCoacheeStart(ready ? 'home' : 'onboarding')
+        setRole('coache')
+        setPhase('coachee')
+      }}
+      onSignup={() => { clearCoacheeProfile(); setName(''); setCoacheeStart('onboarding'); setRole('coache'); setPhase('coachee') }}
       onProgramme={() => setPhase('programme')}
       onCoach={() => { setCoachEntry('choose'); setRole('coach'); setPhase('app'); setTab('hub') }}
     />
@@ -155,6 +151,7 @@ function Shell() {
   /* ---- PARCOURS COACHÉ v3 ---- */
   if (phase === 'coachee') return (
     <CoacheeApp
+      startAt={coacheeStart}
       onExit={() => setPhase('welcome')}
       onOpenCoach={() => { setCoachEntry('agenda'); setRole('coach'); setPhase('app'); setTab('hub') }}
     />
@@ -191,12 +188,10 @@ function Shell() {
         {tab === 'profile' && <Profile onGoCoach={() => setRole('coach')} />}
       </main>
 
-      {floatingEva}
-
       <nav className="tabbar" aria-label="Navigation principale">
         {([
           { id: 'hub', icon: 'home', label: 'Accueil' },
-          ...(program ? [{ id: 'carnet' as const, icon: 'file' as const, label: 'Carnet' }] : []),
+          ...(program ? [{ id: 'carnet' as const, icon: 'file' as const, label: 'Évolution' }] : []),
           { id: 'ecosystem', icon: 'grid', label: 'Écosystème' },
           ...(!program && !hideExplorer ? [{ id: 'explorer' as const, icon: 'compass' as const, label: 'Explorer' }] : []),
           { id: 'synergy', icon: 'chat', label: 'Message' },

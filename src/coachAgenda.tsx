@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { AppleIcon, GoogleIcon, Icon } from './Icon'
 import { useStore, type CoacheeBooking } from './store'
 import { haptic } from './haptics'
-import { U3Orb } from './design3'
+import { EvaOrb } from './Eva'
 
 /* ============================================================
    MON AGENDA — disponibilités du coach
@@ -384,7 +384,7 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
       <main className="c2-scroll ag-scroll">
         <header className="ag-head">
           <div className="ag-head-top">
-            <div className="ag-head-title"><span className="c2-orb-mark" aria-hidden="true"><U3Orb size={15} /></span><h1>Mon agenda</h1></div>
+            <div className="ag-head-title"><span className="c2-orb-mark" aria-hidden="true"><EvaOrb size={15} breathe={false} /></span><h1>Mon agenda</h1></div>
             <button
               type="button"
               className="ag-sync"

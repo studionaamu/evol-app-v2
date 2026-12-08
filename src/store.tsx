@@ -197,12 +197,12 @@ function initialPersonalization(): Personalization {
 const THEME_KEY = 'evol-theme-v2'
 
 function initialTheme(): Theme {
-  if (typeof window === 'undefined') return 'light'
+  if (typeof window === 'undefined') return 'dark'
   try {
-    const saved = window.localStorage.getItem(THEME_KEY)
-    return saved === 'light' || saved === 'dark' ? saved : 'light'
+    const saved = window.localStorage.getItem(THEME_KEY) || window.localStorage.getItem('evol-theme')
+    return saved === 'light' || saved === 'dark' ? saved : 'dark'
   } catch {
-    return 'light'
+    return 'dark'
   }
 }
 
@@ -672,6 +672,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try { window.localStorage.setItem(THEME_KEY, theme) } catch { /* stockage indisponible */ }
+  }, [theme])
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    root.dataset.theme = theme
+    root.style.colorScheme = theme
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0A0A0C' : '#F5F6F8')
   }, [theme])
 
   useEffect(() => {

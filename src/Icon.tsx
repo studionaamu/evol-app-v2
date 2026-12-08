@@ -85,6 +85,12 @@ export function Icon({ name, size = 22, strokeWidth = 1.5, filled = false }: {
           <circle cx="12" cy="10.5" r="2.3" />
         </svg>
       )
+    case 'chevron-down':
+      return (
+        <svg {...common}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      )
     case 'chevron-right':
       return (
         <svg {...common} width={size * 0.8} height={size * 0.8}>
