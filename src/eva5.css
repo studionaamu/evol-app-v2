@@ -1166,6 +1166,8 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
+  transition: none;
+  transform: none;
 }
 
 .u3 .u3-nav6 .u3-nav-btn.is-on { background: transparent; color: #FFFFFF; }

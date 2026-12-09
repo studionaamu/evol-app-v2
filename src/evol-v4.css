@@ -1945,7 +1945,7 @@ html.dark .u3 .v4-meal-adjust button { background: rgba(255, 255, 255, 0.08); }
   align-items: flex-start;
   gap: 7px;
   margin: 0;
-  color: var(--u3-dim);
+  color: var(--u3-muted);
   font-size: 8.5px;
   line-height: 1.4;
 }
