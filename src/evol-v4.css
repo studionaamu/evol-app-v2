@@ -1936,6 +1936,182 @@ html.dark .u3 .u3-nav {
 }
 html.dark .u3 .v4-meal-adjust button { background: rgba(255, 255, 255, 0.08); }
 
+/* ---------- EVA : analyse du plat ---------- */
+
+.u3 .eva-meal-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.u3 .eva-meal-meta .v4-photo-caption { margin-top: 12px; }
+
+.u3 .eva-meal-promises { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.u3 .eva-meal-promises span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--u3-line);
+  background: var(--u3-field);
+  font-size: 9px;
+  color: var(--u3-muted);
+}
+
+.u3 .eva-meal-analyzing { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 38px 0 32px; text-align: center; }
+.u3 .eva-meal-analyzing .u3-orb { margin-bottom: 14px; }
+.u3 .eva-meal-analyzing p { margin: 0; font-size: 14px; font-weight: 550; letter-spacing: -0.01em; }
+.u3 .eva-meal-analyzing > span { font-size: 10.5px; color: var(--u3-dim); }
+
+/* la photo : étiquettes posées sur les aliments, comme une lecture directe de l’assiette */
+.u3 .v4-immersive-photo .eva-meal-ai-badge {
+  position: absolute;
+  z-index: 2;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 10, 14, 0.55);
+  color: #FFFFFF;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  backdrop-filter: blur(12px);
+}
+.u3 .eva-meal-detect { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.u3 .eva-meal-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.u3 .eva-meal-lines line { stroke: rgba(255, 255, 255, 0.64); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.u3 .eva-meal-lines circle { fill: #FFFFFF; }
+
+.u3 .eva-food-tag {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(250, 250, 252, 0.94);
+  color: #1A1A20;
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.24);
+}
+.u3 .eva-food-tag em { font-style: normal; font-size: 7px; font-weight: 500; color: #777783; }
+.u3 .eva-food-tag.is-salmon { left: 5%; top: 41%; }
+.u3 .eva-food-tag.is-quinoa { right: 5%; top: 18%; }
+.u3 .eva-food-tag.is-avocat { left: 6%; top: 69%; }
+
+.u3 .eva-meal-scanline {
+  position: absolute;
+  z-index: 2;
+  left: 6%;
+  right: 6%;
+  top: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.96), transparent);
+  box-shadow: 0 0 18px 5px rgba(180, 156, 255, 0.55);
+  animation: evaMealScan 1.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+@keyframes evaMealScan {
+  0% { top: 12%; opacity: 0; }
+  12% { opacity: 1; }
+  100% { top: 88%; opacity: 0.2; }
+}
+
+/* le résultat : un seul relevé, six apports, les aliments reconnus */
+.u3 .eva-meal-summary {
+  position: relative;
+  overflow: hidden;
+  margin-top: 14px;
+  padding: 17px;
+  border-radius: 24px;
+  border: 1px solid var(--v4-line-strong);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(180, 156, 255, 0.14), transparent 44%),
+    var(--v4-card);
+}
+.u3 .eva-meal-summary-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.u3 .eva-meal-summary-copy { min-width: 0; }
+.u3 .eva-meal-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(138, 92, 240, 0.22);
+  background: var(--u3-grad-soft);
+  color: var(--u3-grad-b);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.u3 .eva-meal-total {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 9px;
+  font-family: var(--u3-disp);
+  font-size: 46px;
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.u3 .eva-meal-total em { font-style: normal; font-size: 10px; font-weight: 500; letter-spacing: 0; color: var(--u3-dim); }
+.u3 .eva-meal-portion { display: block; margin-top: 6px; font-size: 8.5px; color: var(--u3-dim); }
+
+.u3 .eva-meal-daily { position: relative; display: grid; grid-template-rows: 64px auto; justify-items: center; flex: none; width: 70px; }
+.u3 .eva-meal-daily svg { grid-area: 1 / 1; width: 64px; height: 64px; transform: rotate(-90deg); }
+.u3 .eva-meal-ring-track, .u3 .eva-meal-ring-value { fill: none; stroke-width: 4.5; }
+.u3 .eva-meal-ring-track { stroke: var(--v4-track); }
+.u3 .eva-meal-ring-value { stroke: var(--u3-grad-b); stroke-linecap: round; }
+.u3 .eva-meal-daily > span { grid-area: 1 / 1; align-self: center; display: flex; align-items: baseline; gap: 1px; font-variant-numeric: tabular-nums; }
+.u3 .eva-meal-daily > span strong { font-size: 16px; font-weight: 550; letter-spacing: -0.04em; }
+.u3 .eva-meal-daily > span em { font-style: normal; font-size: 7px; color: var(--u3-dim); }
+.u3 .eva-meal-daily small { margin-top: 2px; font-size: 7.5px; color: var(--u3-dim); }
+
+.u3 .eva-meal-macros { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--v4-line); }
+.u3 .eva-meal-macros > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0 11px; }
+.u3 .eva-meal-macros > div:first-child { padding-left: 0; }
+.u3 .eva-meal-macros > div:last-child { padding-right: 0; }
+.u3 .eva-meal-macros > div + div { border-left: 1px solid var(--v4-line); }
+.u3 .eva-meal-macros span { display: flex; align-items: center; gap: 5px; font-size: 8.5px; color: var(--u3-muted); }
+.u3 .eva-meal-macros strong { font-size: 20px; font-weight: 300; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.u3 .eva-meal-macros strong em { margin-left: 1px; font-style: normal; font-size: 8px; font-weight: 500; letter-spacing: 0; color: var(--u3-dim); }
+.u3 .eva-meal-macros i, .u3 .eva-meal-micros i, .u3 .eva-meal-found i, .u3 .eva-food-tag i { width: 5px; height: 5px; flex: none; border-radius: 50%; }
+
+.u3 .eva-meal-micros { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 13px; }
+.u3 .eva-meal-micros > span { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 11px; background: var(--u3-field); font-size: 8.5px; color: var(--u3-muted); }
+.u3 .eva-meal-micros strong { margin-left: auto; font-size: 10.5px; font-weight: 500; color: var(--u3-ink); font-variant-numeric: tabular-nums; }
+
+.u3 .eva-meal-found { display: flex; flex-direction: column; gap: 8px; margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--v4-line); }
+.u3 .eva-meal-found > span { font-size: 8px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--u3-dim); }
+.u3 .eva-meal-found > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.u3 .eva-meal-found b { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 999px; border: 1px solid var(--u3-line); background: var(--u3-surface-2); font-size: 8px; font-weight: 500; color: var(--u3-muted); }
+
+.u3 .eva-meal-insight { display: flex; gap: 10px; margin-top: 12px; padding: 12px 13px; border-radius: 17px; border: 1px solid rgba(138, 92, 240, 0.18); background: var(--u3-grad-soft); }
+.u3 .eva-meal-insight-ico { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 9px; background: var(--u3-surface); color: var(--u3-grad-b); }
+.u3 .eva-meal-insight strong { display: block; font-size: 8px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--u3-grad-b); }
+.u3 .eva-meal-insight p { margin: 3px 0 0; font-size: 9.5px; line-height: 1.45; color: var(--u3-muted); }
+
+.u3 .is-protein { background: #B49CFF; }
+.u3 .is-carb { background: #E0B36A; }
+.u3 .is-fat { background: #F2A2B5; }
+.u3 .is-fiber { background: #7FB49A; }
+.u3 .is-calcium { background: #8FA3D8; }
+.u3 .eva-food-tag i.is-salmon, .u3 .eva-meal-found i.is-salmon { background: #E08A72; }
+.u3 .eva-food-tag i.is-quinoa, .u3 .eva-meal-found i.is-quinoa { background: #D8C39A; }
+.u3 .eva-food-tag i.is-avocat, .u3 .eva-meal-found i.is-avocat { background: #8FBE72; }
+.u3 .eva-meal-found i.is-tomato { background: #E0607E; }
+
+@media (prefers-reduced-motion: reduce) {
+  .u3 .eva-meal-scanline { animation: none !important; top: 50%; opacity: 0.4; }
+}
+
 /* sommeil */
 .u3 .v4-readiness {
   display: flex;
@@ -2140,6 +2316,31 @@ html.dark .u3 .v4-meal-adjust button { background: rgba(255, 255, 255, 0.08); }
 .u3 .v4-before-after-cols span { display: block; font-size: 7px; color: var(--u3-dim); }
 .u3 .v4-before-after-cols strong { display: block; margin-top: 4px; font-size: 8.5px; font-weight: 500; color: var(--u3-ink); }
 .u3 .v4-before-after { padding: 12px; border-radius: 20px; background: var(--v4-card); border: 1px solid var(--v4-line); }
+.u3 .v4-ba-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 30px 20px 24px;
+  border: 0;
+  border-radius: 24px;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(232, 166, 188, 0.07), transparent 70%), rgba(255, 255, 255, 0.035);
+  text-align: center;
+}
+.u3 .v4-ba-empty-ico {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 2px;
+}
+.u3 .v4-ba-empty strong { font-family: var(--u3-disp); font-size: 16px; font-weight: 600; letter-spacing: -0.025em; color: #FFFFFF; }
+.u3 .v4-ba-empty p { max-width: 260px; font-size: 11px; line-height: 1.55; color: #A0A0B5; }
+.u3 .v4-ba-empty .v4-detail-action { width: auto; min-width: 200px; margin-top: 8px; padding: 0 18px; }
+.u3 .v4-ba-empty small { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 9px; color: rgba(255, 255, 255, 0.35); }
 .u3 .v4-ba-stage { position: relative; height: 190px; overflow: hidden; border-radius: 14px; background: linear-gradient(150deg, var(--v4-illust-a), var(--v4-illust-b)); }
 .u3 .v4-ba-frame { position: absolute; inset: 0; }
 .u3 .v4-ba-frame.is-after { background: linear-gradient(160deg, var(--v4-illust-b), var(--v4-illust-c)); }
@@ -2661,14 +2862,14 @@ html .u3 .u3-screen.onb4 {
 }
 
 /* 4 · données santé */
-.u3 .onb4-main-health { align-items: center; }
-.u3 .onb4-health { width: 100%; max-width: 330px; text-align: center; }
+.u3 .onb4-main-health { align-items: stretch; }
+.u3 .onb4-health { width: 100%; max-width: none; text-align: left; }
 .u3 .onb4-health-icon {
   display: grid;
   place-items: center;
   width: 54px;
   height: 54px;
-  margin: 0 auto 26px;
+  margin: 0 0 26px;
   border-radius: 50%;
   border: 1px solid rgba(180, 156, 255, 0.24);
   background: rgba(138, 92, 240, 0.10);

@@ -3,14 +3,15 @@ import { Icon } from './Icon'
 import { useStore, type CoacheeBooking, type CoacheeShare } from './store'
 import { haptic } from './haptics'
 import { COACHES, type Coach } from './data'
-import { U3Arrow, U3Check, U3Radar, type RadarAxis } from './design3'
-import { EvaCard, EvaOrb, EvaPresence } from './Eva'
+import { U3Arrow, U3Check, U3Orb, U3Radar, type RadarAxis } from './design3'
 import { Avatar } from './bits'
+import { EvaLive, EvaAura } from './EvaLive'
 import { XP_SEEDS, XP_USER, kmBetween, type XPCategory } from './xpCoaches'
 import { XP_PARIS_SEEDS } from './xpParisCoaches'
 import { coachFreebie, coachPrograms, coachReviews } from './xpProfile'
 import { CoachMap } from './CoachMap'
-import { readCoacheeProfile, saveCoacheeProfile } from './session'
+import { clearCoacheeProfile, readCoacheeProfile, saveCoacheeProfile } from './session'
+import evaMealBowl from './assets/eva-meal-bowl.jpg'
 
 /* ============================================================
    PARCOURS COACHÉ — v3
@@ -35,27 +36,9 @@ function useTabScroll(key: string) {
 type V3Domain = 'sport' | 'nutrition' | 'bien-etre' | 'developpement'
 type Modality = 'visio' | 'presentiel' | 'appel'
 type SlotFormat = 'prive' | 'groupe'
-type Step = 'onboarding' | 'home' | 'carnet' | 'explorer' | 'messages' | 'profile' | 'coach' | 'share' | 'booking' | 'confirmation'
+type Step = 'onboarding' | 'home' | 'carnet' | 'journal' | 'explorer' | 'messages' | 'profile' | 'coach' | 'share' | 'booking' | 'confirmation'
 type Tone = 'up' | 'down' | 'flat'
-type GoalKind = 'running' | 'nutrition' | 'sleep' | 'calm' | 'strength'
 type HomeDomainKey = 'running' | 'strength' | 'nutrition' | 'sleep' | 'calm' | 'development' | 'weight'
-
-type GoalHero = {
-  kind: GoalKind
-  eyebrow: string
-  label: string
-  value: string
-  unit: string
-  trend: string
-  tone: Tone
-  meta: string
-  sentence: string
-  action: string
-  actionKind: 'meal' | 'metric'
-  metric: Metric
-  gauge?: number
-  parts?: { label: string; value: number }[]
-}
 
 type BalancePillar = {
   id: string
@@ -78,6 +61,8 @@ type JournalEntry = {
   domain?: string
   value?: string
   source?: 'eva-voice'
+  coach?: string
+  origin?: string
 }
 
 type Metric = {
@@ -132,14 +117,6 @@ const GOALS = [
   { title: 'Prendre du muscle', icon: 'dumbbell', desc: 'De la force utile, sans pression.' },
 ]
 
-const GOAL_HERO_FOLLOW: Record<GoalKind, string> = {
-  running: 'la course',
-  nutrition: 'la nutrition',
-  sleep: 'le sommeil',
-  calm: 'le calme',
-  strength: 'la force',
-}
-
 const DOMAIN_LABEL: Record<V3Domain, string> = {
   sport: 'Sport',
   nutrition: 'Nutrition',
@@ -166,126 +143,10 @@ const CALM_PARTS = ['calm', 'sleep', 'energy']
   .map(id => BALANCE_PILLARS.find(pillar => pillar.id === id))
   .filter((pillar): pillar is BalancePillar => Boolean(pillar))
 
-const BALANCE_COACHES = [
-  { id: 'camille', name: 'Camille', pillars: ['movement', 'energy'], tandem: 'Camille & Élodie' },
-  { id: 'sofiane', name: 'Sofiane', pillars: ['movement'] },
-  { id: 'elodie-marchand', name: 'Élodie', pillars: ['nutrition'], tandem: 'Camille & Élodie' },
-  { id: 'thomas-lefevre', name: 'Thomas', pillars: ['sleep', 'energy'] },
-]
-
 const INITIAL_JOURNAL: JournalEntry[] = [
-  { id: 'j1', date: 'Aujourd’hui', time: '07:40', kind: 'Humeur', domain: 'Réveil', value: 'Énergie 4/5', title: 'Réveil · énergie 4/5', note: 'Nuit correcte, envie de bouger.' },
-  { id: 'j2', date: 'Aujourd’hui', time: '12:30', kind: 'Repas', domain: 'Nutrition', value: 'Déjeuner équilibré', title: 'Déjeuner · assiette équilibrée', note: 'Poulet, riz, légumes verts.' },
-  { id: 'j3', date: 'Hier', time: '18:10', kind: 'Séance', domain: 'Mouvement', value: 'Marche · 32 min', title: 'Marche active · 32 min', note: 'Allure souple, souffle régulier.' },
-]
-
-type HomeSignal = {
-  id: string
-  label: string
-  value: string
-  unit?: string
-  trend: string
-  icon: string
-  domain: HomeDomainKey
-}
-
-function homeSignalCards(metrics: Metric[], mealAdded: boolean): HomeSignal[] {
-  const byKey = (key: string) => metrics.find(metric => metric.key === key)
-  const weight = domainCardFor('weight', mealAdded)
-  return [
-    { id: 'sleep', label: 'Sommeil', value: byKey('sleep')?.value ?? '7 h 12', trend: byKey('sleep')?.trend ?? '+18 min', icon: 'moon', domain: 'sleep' },
-    { id: 'activity', label: 'Activité', value: byKey('activity')?.value ?? '42', unit: 'min', trend: byKey('activity')?.trend ?? '+12 min', icon: 'dumbbell', domain: 'running' },
-    { id: 'weight', label: 'Poids', value: weight.value, unit: weight.unit, trend: weight.trend, icon: 'scale', domain: 'weight' },
-    { id: 'nutrition', label: 'Nutrition', value: byKey('nutrition')?.value ?? (mealAdded ? '1 660' : '1 040'), unit: 'kcal', trend: byKey('nutrition')?.trend ?? (mealAdded ? '4 repas' : '3 repas'), icon: 'utensils', domain: 'nutrition' },
-    { id: 'stress', label: 'Stress', value: byKey('stress')?.value ?? 'Modéré', trend: byKey('stress')?.trend ?? '−8 %', icon: 'leaf', domain: 'calm' },
-  ]
-}
-
-function overviewMetrics(mealAdded: boolean): Metric[] {
-  return [
-    {
-      key: 'running', domain: 'sport', label: 'Course', value: '5,2', unit: 'km', trend: '+ 17 % cette semaine', tone: 'up',
-      icon: 'activity', source: 'Apple Watch', insight: 'Votre distance progresse sans que l’allure ne se dégrade. C’est exactement le bon rythme.',
-      action: 'Voir ma course', spark: [3.1, 3.4, 3.8, 4.0, 4.4, 4.8, 5.2],
-    },
-    {
-      key: 'sleep', domain: 'bien-etre', label: 'Sommeil', value: '7 h 12', trend: '+18 min', tone: 'up',
-      icon: 'moon', source: 'Apple Watch', insight: 'Votre nuit est plus longue que la semaine dernière, mais encore fragmentée.',
-      action: 'Voir ma routine du soir', spark: [58, 62, 55, 68, 64, 72, 78],
-    },
-    {
-      key: 'nutrition', domain: 'nutrition', label: 'Nutrition', value: mealAdded ? '1 660' : '1 040', unit: 'kcal',
-      trend: mealAdded ? '4 repas' : '3 repas', tone: 'flat', icon: 'utensils', source: 'Analyse de la photo',
-      insight: mealAdded ? 'Le déjeuner ajouté équilibre bien la journée. Les protéines sont au niveau.' : 'Le déjeuner n’est pas encore analysé. Une photo suffit à compléter la journée.',
-      action: mealAdded ? 'Voir mon évolution' : 'Ajouter le repas de midi', spark: [52, 58, 61, 60, 66, 70, mealAdded ? 84 : 76],
-    },
-    {
-      key: 'activity', domain: 'sport', label: 'Activité', value: '42', unit: 'min', trend: '+12 min', tone: 'up',
-      icon: 'dumbbell', source: 'Apple Watch', insight: 'Objectif quotidien atteint. Une marche de 10 min ce soir consolide la récupération.',
-      action: 'Voir ma séance', spark: [24, 38, 31, 44, 40, 48, 42],
-    },
-    {
-      key: 'stress', domain: 'bien-etre', label: 'Stress', value: 'Modéré', trend: '−8 %', tone: 'down',
-      icon: 'activity', source: 'Votre check-in', insight: 'La charge est redescendue depuis lundi. La respiration du soir fait effet.',
-      action: 'Voir mon rituel du soir', spark: [72, 66, 70, 60, 64, 58, 54],
-    },
-    {
-      key: 'composition', domain: 'sport', label: 'Composition', value: '18,4', unit: '%', trend: '−0,6 pt', tone: 'down',
-      icon: 'scale', source: 'Withings · dernière mesure', insight: 'La masse grasse baisse sans perdre de force. La régularité paie.',
-      action: 'Voir ma progression', spark: [20.2, 20.0, 19.6, 19.4, 19.1, 18.8, 18.4],
-    },
-    {
-      key: 'strength', domain: 'sport', label: 'Charge', value: '42,5', unit: 'kg', trend: '+ 2,5 kg cette semaine', tone: 'up',
-      icon: 'dumbbell', source: 'Vos séances EVOL', insight: 'La charge progresse sur les trois mouvements principaux, sans douleur signalée.',
-      action: 'Voir ma progression', spark: [35, 36.5, 37.5, 38, 39.5, 41, 42.5],
-    },
-    {
-      key: 'calm', domain: 'bien-etre', label: 'Calme', value: '68', unit: '/100', trend: '+ 6 pts cette semaine', tone: 'up',
-      icon: 'leaf', source: 'Votre check-in', insight: 'Le calme remonte. Trois soirs de respiration et un sommeil plus régulier font la différence.',
-      action: 'Ouvrir mon rituel', spark: [54, 58, 57, 61, 63, 66, 68],
-    },
-  ]
-}
-
-const NUTRITION_METRICS = (mealAdded: boolean): Metric[] => [
-  {
-    key: 'meals', domain: 'nutrition', label: 'Repas analysés', value: mealAdded ? '4' : '3', unit: '/ 4', trend: 'Aujourd’hui', tone: 'flat',
-    icon: 'utensils', source: 'Analyse de la photo', insight: mealAdded ? 'Le déjeuner est ajouté. La journée est équilibrée.' : 'Il manque le déjeuner pour compléter votre journal.',
-    action: mealAdded ? 'Voir mon évolution' : 'Ajouter le repas de midi', spark: [2, 3, 3, 2, 3, 3, mealAdded ? 4 : 3],
-  },
-  {
-    key: 'calories', domain: 'nutrition', label: 'Calories', value: mealAdded ? '1 660' : '1 040', unit: 'kcal', trend: 'Équilibré', tone: 'flat',
-    icon: 'activity', source: 'Votre journal du jour', insight: 'Votre apport est proche de votre besoin estimé. Aucun ajustement nécessaire.',
-    action: 'Voir le détail', spark: [68, 70, 64, 72, 74, 71, mealAdded ? 82 : 74],
-  },
-  {
-    key: 'balance', domain: 'nutrition', label: 'Équilibre', value: '82', unit: '/ 100', trend: '+6 pts', tone: 'up',
-    icon: 'leaf', source: 'Analyse de l’assiette', insight: 'Les légumes et les protéines sont bien représentés. Le dîner peut rester léger.',
-    action: 'Voir ma journée', spark: [62, 66, 64, 70, 72, 70, 82],
-  },
-  {
-    key: 'protein', domain: 'nutrition', label: 'Protéines', value: '112', unit: 'g', trend: 'Objectif tenu', tone: 'up',
-    icon: 'target', source: 'Votre journal du jour', insight: 'Apport adapté à votre activité et à votre objectif.',
-    action: 'Voir mes repas', spark: [70, 78, 76, 82, 88, 84, 92],
-  },
-]
-
-const WELLNESS_METRICS: Metric[] = [
-  {
-    key: 'sleep', domain: 'bien-etre', label: 'Sommeil', value: '7 h 12', trend: '+18 min', tone: 'up',
-    icon: 'moon', source: 'Apple Watch', insight: 'La durée progresse. Le réveil de 3 h reste le point à travailler.',
-    action: 'Voir ma routine du soir', spark: [58, 62, 55, 68, 64, 72, 78],
-  },
-  {
-    key: 'stress', domain: 'bien-etre', label: 'Stress', value: 'Modéré', trend: '−8 %', tone: 'down',
-    icon: 'activity', source: 'Votre check-in', insight: 'Le rituel de respiration du soir apaise la fin de journée.',
-    action: 'Voir mon rituel', spark: [72, 66, 70, 60, 64, 58, 54],
-  },
-  {
-    key: 'energy', domain: 'bien-etre', label: 'Énergie', value: '66', unit: '/ 100', trend: '+4 pts', tone: 'up',
-    icon: 'sun', source: 'Vos signaux du jour', insight: 'Stable en matinée, plus basse après 15 h. Une pause courte aiderait.',
-    action: 'Voir mon énergie', spark: [55, 62, 58, 66, 64, 70, 66],
-  },
+  { id: 'j1', date: 'Aujourd’hui', time: '07:40', kind: 'Humeur', domain: 'Réveil', value: 'Énergie 4/5', title: 'Réveil · énergie 4/5', note: 'Nuit correcte, envie de bouger.', coach: 'Camille Renard', origin: 'Manuelle' },
+  { id: 'j2', date: 'Aujourd’hui', time: '12:30', kind: 'Repas', domain: 'Nutrition', value: 'Déjeuner équilibré', title: 'Déjeuner · assiette équilibrée', note: 'Poulet, riz, légumes verts.', coach: 'Nora Benali', origin: 'Manuelle' },
+  { id: 'j3', date: 'Hier', time: '18:10', kind: 'Séance', domain: 'Mouvement', value: 'Marche · 32 min', title: 'Marche active · 32 min', note: 'Allure souple, souffle régulier.', origin: 'Manuelle' },
 ]
 
 function radarAxes(mealAdded: boolean): RadarAxis[] {
@@ -296,179 +157,6 @@ function radarAxes(mealAdded: boolean): RadarAxis[] {
     { label: RADAR_LABELS[3], value: 58 },
     { label: RADAR_LABELS[4], value: mealAdded ? 72 : 66 },
   ]
-}
-
-function goalKind(goal: string): GoalKind {
-  const value = goal.toLowerCase()
-  if (value.includes('poids')) return 'nutrition'
-  if (value.includes('cou') || value.includes('sport')) return 'running'
-  if (value.includes('dorm') || value.includes('sommeil')) return 'sleep'
-  if (value.includes('stress') || value.includes('calme')) return 'calm'
-  if (value.includes('muscle') || value.includes('masse') || value.includes('force')) return 'strength'
-  return 'sleep'
-}
-
-function heroForGoal(goal: string, metrics: Metric[], mealAdded: boolean): GoalHero {
-  const kind = goalKind(goal)
-  const find = (key: string, fallback: Metric) => metrics.find(metric => metric.key === key) ?? fallback
-  const sleep = find('sleep', WELLNESS_METRICS[0])
-  const nutrition = find('nutrition', NUTRITION_METRICS(mealAdded)[0])
-  const running = find('running', overviewMetrics(mealAdded)[0])
-  const strength = find('strength', overviewMetrics(mealAdded)[6])
-  const calm = find('calm', { ...WELLNESS_METRICS[0], key: 'calm', label: 'Calme', value: '68', unit: '/100', trend: '+ 6 pts cette semaine' })
-
-  if (kind === 'nutrition') {
-    return {
-      kind,
-      eyebrow: 'OBJECTIF · PERTE DE POIDS',
-      label: 'Énergie restante',
-      value: mealAdded ? '540' : '1 160',
-      unit: 'kcal',
-      trend: mealAdded ? '+ 12 g de protéines' : '3 repas sur 4',
-      tone: mealAdded ? 'up' : 'flat',
-      meta: `Objectif 2 200 kcal · ${mealAdded ? '1 660' : '1 040'} consommées`,
-      sentence: mealAdded
-        ? 'Il vous reste de la place pour un dîner léger, avec des protéines et des légumes.'
-        : 'Le déjeuner n’est pas encore noté. Une photo suffit pour connaître votre marge ce soir.',
-      action: mealAdded ? 'Voir ma nutrition' : 'Ajouter mon déjeuner',
-      actionKind: 'meal',
-      metric: nutrition,
-      gauge: mealAdded ? 25 : 53,
-    }
-  }
-
-  if (kind === 'running') {
-    return {
-      kind,
-      eyebrow: 'OBJECTIF · COURSE',
-      label: 'Allure moyenne',
-      value: '5′42″',
-      unit: '/km',
-      trend: '− 8 s/km',
-      tone: 'up',
-      meta: '5,2 km · 29 min · objectif 5′30″ /km',
-      sentence: 'Vous courez plus régulièrement que la semaine dernière, sans forcer l’allure.',
-      action: 'Voir ma course',
-      actionKind: 'metric',
-      metric: running,
-    }
-  }
-
-  if (kind === 'calm') {
-    return {
-      kind,
-      eyebrow: 'OBJECTIF · STRESS',
-      label: 'Calme',
-      value: '68',
-      unit: '/100',
-      trend: '+ 6 pts cette semaine',
-      tone: 'up',
-      meta: 'Objectif 75 · sommeil 72 · énergie 70',
-      sentence: 'Votre calme remonte, porté par trois soirs de respiration et des nuits plus régulières.',
-      action: 'Ouvrir mon rituel',
-      actionKind: 'metric',
-      metric: calm,
-      gauge: 68,
-      parts: CALM_PARTS.map(({ label, value }) => ({ label, value })),
-    }
-  }
-
-  if (kind === 'strength') {
-    return {
-      kind,
-      eyebrow: 'OBJECTIF · PRISE DE MASSE',
-      label: 'Volume cette semaine',
-      value: '6 480',
-      unit: 'kg',
-      trend: '+ 8 % cette semaine',
-      tone: 'up',
-      meta: '3 séances · 42 séries · objectif 7 000 kg',
-      sentence: 'Vos charges progressent sur les trois mouvements principaux, sans douleur signalée.',
-      action: 'Voir ma progression',
-      actionKind: 'metric',
-      metric: strength,
-    }
-  }
-
-  return {
-    kind: 'sleep',
-    eyebrow: 'OBJECTIF · SOMMEIL',
-    label: 'Sommeil cette nuit',
-    value: '7 h 12',
-    unit: 'de sommeil',
-    trend: '+ 18 min cette semaine',
-    tone: 'up',
-    meta: 'Objectif 7 h 30 · préparation 74',
-    sentence: 'Votre sommeil profond progresse de 18 minutes, même s’il reste sous 2 h.',
-    action: 'Voir ma routine du soir',
-    actionKind: 'metric',
-    metric: sleep,
-  }
-}
-
-type DomainCardData = {
-  key: HomeDomainKey
-  label: string
-  value: string
-  unit?: string
-  trend: string
-  tone: Tone
-  meta: string
-  icon: string
-  accent: string
-  viz: HomeDomainKey
-  gap: number
-}
-
-function domainCardFor(key: HomeDomainKey, mealAdded: boolean): DomainCardData {
-  if (key === 'nutrition') {
-    return {
-      key, label: 'Nutrition', value: mealAdded ? '540' : '1 160', unit: 'kcal',
-      trend: mealAdded ? '+ 12 g de protéines' : '3 repas sur 4', tone: mealAdded ? 'up' : 'flat',
-      meta: `Restantes sur 2 200 kcal · ${mealAdded ? '4' : '3'} repas`, icon: 'utensils',
-      accent: '#D8A46A', viz: key, gap: mealAdded ? 25 : 53,
-    }
-  }
-  if (key === 'running') {
-    return {
-      key, label: 'Course', value: '5′42″', unit: '/km', trend: '− 8 s/km', tone: 'up',
-      meta: '5,2 km · 29 min · GAP 5′35″', icon: 'activity', accent: '#7FB49A', viz: key,
-      gap: 65,
-    }
-  }
-  if (key === 'strength') {
-    return {
-      key, label: 'Musculation', value: '6 480', unit: 'kg', trend: '+ 8 %', tone: 'up',
-      meta: '3 séances · 42 séries · objectif 7 000 kg', icon: 'dumbbell', accent: '#E0B36A', viz: key,
-      gap: 8,
-    }
-  }
-  if (key === 'sleep') {
-    return {
-      key, label: 'Sommeil', value: '7 h 12', trend: '+ 18 min', tone: 'up',
-      meta: 'Objectif 7 h 30 · préparation 74', icon: 'moon', accent: '#8FA3D8', viz: key,
-      gap: 60,
-    }
-  }
-  if (key === 'calm') {
-    return {
-      key, label: 'Calme', value: '68', unit: '/100', trend: '+ 6 pts', tone: 'up',
-      meta: 'Objectif 75 · 3 soirs de respiration', icon: 'leaf', accent: '#8E9BE8', viz: key,
-      gap: 7,
-    }
-  }
-  if (key === 'development') {
-    return {
-      key, label: 'Habitudes', value: '4 / 5', trend: 'Série 6 jours', tone: 'up',
-      meta: 'Cette semaine · objectif 5 sur 7', icon: 'grid', accent: '#7FB49A', viz: key,
-      gap: 20,
-    }
-  }
-  return {
-    key: 'weight', label: 'Poids', value: '72,4', unit: 'kg', trend: '− 0,6 kg / 7 j', tone: 'up',
-    meta: 'Tendance lissée · objectif 68 kg', icon: 'scale', accent: '#B49CFF', viz: 'weight',
-    gap: 65,
-  }
 }
 
 function uniqueFormats(slots: U3Slot[]): Modality[] {
@@ -570,7 +258,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
   const {
     name, setName, theme, setTheme,
     coacheeShares, setCoacheeShares, coacheeBooking, setCoacheeBooking,
-    coacheeTandems, setCoacheeTandems,
+    coacheeTandems, setCoacheeTandems, followedCoachIds,
   } = useStore()
 
   const [step, setStep] = useState<Step>(startAt)
@@ -605,12 +293,16 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
   const [sessionOpen, setSessionOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [domainOpen, setDomainOpen] = useState<HomeDomainKey | null>(null)
-  const [balanceCoach, setBalanceCoach] = useState<string | null>(null)
   const [balanceOpen, setBalanceOpen] = useState<BalancePillar | null>(null)
   const [journal, setJournal] = useState<JournalEntry[]>(INITIAL_JOURNAL)
   const [cameraOpen, setCameraOpen] = useState(false)
   const [capturePhoto, setCapturePhoto] = useState<string | null>(null)
+  const [mealPhoto, setMealPhoto] = useState<string | null>(null)
+  const [evaOpen, setEvaOpen] = useState(false)
+  const [textOpen, setTextOpen] = useState(false)
   const photoInputRef = useRef<HTMLInputElement>(null)
+  const longPressTimer = useRef<number | null>(null)
+  const longPressFired = useRef(false)
 
   const displayName = userName || name || 'Alex'
   const currentBooking = coacheeBooking
@@ -665,7 +357,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
     setName(finalName)
     setHealthConnected(health)
     saveCoacheeProfile({ name: finalName, onboarded: true, step: 3, wantsCoach: destination === 'explorer' })
-    setStep(destination)
+    setStep('explorer')
   }
 
   const toggleDomain = (id: V3Domain) => {
@@ -709,13 +401,34 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
     setSlot(next)
   }
 
-  const addMeal = () => {
+  const openMeal = () => {
+    setMealPhoto(null)
+    setMealOpen(true)
+  }
+
+  const closeMeal = () => {
+    if (mealPhoto?.startsWith('blob:')) URL.revokeObjectURL(mealPhoto)
+    setMealPhoto(null)
+    setMealOpen(false)
+  }
+
+  const addMeal = (kcal: number) => {
     haptic('light')
     setMealAdded(true)
     setMealOpen(false)
     setMetricOpen(null)
     setJournal(prev => [
-      { id: `j-meal-${Date.now()}`, date: 'Aujourd’hui', time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), kind: 'Repas', title: 'Déjeuner ajouté · photo analysée', note: 'Estimation modifiable dans votre évolution.' },
+      {
+        id: `j-meal-${Date.now()}`,
+        date: 'Aujourd’hui',
+        time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+        kind: 'Repas',
+        title: 'Déjeuner · assiette analysée par EVA',
+        note: `${kcal} kcal · 38 g de protéines · 9 g de fibres.`,
+        photo: mealPhoto ?? undefined,
+        coach: 'Nora Benali',
+        origin: 'EVA',
+      },
       ...prev,
     ])
     setNotice('Repas ajouté. Votre équilibre est à jour.')
@@ -723,12 +436,47 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       ...share,
       metrics: shareMetricList(share.metrics.map(m => m.key), true, share.goal),
     })))
+    setMealPhoto(null)
+  }
+
+  const exportCoacheeData = () => {
+    const payload = {
+      profil: { name: displayName, goal, domains, theme, healthConnected },
+      journal: journal.map(entry => ({
+        ...entry,
+        photo: entry.photo && !entry.photo.startsWith('blob:') ? entry.photo : undefined,
+      })),
+      partages: coacheeShares,
+      reservation: coacheeBooking,
+      tandems: coacheeTandems,
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'evol-donnees.json'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    haptic('success')
+    setNotice('Export prêt. Le fichier est dans vos téléchargements.')
   }
 
   const pushJournal = (kind: JournalEntry['kind'], title: string, note?: string) => {
     const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
     setJournal(prev => [
-      { id: `j-${Date.now()}`, date: 'Aujourd’hui', time, kind, title, note, photo: kind === 'Transformation' ? capturePhoto ?? undefined : undefined },
+      {
+        id: `j-${Date.now()}`,
+        date: 'Aujourd’hui',
+        time,
+        kind,
+        title,
+        note,
+        photo: kind === 'Transformation' ? capturePhoto ?? undefined : undefined,
+        coach: kind === 'Repas' ? 'Nora Benali' : kind === 'Humeur' ? 'Camille Renard' : '',
+        origin: kind === 'Transformation' ? 'Photo' : 'Manuelle',
+      },
       ...prev,
     ])
   }
@@ -758,6 +506,27 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
     setCapturePhoto(url)
     setCameraOpen(true)
     haptic('light')
+  }
+
+  const startCameraPress = () => {
+    longPressFired.current = false
+    if (longPressTimer.current) window.clearTimeout(longPressTimer.current)
+    longPressTimer.current = window.setTimeout(() => {
+      longPressFired.current = true
+      haptic('light')
+      setTextOpen(true)
+      window.setTimeout(() => { longPressFired.current = false }, 1200)
+    }, 520)
+  }
+
+  const endCameraPress = () => {
+    if (longPressTimer.current) window.clearTimeout(longPressTimer.current)
+    longPressTimer.current = null
+  }
+
+  const takePhoto = () => {
+    if (longPressFired.current) { longPressFired.current = false; return }
+    photoInputRef.current?.click()
   }
 
   const revokeShare = (coachId: string) => {
@@ -797,10 +566,9 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
   const bookingSlots = coach ? coach.u3Slots.filter(s => bookingFormat === 'all' || s.modality === bookingFormat) : []
   const bookingFormats = coach ? uniqueFormats(coach.u3Slots) : []
 
-  const overview = overviewMetrics(mealAdded)
   const axes = radarAxes(mealAdded)
 
-  const showNav = step === 'home' || step === 'carnet' || step === 'explorer' || step === 'profile'
+  const showNav = step === 'home' || step === 'carnet' || step === 'messages' || step === 'explorer' || step === 'profile'
 
   const sessionBooking = confirmedBooking ?? currentBooking
   const sessionCoach = sessionBooking ? U3_COACHES.find(c => c.id === sessionBooking.coachId) ?? null : null
@@ -822,31 +590,30 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       {step === 'home' && (
         <Home
           name={displayName}
-          goal={goal}
-          metrics={overview}
-          mealAdded={mealAdded}
-          coach={balanceCoach}
-          onCoach={id => { haptic('select'); setBalanceCoach(id) }}
-          onOpenMeal={() => { haptic('light'); setMealOpen(true) }}
-          onOpenDomain={key => { haptic('light'); setDomainOpen(key) }}
           sessionBooking={sessionBooking}
           sessionCoach={sessionCoach}
           onExplore={() => { haptic('light'); setStep('explorer') }}
-          entries={journal}
-          onOpenEvolution={() => { haptic('light'); setStep('carnet') }}
+          onOpenEva={() => { haptic('light'); setEvaOpen(true) }}
         />
       )}
 
       {step === 'carnet' && (
         <Carnet
           entries={journal}
-          metrics={overview}
-          mealAdded={mealAdded}
-          onAdd={e => setJournal(prev => [e, ...prev])}
-          onOpenCapture={() => setCameraOpen(true)}
-          onOpenMeal={() => setMealOpen(true)}
+          coachIds={followedCoachIds}
+          domains={domains}
+          onSetDomains={setDomains}
           onOpenDomain={key => setDomainOpen(key)}
-          onOpenCoach={openCoach}
+          onOpenJournal={() => { haptic('light'); setStep('journal') }}
+          onHome={() => { haptic('light'); setStep('home') }}
+        />
+      )}
+
+      {step === 'journal' && (
+        <EvolutionJournal
+          entries={journal}
+          onAdd={e => setJournal(prev => [e, ...prev])}
+          onBack={() => { haptic('light'); setStep('carnet') }}
         />
       )}
 
@@ -866,12 +633,24 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           goal={goal}
           domains={domains}
           health={healthConnected}
+          theme={theme}
           onName={setUserName}
           onGoal={setGoal}
           onToggleDomain={toggleDomain}
           onToggleHealth={() => setHealthConnected(v => !v)}
+          onOpenWeight={() => setDomainOpen('weight')}
           onExit={onExit}
           onOpenSettings={() => setSettingsOpen(true)}
+          onTheme={setTheme}
+          onExportData={exportCoacheeData}
+          onSubscription={() => setNotice('Votre abonnement Essentiel est actif.')}
+          onDeleteAccount={() => {
+            setCoacheeShares([])
+            setCoacheeBooking(null)
+            setCoacheeTandems([])
+            clearCoacheeProfile()
+            onExit()
+          }}
         />
       )}
 
@@ -952,33 +731,51 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       )}
 
       {showNav && (
-        <nav className="u3-nav u3-nav4" aria-label="Navigation principale">
-          <button type="button" className={'u3-nav-btn' + (step === 'home' ? ' is-on' : '')} onClick={() => setStep('home')}>
+        <nav className="u3-nav u3-nav6" aria-label="Navigation principale">
+          <button type="button" className={'u3-nav-btn' + (step === 'home' ? ' is-on' : '')} onClick={() => setStep('home')} aria-label="Accueil" aria-current={step === 'home' ? 'page' : undefined}>
             <Icon name="home" size={20} strokeWidth={step === 'home' ? 2 : 1.7} />
-            <span>Accueil</span>
           </button>
-          <button type="button" className={'u3-nav-btn' + (step === 'carnet' ? ' is-on' : '')} onClick={() => setStep('carnet')}>
+          <button type="button" className={'u3-nav-btn' + (step === 'carnet' ? ' is-on' : '')} onClick={() => setStep('carnet')} aria-label="Évolution" aria-current={step === 'carnet' ? 'page' : undefined}>
             <Icon name="activity" size={20} strokeWidth={step === 'carnet' ? 2 : 1.7} />
-            <span>Évolution</span>
+          </button>
+          <button type="button" className={'u3-nav-btn' + (step === 'messages' ? ' is-on' : '')} onClick={() => setStep('messages')} aria-label="Messages" aria-current={step === 'messages' ? 'page' : undefined}>
+            <Icon name="chat" size={20} strokeWidth={step === 'messages' ? 2 : 1.7} />
           </button>
           <button
             type="button"
             className="u3-cam-btn"
-            onClick={() => photoInputRef.current?.click()}
-            onContextMenu={e => { e.preventDefault(); setCameraOpen(true) }}
-            aria-label="Prendre une photo. Appui long pour choisir un autre ajout."
+            onClick={takePhoto}
+            onPointerDown={startCameraPress}
+            onPointerUp={endCameraPress}
+            onPointerLeave={endCameraPress}
+            onPointerCancel={endCameraPress}
+            onContextMenu={e => e.preventDefault()}
+            aria-label="Prendre une photo. Appui long pour écrire une note."
           >
             <span><Icon name="camera" size={22} strokeWidth={1.8} /></span>
           </button>
-          <button type="button" className={'u3-nav-btn' + (step === 'explorer' ? ' is-on' : '')} onClick={() => setStep('explorer')}>
+          <button type="button" className={'u3-nav-btn' + (step === 'explorer' ? ' is-on' : '')} onClick={() => setStep('explorer')} aria-label="Explorer" aria-current={step === 'explorer' ? 'page' : undefined}>
             <Icon name="compass" size={20} strokeWidth={step === 'explorer' ? 2 : 1.7} />
-            <span>Explorer</span>
           </button>
-          <button type="button" className={'u3-nav-btn' + (step === 'profile' ? ' is-on' : '')} onClick={() => setStep('profile')}>
+          <button type="button" className={'u3-nav-btn' + (step === 'profile' ? ' is-on' : '')} onClick={() => setStep('profile')} aria-label="Profil" aria-current={step === 'profile' ? 'page' : undefined}>
             <Icon name="user" size={20} strokeWidth={step === 'profile' ? 2 : 1.7} />
-            <span>Profil</span>
           </button>
         </nav>
+      )}
+
+      {evaOpen && (
+        <EvaLive
+          name={displayName}
+          onClose={() => setEvaOpen(false)}
+          onPickPhoto={file => {
+            const url = URL.createObjectURL(file)
+            setMealPhoto(url)
+            setEvaOpen(false)
+            setMealOpen(true)
+          }}
+          onOpenJournal={() => { setEvaOpen(false); setStep('carnet') }}
+          onOpenExplorer={() => { setEvaOpen(false); setStep('explorer') }}
+        />
       )}
 
       <input
@@ -995,9 +792,11 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       {mealOpen && (
         <MealSheet
           added={mealAdded}
-          onClose={() => setMealOpen(false)}
+          photo={mealPhoto ?? evaMealBowl}
+          autoAnalyze={Boolean(mealPhoto)}
+          onClose={closeMeal}
           onAdd={addMeal}
-          onSeeJournal={() => { setMealOpen(false); setStep('carnet') }}
+          onSeeJournal={() => { setMealOpen(false); setMealPhoto(null); setStep('carnet') }}
         />
       )}
 
@@ -1006,7 +805,8 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           domain={domainOpen}
           mealAdded={mealAdded}
           onClose={() => setDomainOpen(null)}
-          onAddMeal={() => { setDomainOpen(null); setMealOpen(true) }}
+          onAddPhoto={() => { setDomainOpen(null); photoInputRef.current?.click() }}
+          onHome={() => { setDomainOpen(null); setStep('home') }}
           onOpenCarnet={() => { setDomainOpen(null); setStep('carnet') }}
         />
       )}
@@ -1018,7 +818,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           onAction={m => {
             if (m.key === 'nutrition' || m.key === 'meals' || m.key === 'calories' || m.key === 'balance' || m.key === 'protein') {
               setMetricOpen(null)
-              setMealOpen(true)
+              openMeal()
             } else {
               setMetricOpen(null)
               setRadarOpen(true)
@@ -1034,7 +834,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           onAction={() => {
             const p = balanceOpen
             setBalanceOpen(null)
-            if (p.id === 'nutrition') setMealOpen(true)
+            if (p.id === 'nutrition') openMeal()
             else setCameraOpen(true)
           }}
         />
@@ -1045,7 +845,24 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           photo={capturePhoto}
           onClose={() => { setCameraOpen(false); setCapturePhoto(null) }}
           onChoosePhoto={() => { setCapturePhoto(null); photoInputRef.current?.click() }}
+          onAnalyzeMeal={photo => {
+            setMealPhoto(photo)
+            setCameraOpen(false)
+            setCapturePhoto(null)
+            setMealOpen(true)
+          }}
           onFinish={(kind, title, note) => finishCapture(kind, title, note)}
+        />
+      )}
+
+      {textOpen && (
+        <TextEntrySheet
+          onClose={() => setTextOpen(false)}
+          onAdd={text => {
+            pushJournal('Note', text)
+            setTextOpen(false)
+            setNotice('Note ajoutée à votre carnet.')
+          }}
         />
       )}
 
@@ -1306,7 +1123,6 @@ function Onboarding({
               <p className="onb4-health-platforms">
                 <span>Apple Santé</span><i aria-hidden="true" /><span>Health Connect</span>
               </p>
-              <p className="onb4-health-next">La fenêtre d’autorisation d’iOS s’ouvrira ensuite.</p>
             </div>
           </main>
           <footer className="onb4-foot">
@@ -1317,7 +1133,6 @@ function Onboarding({
               </button>
               <button type="button" className="onb4-btn is-secondary" onClick={() => onFinish(wantsCoach === true ? 'explorer' : 'home', false)} disabled={healthBusy || !healthReady}>Plus tard</button>
             </div>
-            <p className="onb4-health-note">Modifiable dans Profil.</p>
           </footer>
         </>
       )}
@@ -1328,6 +1143,15 @@ function Onboarding({
 /* ============================================================
    2 · ACCUEIL
    ============================================================ */
+
+const TESTIMONIALS = [
+  { quote: 'Je me sens plus forte.', name: 'Julie', domain: 'Bien-être' },
+  { quote: 'Enfin régulière !', name: 'Sarah', domain: 'Nutrition' },
+  { quote: 'Un vrai déclic.', name: 'Inès', domain: 'Mobilité' },
+  { quote: 'Mon sommeil s’est calmé.', name: 'Karim', domain: 'Sommeil' },
+  { quote: 'J’ai retrouvé mon souffle.', name: 'Léa', domain: 'Respiration' },
+  { quote: 'Des progrès sans pression.', name: 'Thomas', domain: 'Renforcement' },
+]
 
 const HM_QUOTES = [
   { text: 'Le corps se souvient de chaque petit pas.', author: 'Camille Renard' },
@@ -1349,54 +1173,60 @@ function localIsoDate() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
+function prefersReducedMotion() {
+  if (typeof window === 'undefined') return false
+  const query = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  return query ? query.matches : false
+}
+
+function useCountUp(target: number, duration = 300) {
+  const [value, setValue] = useState(() => prefersReducedMotion() ? target : 0)
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setValue(target)
+      return
+    }
+    let frame = 0
+    const start = performance.now()
+    setValue(0)
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration)
+      setValue(Math.round(target * (1 - Math.pow(1 - progress, 3))))
+      if (progress < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [target, duration])
+
+  return value
+}
+
+const ACTIVITY_BARS = [9, 14, 11, 7, 8, 12, 16, 13, 10, 8, 9, 15, 18, 14, 11, 28, 21, 17, 13, 10, 8, 12, 16, 11]
+const ACTIVE_ACTIVITY_HOUR = 15
+const ACTIVITY_HOURS = [0, 6, 12, 18, 23]
+
 function Home({
-  name, goal, metrics, mealAdded, coach, onCoach, onOpenMeal, onOpenDomain,
-  sessionBooking, sessionCoach, onExplore, entries, onOpenEvolution,
+  name, sessionBooking, sessionCoach, onExplore, onOpenEva,
 }: {
   name: string
-  goal: string
-  metrics: Metric[]
-  mealAdded: boolean
-  coach: string | null
-  onCoach: (id: string | null) => void
-  onOpenMeal: () => void
-  onOpenDomain: (key: HomeDomainKey) => void
   sessionBooking: CoacheeBooking | null
   sessionCoach: U3Coach | null
   onExplore: () => void
-  entries: JournalEntry[]
-  onOpenEvolution: () => void
+  onOpenEva: () => void
 }) {
   const scroll = useTabScroll('home')
-  const hero = heroForGoal(goal, metrics, mealAdded)
+  const activityValue = useCountUp(69)
   const quote = dailyQuote()
-  const activeCoach = BALANCE_COACHES.find(item => item.id === coach) ?? null
-  const coachMetrics = activeCoach
-    ? new Set(activeCoach.pillars.flatMap(pillar =>
-        pillar === 'movement' ? ['activity']
-          : pillar === 'energy' ? ['sleep', 'stress']
-            : pillar === 'nutrition' ? ['nutrition', 'weight']
-              : pillar === 'sleep' ? ['sleep']
-                : []))
-    : null
-  const signalCards = homeSignalCards(metrics, mealAdded)
-  const visibleSignals = coachMetrics ? signalCards.filter(card => coachMetrics.has(card.id)) : signalCards
-  const recentEntries = entries.slice(0, 3)
+  const testimonialsRef = useRef<HTMLDivElement>(null)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [unreadNotifications, setUnreadNotifications] = useState(true)
   const notifications = [
-    { id: 'n1', title: 'Repas à valider', body: 'Le déjeuner n’est pas encore noté.', time: '08:12', icon: 'utensils' },
-    { id: 'n2', title: 'Camille · message', body: 'Un mot sur votre séance de jeudi.', time: 'hier', icon: 'chat' },
-    { id: 'n3', title: 'Séance confirmée', body: 'Jeudi 18:30 · Visio · 45 min', time: 'hier', icon: 'calendar' },
+    { id: 'n1', title: 'Camille · message', body: 'Un mot sur votre séance de jeudi.', time: '08:12', icon: 'chat' },
+    { id: 'n2', title: 'Séance confirmée', body: 'Jeudi 18:30 · Visio · 45 min', time: 'hier', icon: 'calendar' },
+    { id: 'n3', title: 'Nouvelle synthèse', body: 'Votre semaine est prête à être relue.', time: 'hier', icon: 'activity' },
   ]
   const isToday = sessionBooking ? sessionBooking.date === localIsoDate() : false
-  const openHero = () => {
-    if (hero.kind === 'nutrition' && !mealAdded) {
-      onOpenMeal()
-      return
-    }
-    onOpenDomain(hero.kind === 'sleep' ? 'sleep' : hero.kind === 'calm' ? 'calm' : hero.kind === 'strength' ? 'strength' : hero.kind === 'nutrition' ? 'nutrition' : 'running')
-  }
   const sessionAddress = sessionBooking?.address ?? (sessionCoach?.city ? `${sessionCoach.city} · Studio EVOL` : 'Studio EVOL')
 
   useEffect(() => {
@@ -1404,30 +1234,61 @@ function Home({
     if (!el) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
-  }, [coach, scroll.ref])
+  }, [scroll.ref])
+
+  /* Témoignages : défilement vertical doux, arrêté si le mouvement est réduit. */
+  useEffect(() => {
+    const el = testimonialsRef.current
+    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    let frame = 0
+    let direction = 1
+    let paused = false
+    const step = () => {
+      if (!paused) {
+        el.scrollTop += direction * 0.4
+        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) direction = -1
+        else if (el.scrollTop <= 0) direction = 1
+      }
+      frame = requestAnimationFrame(step)
+    }
+    const pause = () => { paused = true }
+    const resume = () => { paused = false }
+    el.addEventListener('pointerenter', pause)
+    el.addEventListener('pointerleave', resume)
+    el.addEventListener('pointerdown', pause)
+    el.addEventListener('touchstart', pause, { passive: true })
+    el.addEventListener('touchend', resume)
+    frame = requestAnimationFrame(step)
+    return () => {
+      cancelAnimationFrame(frame)
+      el.removeEventListener('pointerenter', pause)
+      el.removeEventListener('pointerleave', resume)
+      el.removeEventListener('pointerdown', pause)
+      el.removeEventListener('touchstart', pause)
+      el.removeEventListener('touchend', resume)
+    }
+  }, [])
 
   return (
     <div className="u3-screen u3-home hm-home">
       <span className="hm-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page hm-scroll">
         <header className="hm-head">
-          <div className="hm-head-copy">
-            <span className="hm-hello">Bonjour</span>
-            <h1 className="hm-title">{name}</h1>
-            <div className="hm-eva-line" aria-label={`EVA · ${mealAdded ? 'Sommeil à surveiller' : 'Repas à valider'}`}>
-              <EvaOrb size={18} />
-              <span>{mealAdded ? 'Sommeil à surveiller' : 'Repas à valider'}</span>
-            </div>
+          <h1 className="hm-title">
+            <span className="hm-hello">Bonjour,</span>
+            <span className="hm-name">{name}</span>
+          </h1>
+          <div className="hm-head-actions">
+            <button
+              type="button"
+              className="hm-bell"
+              onClick={() => { haptic('light'); setUnreadNotifications(false); setNotificationsOpen(true) }}
+              aria-label={unreadNotifications ? 'Notifications, non lues' : 'Notifications'}
+            >
+              <Icon name="bell" size={17} />
+              {unreadNotifications && <span className="hm-bell-dot" aria-hidden />}
+            </button>
           </div>
-          <button
-            type="button"
-            className="hm-bell"
-            onClick={() => { haptic('light'); setUnreadNotifications(false); setNotificationsOpen(true) }}
-            aria-label={unreadNotifications ? 'Notifications, non lues' : 'Notifications'}
-          >
-            <Icon name="bell" size={17} />
-            {unreadNotifications && <span className="hm-bell-dot" aria-hidden />}
-          </button>
         </header>
 
         <section className="hm-quote-block" aria-label="Citation du jour">
@@ -1439,30 +1300,69 @@ function Home({
           </figure>
         </section>
 
-        <section
-          className={'hm-priority is-' + hero.kind}
-          aria-label={`Priorité du moment : ${hero.label}, ${hero.value} ${hero.unit}, ${hero.trend}`}
-        >
-          <span className="hm-eyebrow">PRIORITÉ DU MOMENT</span>
-          <span className="hm-priority-label">{hero.label}</span>
-          <div className="hm-priority-value">
-            <strong>{hero.value}</strong>
-            {hero.unit && <em>{hero.unit}</em>}
-          </div>
-          <div className="hm-priority-compare">
-            <span className={'hm-trend is-' + hero.tone}>
-              {hero.tone === 'up' ? '↗' : hero.tone === 'down' ? '↘' : '→'} {hero.trend}
+        <section className="hm-health-score" aria-label="Votre score santé">
+          <div className="hm-score-row">
+            <div className="hm-score-line">
+              <strong>84</strong><span>/100</span>
+            </div>
+            <span className="hm-score-pill">
+              <span className="hm-score-trend" aria-hidden="true">→</span>
+              Tendance stable
             </span>
-            <span className="hm-priority-period">{hero.tone === 'flat' ? 'aujourd’hui' : 'vs période précédente'}</span>
           </div>
-          <button type="button" className="hm-primary" onClick={openHero}>
-            {hero.action} <U3Arrow size={13} />
-          </button>
+          <span className="hm-score-label">Votre score santé</span>
+
+          <article className="hm-day-card">
+            <div className="hm-day-card-head">
+              <span className="hm-day-icon" aria-hidden="true">
+                <Icon name="activity" size={17} strokeWidth={1.9} />
+              </span>
+              <h2 className="hm-day-title">Pas très actif aujourd’hui</h2>
+            </div>
+
+            <div className="hm-day-value">
+              <span aria-hidden="true">{activityValue}</span>
+              <span className="hm-visually-hidden">69</span>
+            </div>
+            <p className="hm-day-meta">
+              <span>3 000 pas</span>
+              <span aria-hidden="true">·</span>
+              <span>2,3%</span>
+            </p>
+
+            <div className="hm-day-band" aria-hidden="true">
+              <div className="hm-day-bars">
+                {ACTIVITY_BARS.map((height, hour) => (
+                  <span
+                    key={hour}
+                    className={'hm-day-bar' + (hour === ACTIVE_ACTIVITY_HOUR ? ' is-active' : '')}
+                    style={{ height: `${height}px` }}
+                  />
+                ))}
+              </div>
+              <div className="hm-day-hours">
+                {ACTIVITY_HOURS.map(hour => (
+                  <span key={hour} style={{ left: `${(hour / 23) * 100}%` }}>{hour}h</span>
+                ))}
+              </div>
+            </div>
+          </article>
+
+          <div className="hm-health-mini">
+            <article className="hm-health-mini-card">
+              <span className="hm-health-mini-label">Sommeil total</span>
+              <span className="hm-health-mini-value">7,4 <em>h</em></span>
+            </article>
+            <article className="hm-health-mini-card">
+              <span className="hm-health-mini-label">Fréquence cardiaque</span>
+              <span className="hm-health-mini-value">83 <em>bpm</em></span>
+            </article>
+          </div>
         </section>
 
         <section className="hm-session-block" aria-label="Votre séance">
           <div className="hm-block-head">
-            <span className="hm-eyebrow">{sessionBooking && !isToday ? 'PROCHAINE SÉANCE' : 'SÉANCE DU JOUR'}</span>
+            <span className="hm-eyebrow">{sessionBooking && !isToday ? 'PROCHAINE SÉANCE' : 'SÉANCES DU JOUR'}</span>
             {sessionBooking && <span className="hm-block-note">{isToday ? 'Aujourd’hui' : dateLabel(sessionBooking.date)}</span>}
           </div>
           {sessionBooking ? (
@@ -1525,98 +1425,33 @@ function Home({
           )}
         </section>
 
-        <section className="hm-metrics-block" aria-label="Vos signaux">
-          <div className="hm-block-head">
-            <span className="hm-eyebrow">VOS SIGNAUX</span>
-            {activeCoach && <span className="hm-block-note">avec {activeCoach.name}</span>}
-          </div>
-          <div className="hm-metrics">
-            {visibleSignals.map(card => (
-              <button
-                key={card.id}
-                type="button"
-                className="hm-metric"
-                onClick={() => onOpenDomain(card.domain)}
-                aria-label={`${card.label} : ${card.value}${card.unit ? ' ' + card.unit : ''}, ${card.trend}`}
-              >
-                <span className="hm-metric-top"><Icon name={card.icon} size={13} /><span>{card.label}</span></span>
-                <span className="hm-metric-value">{card.value}{card.unit && <em>{card.unit}</em>}</span>
-                <span className="hm-metric-trend">{card.trend}</span>
-              </button>
-            ))}
-          </div>
-        </section>
+        <button type="button" className="hm-eva-card" onClick={onOpenEva}>
+          <EvaAura size={34} />
+          <span className="hm-eva-copy">
+            <strong>EVA</strong>
+            <em>Une question ? Assiette, sommeil, énergie.</em>
+          </span>
+          <U3Arrow size={13} />
+        </button>
 
-        <section className="hm-evolution-block" aria-label="Votre évolution récente">
+        <section className="hm-testimonials-block" aria-label="Témoignages">
           <div className="hm-block-head">
-            <span className="hm-eyebrow">ÉVOLUTION</span>
-            <button type="button" className="hm-evolution-link" onClick={onOpenEvolution}>
-              Tout voir <U3Arrow size={10} />
-            </button>
+            <span className="hm-eyebrow">TÉMOIGNAGES</span>
           </div>
-          <div className="hm-evolution-list">
-            {recentEntries.map(entry => (
-              <button
-                key={entry.id}
-                type="button"
-                className="hm-evolution-row"
-                onClick={onOpenEvolution}
-                aria-label={`${entry.domain ?? entry.kind} : ${entry.value ?? entry.title}`}
-              >
-                <span className="hm-evolution-date">{entry.date}<em>{entry.time}</em></span>
-                <span className="hm-evolution-copy">
-                  <strong>{entry.domain && entry.value ? `${entry.domain} · ${entry.value}` : entry.title}</strong>
-                  <em>{entry.kind}{entry.source === 'eva-voice' ? ' · structuré par EVA' : ''}</em>
-                </span>
-                <U3Arrow size={11} />
-              </button>
+          <div className="hm-testimonials" ref={testimonialsRef} tabIndex={0} aria-label="Témoignages défilants">
+            {TESTIMONIALS.map(item => (
+              <figure className="hm-testimonial" key={item.name + item.quote}>
+                <blockquote>« {item.quote} »</blockquote>
+                <figcaption>{item.name} · {item.domain}</figcaption>
+              </figure>
             ))}
-            {recentEntries.length === 0 && (
-              <p className="hm-evolution-empty">Votre première entrée apparaîtra ici.</p>
-            )}
-          </div>
-        </section>
-
-        <section className="hm-coaches-block" aria-label="Filtrer par coach">
-          <div className="hm-block-head">
-            <span className="hm-eyebrow">VOS COACHS</span>
-            <span className="hm-block-note">Filtrer mes signaux</span>
-          </div>
-          <div className="hm-coaches">
-            <button
-              type="button"
-              className={'hm-coach' + (coach === null ? ' is-on' : '')}
-              onClick={() => onCoach(null)}
-              aria-pressed={coach === null}
-            >
-              <span className="hm-coach-avatar is-all"><span><Icon name="grid" size={15} /></span></span>
-              <em>Tout</em>
-            </button>
-            {BALANCE_COACHES.map(item => {
-              const face = U3_COACHES.find(candidate => candidate.id === item.id)
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={'hm-coach' + (coach === item.id ? ' is-on' : '')}
-                  onClick={() => onCoach(coach === item.id ? null : item.id)}
-                  aria-label={`Filtrer avec ${item.name}`}
-                  aria-pressed={coach === item.id}
-                >
-                  <span className="hm-coach-avatar">
-                    {face?.photo ? <img src={face.photo} alt="" /> : <span>{item.name.slice(0, 1)}</span>}
-                  </span>
-                  <em>{item.name}</em>
-                </button>
-              )
-            })}
           </div>
         </section>
       </main>
 
       {notificationsOpen && (
         <Sheet onClose={() => setNotificationsOpen(false)} label="Notifications">
-          <SheetHead eyebrow="NOTIFICATIONS" title="Vos signaux." onClose={() => setNotificationsOpen(false)} />
+          <SheetHead eyebrow="NOTIFICATIONS" title="Vos notifications." onClose={() => setNotificationsOpen(false)} />
           <p className="u3-sheet-sub">Ce qui a bougé depuis votre dernière visite.</p>
           <div className="hm-notif-list">
             {notifications.map((notification, index) => (
@@ -1670,288 +1505,408 @@ function RingGauge({ value, unit = '/100', display }: { value: number; unit?: st
    2b · CARNET & PROFIL
    ============================================================ */
 
-function Carnet({ entries, metrics, mealAdded, onAdd, onOpenCapture, onOpenMeal, onOpenDomain, onOpenCoach }: {
-  entries: JournalEntry[]
-  metrics: Metric[]
-  mealAdded: boolean
-  onAdd: (e: JournalEntry) => void
-  onOpenCapture: () => void
-  onOpenMeal: () => void
-  onOpenDomain: (key: HomeDomainKey) => void
-  onOpenCoach: (coach: U3Coach) => void
-}) {
-  const [view, setView] = useState<'jour' | 'semaine' | 'calendrier'>('jour')
-  const [mood, setMood] = useState<number | null>(null)
-  const [energy, setEnergy] = useState<number | null>(null)
-  const [note, setNote] = useState('')
-  const [reminder, setReminder] = useState(true)
-  const [photosOpen, setPhotosOpen] = useState(false)
-  const [voiceOpen, setVoiceOpen] = useState(false)
-  const [photosUnlocked, setPhotosUnlocked] = useState(false)
-  const [photosDeleted, setPhotosDeleted] = useState(false)
-  const [day, setDay] = useState(9)
-  const [evaDismissed, setEvaDismissed] = useState(false)
-  const scroll = useTabScroll('carnet')
-  const signals = homeSignalCards(metrics, mealAdded)
-  const bySignal = (id: string) => signals.find(signal => signal.id === id)
-  const domains = [
-    { ...DOMAINS[0], key: 'running' as HomeDomainKey, summary: `${bySignal('activity')?.value ?? '42'} min d’activité` },
-    { ...DOMAINS[1], key: 'nutrition' as HomeDomainKey, summary: `${bySignal('nutrition')?.value ?? '1 040'} kcal aujourd’hui` },
-    { ...DOMAINS[2], key: 'sleep' as HomeDomainKey, summary: `${bySignal('sleep')?.value ?? '7 h 12'} de sommeil` },
-    { ...DOMAINS[3], key: 'development' as HomeDomainKey, summary: '4 repères suivis' },
-  ]
-  const days = [
-    { d: 'L', n: 8 }, { d: 'M', n: 9 }, { d: 'M', n: 10 }, { d: 'J', n: 11 },
-    { d: 'V', n: 12 }, { d: 'S', n: 13 }, { d: 'D', n: 14 },
-  ]
-  const visible = day === 9 ? entries : []
-  const canSave = mood !== null
+type EvReadout = {
+  key: HomeDomainKey
+  label: string
+  icon: string
+  value: string
+  unit?: string
+  mode: 'ring' | 'hypno' | 'zones' | 'curve' | 'dots'
+  modeLabel: string
+}
 
-  const save = () => {
-    if (!canSave) return
-    haptic('success')
-    const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    onAdd({
-      id: `checkin-${Date.now()}`,
-      date: 'Aujourd’hui',
-      time,
-      kind: 'Humeur',
-      title: `Check-in · humeur ${mood}/5, énergie ${energy ?? 3}/5`,
-      note: note.trim() || undefined,
-    })
-    setMood(null)
-    setEnergy(null)
-    setNote('')
+const EV_READOUTS: EvReadout[] = [
+  { key: 'nutrition', label: 'Nutrition', icon: 'utensils', value: '1 040', unit: 'kcal', mode: 'ring', modeLabel: 'Anneau de calories' },
+  { key: 'sleep', label: 'Sommeil', icon: 'moon', value: '7 h 12', mode: 'hypno', modeLabel: 'Hypnogramme de la nuit' },
+  { key: 'running', label: 'Sport', icon: 'dumbbell', value: '42', unit: 'min', mode: 'zones', modeLabel: 'Zones cardiaques' },
+  { key: 'weight', label: 'Poids & corps', icon: 'scale', value: '72,4', unit: 'kg', mode: 'curve', modeLabel: 'Courbe lissée du poids' },
+  { key: 'development', label: 'Habitudes', icon: 'target', value: '4', unit: '/5', mode: 'dots', modeLabel: 'Jours notés cette semaine' },
+]
+
+function DomainMode({ mode }: { mode: EvReadout['mode'] }) {
+  return (
+    <span className="ev-mode" aria-hidden="true">
+      {mode === 'ring' && (
+        <svg viewBox="0 0 48 28">
+          <circle className="ev-mode-track" cx="24" cy="14" r="10" />
+          <circle className="ev-mode-value" cx="24" cy="14" r="10" strokeDasharray="42 63" transform="rotate(-90 24 14)" />
+        </svg>
+      )}
+      {mode === 'hypno' && (
+        <svg viewBox="0 0 48 28">
+          <polyline className="ev-mode-line" points="1,7 6,7 8,17 12,17 14,4 18,4 21,21 25,21 28,10 32,10 35,19 39,19 42,8 47,8" />
+        </svg>
+      )}
+      {mode === 'zones' && (
+        <svg viewBox="0 0 48 28">
+          {[34, 28, 21, 14, 7].map((width, index) => (
+            <rect key={width} className="ev-mode-fill" x="1" y={2 + index * 5} width={width} height="3" rx="1.5" opacity={1 - index * 0.15} />
+          ))}
+        </svg>
+      )}
+      {mode === 'curve' && (
+        <svg viewBox="0 0 48 28">
+          <path className="ev-mode-line" d="M1 22 C7 22 8 18 14 18 S21 14 27 12 S35 10 41 7 S46 5 47 4" />
+        </svg>
+      )}
+      {mode === 'dots' && (
+        <svg viewBox="0 0 48 28">
+          {Array.from({ length: 7 }, (_, index) => (
+            <circle key={index} className="ev-mode-fill" cx={4 + index * 6.6} cy="14" r="2" opacity={index < 4 ? 1 : 0.25} />
+          ))}
+        </svg>
+      )}
+    </span>
+  )
+}
+
+const readout = (key: HomeDomainKey): EvReadout => EV_READOUTS.find(item => item.key === key) ?? EV_READOUTS[0]
+
+const DOMAIN_READOUT: Record<V3Domain, EvReadout> = {
+  sport: readout('running'),
+  nutrition: readout('nutrition'),
+  'bien-etre': readout('sleep'),
+  developpement: readout('development'),
+}
+
+const DOMAIN_HOME_KEY: Record<V3Domain, HomeDomainKey> = {
+  sport: 'running',
+  nutrition: 'nutrition',
+  'bien-etre': 'sleep',
+  developpement: 'development',
+}
+
+function coachV3Domains(coach: Coach): V3Domain[] {
+  const result = new Set<V3Domain>()
+  coach.domains.forEach(domain => {
+    if (domain === 'Nutrition') result.add('nutrition')
+    if (domain === 'Sommeil' || domain === 'Stress' || domain === 'Mental') result.add('bien-etre')
+    if (domain === 'Mouvement' || domain === 'Sport') result.add('sport')
+    if (domain === 'Organisation' || domain === 'Confiance') result.add('developpement')
+  })
+  return [...result]
+}
+
+const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+const MONTHS_SHORT = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc']
+
+function entryMonth(date: string): string {
+  const now = new Date()
+  if (/hier/i.test(date)) {
+    const yesterday = new Date(now)
+    yesterday.setDate(now.getDate() - 1)
+    return MONTHS_LONG[yesterday.getMonth()].replace(/^./, c => c.toUpperCase()) + ' ' + yesterday.getFullYear()
+  }
+  if (/aujourd/i.test(date)) {
+    return MONTHS_LONG[now.getMonth()].replace(/^./, c => c.toUpperCase()) + ' ' + now.getFullYear()
+  }
+  const match = date.match(/([a-zéûôî]{3,})/i)
+  if (match) {
+    const key = match[1].toLowerCase().slice(0, 4)
+    const index = MONTHS_SHORT.findIndex(month => month.startsWith(key.slice(0, 3)))
+    if (index >= 0) return MONTHS_LONG[index].replace(/^./, c => c.toUpperCase()) + ' ' + now.getFullYear()
+  }
+  return MONTHS_LONG[now.getMonth()].replace(/^./, c => c.toUpperCase()) + ' ' + now.getFullYear()
+}
+
+function entryOrigin(entry: JournalEntry): string {
+  if (entry.origin) return entry.origin
+  if (entry.source === 'eva-voice') return 'Note vocale'
+  if (entry.photo) return 'Photo'
+  if (entry.kind === 'Repas') return 'EVA'
+  return 'Manuelle'
+}
+
+function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpenJournal, onHome }: {
+  entries: JournalEntry[]
+  coachIds: string[]
+  domains: V3Domain[]
+  onSetDomains: (ids: V3Domain[]) => void
+  onOpenDomain: (key: HomeDomainKey) => void
+  onOpenJournal: () => void
+  onHome: () => void
+}) {
+  const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  const scroll = useTabScroll('carnet')
+  const followedCoaches = COACHES.filter(c => coachIds.includes(c.id))
+  const activeDomains: V3Domain[] = domains
+  const visibleDomains = DOMAINS.filter(d => activeDomains.includes(d.id))
+  const selectedCoach = followedCoaches.find(c => c.id === selectedCoachId) ?? null
+  const selectedCoachDomains = selectedCoach ? coachV3Domains(selectedCoach) : null
+  const latest = entries.slice(0, 3)
+  const toggleVisibleDomain = (id: V3Domain) => {
+    const next = activeDomains.includes(id) ? activeDomains.filter(x => x !== id) : [...activeDomains, id]
+    onSetDomains(next)
   }
 
   return (
     <div className="u3-screen u3-carnet">
       <span className="u3-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll">
-        <header className="u3-page-head">
+        <header className="u3-page-head ev-carnet-head">
+          <button type="button" className="u3-icon-btn" onClick={onHome} aria-label="Retour à l’accueil">
+            <Icon name="chevron-left" size={18} />
+          </button>
           <div>
             <span className="u3-eyebrow">VOTRE HISTOIRE</span>
             <h1>Évolution.</h1>
           </div>
-          <EvaPresence signal />
         </header>
 
         <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
 
-        <section className="ev-overview" aria-label="Toutes vos métriques">
-          <div className="u3-section-head u3-section-head-tight">
-            <span className="u3-eyebrow">TOUTES VOS MÉTRIQUES</span>
-            <span className="u3-journal-count">5 repères</span>
-          </div>
-          <div className="hm-metrics">
-            {signals.map(signal => (
-              <button
-                key={signal.id}
-                type="button"
-                className="hm-metric"
-                onClick={() => onOpenDomain(signal.domain)}
-                aria-label={`${signal.label} : ${signal.value}${signal.unit ? ' ' + signal.unit : ''}, ${signal.trend}`}
-              >
-                <span className="hm-metric-top"><Icon name={signal.icon} size={13} /><span>{signal.label}</span></span>
-                <span className="hm-metric-value">{signal.value}{signal.unit && <em>{signal.unit}</em>}</span>
-                <span className="hm-metric-trend">{signal.trend}</span>
-              </button>
-            ))}
-          </div>
+        <section aria-label="Coachs suivis">
+          <span className="u3-eyebrow">COACHS SUIVIS</span>
+          {followedCoaches.length > 0 ? (
+            <div className="ev-coach-head">
+              <div className="v4-coach-filter">
+                {followedCoaches.map(c => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={'v4-coach-chip' + (selectedCoachId === c.id ? ' is-on' : '')}
+                    onClick={() => { haptic('select'); setSelectedCoachId(selectedCoachId === c.id ? null : c.id) }}
+                    aria-pressed={selectedCoachId === c.id}
+                    aria-label={`${c.name}${selectedCoachId === c.id ? ' · sélectionné' : ''}`}
+                  >
+                    <span><img src={c.photo} alt="" /></span>
+                    <em>{firstName(c.name)}</em>
+                  </button>
+                ))}
+              </div>
+              <p className="ev-coach-note">
+                {selectedCoach
+                  ? `${firstName(selectedCoach.name)} sélectionné · domaines non associés estompés`
+                  : 'Sélectionnez un coach pour estomper les domaines non associés.'}
+              </p>
+            </div>
+          ) : (
+            <p className="u3-soft-note ev-coach-empty">Aucun coach suivi pour l’instant. Explorez les coachs pour commencer.</p>
+          )}
         </section>
 
-        {!evaDismissed && (
-          <EvaCard
-            className="ev-eva-card"
-            title={mealAdded ? 'Sommeil à surveiller' : 'Repas à valider'}
-            body={mealAdded ? 'La régularité du soir reste à consolider.' : 'Le déjeuner n’est pas encore noté.'}
-            actions={[
-              {
-                label: mealAdded ? 'Voir mes repères' : 'Ajouter',
-                primary: true,
-                onClick: () => {
-                  if (mealAdded) onOpenDomain('sleep')
-                  else onOpenMeal()
-                },
-              },
-              { label: 'Plus tard', onClick: () => setEvaDismissed(true) },
-            ]}
-            foot="Bien-être et habitudes uniquement. En cas de doute, un professionnel de santé."
-          />
-        )}
-
-        <section className="ev-domains" aria-label="Le détail par domaine">
+        <section className="ev-domain-block" aria-label="Domaines suivis">
           <div className="u3-section-head u3-section-head-tight">
-            <span className="u3-eyebrow">PAR DOMAINE</span>
-            <span className="u3-journal-count">Votre lecture</span>
+            <span className="u3-eyebrow">VOS DOMAINES</span>
+            <span className="u3-journal-count">{visibleDomains.length}</span>
           </div>
-          <div className="ev-domain-list">
-            {domains.map(domain => (
-              <button
-                key={domain.id}
-                type="button"
-                className="ev-domain"
-                onClick={() => onOpenDomain(domain.key)}
-              >
-                <span className="ev-domain-icon"><Icon name={domain.icon} size={15} /></span>
-                <span className="ev-domain-copy">
-                  <strong>{domain.label}</strong>
-                  <em>{domain.desc}</em>
-                </span>
-                <span className="ev-domain-value">{domain.summary}</span>
-                <Icon name="chevron-right" size={12} />
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="ev-coaches" aria-label="Vos coachs">
-          <div className="u3-section-head u3-section-head-tight">
-            <span className="u3-eyebrow">VOS COACHS</span>
-            <span className="u3-journal-count">Les personnes qui vous suivent</span>
-          </div>
-          <div className="ev-coach-row">
-            {BALANCE_COACHES.map(item => {
-              const face = U3_COACHES.find(candidate => candidate.id === item.id)
-              if (!face) return null
+          {visibleDomains.length === 0 && (
+            <p className="u3-soft-note ev-coach-empty">Aucun domaine suivi pour l’instant. Ajoutez-en un ci-dessous.</p>
+          )}
+          <div className="ev-domain-grid">
+            {visibleDomains.map(domain => {
+              const readout = DOMAIN_READOUT[domain.id]
+              const dimmed = selectedCoachDomains ? !selectedCoachDomains.includes(domain.id) : false
               return (
-                <button key={item.id} type="button" className="ev-coach" onClick={() => onOpenCoach(face)}>
-                  <img src={face.photo} alt="" />
-                  <strong>{item.name}</strong>
-                  <em>{face.role}</em>
+                <button
+                  key={domain.id}
+                  type="button"
+                  className={'ev-domain-tile' + (dimmed ? ' is-dim' : '')}
+                  onClick={() => onOpenDomain(DOMAIN_HOME_KEY[domain.id])}
+                  aria-label={`${domain.label} : ${readout.value}${readout.unit ? ` ${readout.unit}` : ''}. ${readout.modeLabel}. Ouvrir le détail.`}
+                >
+                  <span className="ev-domain-tile-head"><Icon name={readout.icon} size={13} /> {domain.label}</span>
+                  <span className="ev-domain-tile-value">{readout.value}{readout.unit && <em>{readout.unit}</em>}</span>
+                  <DomainMode mode={readout.mode} />
                 </button>
               )
             })}
-          </div>
-        </section>
-
-        <section className="ev-voice" aria-label="Note vocale structurée par EVA">
-          <div className="ev-voice-head">
-            <EvaOrb size={26} breathe={false} />
-            <div>
-              <span className="u3-eyebrow">NOTE VOCALE</span>
-              <strong>Une phrase suffit.</strong>
-            </div>
-            <button type="button" className="u3-round-action" onClick={() => setVoiceOpen(true)} aria-label="Dicter une note vocale">
-              <Icon name="mic" size={16} />
+            <button type="button" className="ev-add-domain" onClick={() => setAddOpen(true)}>
+              <Icon name="plus" size={14} /> Ajouter un domaine
             </button>
           </div>
-          <p>EVA structure la date, le domaine et la valeur. Vous validez ou corrigez d’un tap. Aucune retranscription brute ne s’affiche.</p>
-          <span className="ev-voice-foot"><Icon name="lock" size={10} /> Entrée privée, ajoutée à votre évolution.</span>
         </section>
 
-        <div className="u3-seg4 u3-seg4-small" role="tablist" aria-label="Vues de l’évolution">
-          <button type="button" role="tab" aria-selected={view === 'jour'} className={view === 'jour' ? 'is-on' : ''} onClick={() => setView('jour')}>Jour</button>
-          <button type="button" role="tab" aria-selected={view === 'semaine'} className={view === 'semaine' ? 'is-on' : ''} onClick={() => setView('semaine')}>Semaine</button>
-          <button type="button" role="tab" aria-selected={view === 'calendrier'} className={view === 'calendrier' ? 'is-on' : ''} onClick={() => setView('calendrier')}>Calendrier</button>
+        <section className="ev-book" aria-label="Carnet d’évolution">
+          <button type="button" className="ev-book-head" onClick={onOpenJournal}>
+            <strong>Carnet d’évolution</strong>
+            <U3Arrow size={13} />
+          </button>
+          <div className="hm-evolution-list">
+            {latest.map(entry => (
+              <button
+                key={entry.id}
+                type="button"
+                className="hm-evolution-row"
+                onClick={onOpenJournal}
+                aria-label={`${entry.date} · ${entry.domain ?? entry.kind} : ${entry.value ?? entry.title}`}
+              >
+                <span className="hm-evolution-date">{entry.date}<em>{entry.time}</em></span>
+                <span className="hm-evolution-copy">
+                  <strong>{entry.domain && entry.value ? `${entry.domain} · ${entry.value}` : entry.title}</strong>
+                  <em>{entryOrigin(entry)}</em>
+                </span>
+                <U3Arrow size={11} />
+              </button>
+            ))}
+            {latest.length === 0 && <p className="hm-evolution-empty">Votre première entrée apparaîtra ici.</p>}
+          </div>
+        </section>
+      </main>
+
+      {addOpen && (
+        <DomainPickerSheet
+          active={activeDomains}
+          onToggle={toggleVisibleDomain}
+          onClose={() => setAddOpen(false)}
+        />
+      )}
+    </div>
+  )
+}
+
+function DomainPickerSheet({ active, onToggle, onClose }: {
+  active: V3Domain[]
+  onToggle: (id: V3Domain) => void
+  onClose: () => void
+}) {
+  return (
+    <Sheet onClose={onClose} label="Ajouter un domaine">
+      <SheetHead eyebrow="VOS DOMAINES" title="Ajouter un domaine" onClose={onClose} />
+      <p className="u3-sheet-sub">Tous les domaines restent visibles d’un seul coup d’œil. Choisissez ceux qui comptent.</p>
+      <div className="u3-setting-section">
+        {DOMAINS.map(domain => {
+          const on = active.includes(domain.id)
+          return (
+            <button
+              key={domain.id}
+              type="button"
+              className="u3-setting-row"
+              onClick={() => onToggle(domain.id)}
+              role="switch"
+              aria-checked={on}
+            >
+              <span className="u3-setting-ico"><Icon name={domain.icon} size={17} /></span>
+              <span><strong>{domain.label}</strong><em>{domain.desc}</em></span>
+              <span className={'u3-switch' + (on ? ' is-on' : '')} aria-hidden><i /></span>
+            </button>
+          )
+        })}
+      </div>
+    </Sheet>
+  )
+}
+
+function TextEntrySheet({ onClose, onAdd }: { onClose: () => void; onAdd: (text: string) => void }) {
+  const [text, setText] = useState('')
+  const submit = () => {
+    const value = text.trim()
+    if (!value) return
+    haptic('success')
+    onAdd(value)
+  }
+  return (
+    <Sheet onClose={onClose} label="Saisie texte">
+      <SheetHead eyebrow="SAISIE TEXTE" title="Écrire une note" onClose={onClose} />
+      <p className="u3-sheet-sub">Ajoutez un mot à votre carnet. Il reste privé par défaut.</p>
+      <label className="u3-checkin ev-text-entry">
+        <textarea
+          value={text}
+          onChange={e => setText(e.target.value)}
+          placeholder="Ce que vous voulez retenir…"
+          aria-label="Votre note"
+          rows={4}
+          autoFocus
+        />
+      </label>
+      <button type="button" className="u3-btn u3-sheet-btn" disabled={!text.trim()} onClick={submit}>
+        Ajouter à mon carnet
+      </button>
+    </Sheet>
+  )
+}
+
+function EvolutionJournal({ entries, onAdd, onBack }: {
+  entries: JournalEntry[]
+  onAdd: (e: JournalEntry) => void
+  onBack: () => void
+}) {
+  const [domain, setDomain] = useState('all')
+  const [coach, setCoach] = useState('all')
+  const [voiceOpen, setVoiceOpen] = useState(false)
+  const [photosOpen, setPhotosOpen] = useState(false)
+  const [photosUnlocked, setPhotosUnlocked] = useState(false)
+  const [photosDeleted, setPhotosDeleted] = useState(false)
+  const scroll = useTabScroll('journal')
+
+  const domainOptions = [...new Set(entries.map(e => e.domain).filter((d): d is string => Boolean(d)))]
+  const coachOptions = [...new Set(entries.map(e => e.coach).filter((c): c is string => Boolean(c)))]
+  const filtered = entries.filter(e =>
+    (domain === 'all' || e.domain === domain) &&
+    (coach === 'all' || e.coach === coach),
+  )
+  const groups: { label: string; items: JournalEntry[] }[] = []
+  filtered.forEach(entry => {
+    const label = entryMonth(entry.date)
+    const group = groups.find(item => item.label === label)
+    if (group) group.items.push(entry)
+    else groups.push({ label, items: [entry] })
+  })
+
+  return (
+    <div className="u3-screen u3-carnet ev-journal">
+      <span className="u3-halo" aria-hidden />
+      <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page ev-journal-scroll">
+        <button type="button" className="u3-quiet-link ev-journal-back" onClick={onBack}>
+          <Icon name="chevron-left" size={15} /> Retour
+        </button>
+
+        <div className="u3-page-head ev-journal-title">
+          <div>
+            <span className="u3-eyebrow">VOTRE HISTOIRE</span>
+            <h1>Carnet d’évolution</h1>
+          </div>
         </div>
 
-        {view === 'jour' && (
-          <>
-            <div className="u3-week-strip" aria-label="Cette semaine">
-              {days.map(d => (
-                <button key={d.n} type="button" className={'u3-week-day' + (day === d.n ? ' is-on' : '')} onClick={() => setDay(d.n)} aria-pressed={day === d.n}>
-                  <em>{d.d}</em><strong>{d.n}</strong>
-                  {d.n === 9 && <i />}
-                </button>
-              ))}
-            </div>
+        <div className="ev-journal-filters">
+          <label className="ev-filter">
+            <span className="u3-eyebrow">DOMAINE</span>
+            <select value={domain} onChange={e => setDomain(e.target.value)} aria-label="Filtrer par domaine">
+              <option value="all">Domaine</option>
+              {domainOptions.map(item => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className="ev-filter">
+            <span className="u3-eyebrow">COACH</span>
+            <select value={coach} onChange={e => setCoach(e.target.value)} aria-label="Filtrer par coach">
+              <option value="all">Coach</option>
+              {coachOptions.map(item => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+        </div>
 
-            <section className="u3-checkin" aria-label="Check-in rapide">
-              <span className="u3-eyebrow">CHECK-IN RAPIDE</span>
-              <h2>Comment vous sentez-vous ?</h2>
-              <div className="u3-feel-row" role="group" aria-label="Humeur de 1 à 5">
-                {[1, 2, 3, 4, 5].map(v => (
-                  <button key={v} type="button" className={'u3-feel' + (mood === v ? ' is-on' : '')} onClick={() => { setMood(v); haptic('select') }} aria-pressed={mood === v} aria-label={`Humeur ${v} sur 5`}>
-                    <span>{['😞', '🙁', '😐', '🙂', '😄'][v - 1]}</span><em>{v}</em>
-                  </button>
-                ))}
-              </div>
-              <div className="u3-energy-row">
-                <span>Énergie</span>
-                <div>{[1, 2, 3, 4, 5].map(v => (
-                  <button key={v} type="button" className={energy === v ? 'is-on' : ''} onClick={() => setEnergy(v)} aria-label={`Énergie ${v} sur 5`} aria-pressed={energy === v} />
-                ))}</div>
-              </div>
-              <textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Un mot sur votre journée (facultatif)" rows={2} />
-              <button type="button" className="u3-btn u3-action-btn" onClick={save} disabled={!canSave}>Enregistrer mon ressenti</button>
-            </section>
+        {filtered.length === 0 && (
+          <div className="u3-empty ev-journal-empty">
+            <Icon name="leaf" size={18} />
+            <p>Aucune entrée pour ce filtre.</p>
+          </div>
+        )}
 
-            <section className="u3-journal">
-              <div className="u3-section-head u3-section-head-tight">
-                <span className="u3-eyebrow">{day === 9 ? 'AUJOURD’HUI' : `LE ${day} JUIN`}</span>
-                <span className="u3-journal-count">{visible.length} entrée{visible.length > 1 ? 's' : ''}</span>
-              </div>
-              {visible.length === 0 && (
-                <div className="u3-empty">
-                  <Icon name="leaf" size={18} />
-                  <p>Rien de noté ce jour-là. Ce n’est pas un manque, juste une journée sans note.</p>
+        {groups.map(group => (
+          <section key={group.label} className="ev-month-group" aria-label={group.label}>
+            <h2 className="ev-month">{group.label}</h2>
+            {group.items.map(entry => (
+              <article className="u3-journal-entry" key={entry.id}>
+                <span className="u3-journal-ico">
+                  <Icon name={entry.kind === 'Repas' ? 'utensils' : entry.kind === 'Séance' ? 'dumbbell' : entry.kind === 'Transformation' ? 'camera' : entry.kind === 'Habitude' ? 'check' : entry.kind === 'Note' ? 'mic' : 'sun'} size={15} />
+                </span>
+                <div>
+                  <span className="u3-journal-meta">{entry.date} · {entry.domain ?? entry.kind}</span>
+                  <strong>{entry.value ?? entry.title}</strong>
+                  <em>{entryOrigin(entry)}</em>
                 </div>
-              )}
-              {visible.map(e => (
-                <article className="u3-journal-entry" key={e.id}>
-                  <span className="u3-journal-ico"><Icon name={e.kind === 'Repas' ? 'utensils' : e.kind === 'Séance' ? 'dumbbell' : e.kind === 'Transformation' ? 'camera' : e.kind === 'Habitude' ? 'check' : e.kind === 'Note' ? 'mic' : 'sun'} size={15} /></span>
-                  <div>
-                    <span className="u3-journal-meta">{e.time} · {e.kind}</span>
-                    <strong>{e.domain && e.value ? `${e.domain} · ${e.value}` : e.title}</strong>
-                    {e.note && <em>{e.note}</em>}
-                    {e.source === 'eva-voice' && <span className="u3-journal-eva">Structuré par EVA</span>}
-                  </div>
-                  {e.photo && <img src={e.photo} alt="" />}
-                </article>
-              ))}
-            </section>
-          </>
-        )}
+                {entry.photo && <img src={entry.photo} alt="" />}
+              </article>
+            ))}
+          </section>
+        ))}
 
-        {view === 'semaine' && (
-          <>
-            <section className="u3-week-recap">
-              <span className="u3-eyebrow">RÉCAP DE LA SEMAINE</span>
-              <div className="u3-week-recap-grid">
-                <div><strong>4</strong><em>check-ins</em></div>
-                <div><strong>3,8</strong><em>humeur / 5</em></div>
-                <div><strong>5 / 7</strong><em>jours notés</em></div>
-              </div>
-              <p>Une semaine régulière, sans pic. Le sommeil et le calme se répondent encore.</p>
-            </section>
-
-            <div className="u3-week-list">
-              {days.map(d => (
-                <button type="button" className="u3-week-row" key={d.n} onClick={() => { setDay(d.n); setView('jour') }}>
-                  <span className="u3-week-row-day">{d.d} {d.n}</span>
-                  <span className="u3-week-row-bar"><i style={{ width: `${d.n === 9 ? 82 : d.n < 11 ? 60 : 42}%` }} /></span>
-                  <span className="u3-week-row-mood">{d.n === 9 ? '🙂' : d.n < 11 ? '😐' : '·'}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="u3-association">
-              <span className="u3-association-ico"><Icon name="lock" size={15} /></span>
-              <div>
-                <strong>Associations dans 18 jours</strong>
-                <p>Il faut environ 30 jours de notes pour relier un ressenti à son contexte. Les liens seront présentés comme des associations, pas des causes.</p>
-              </div>
-            </div>
-          </>
-        )}
-
-        {view === 'calendrier' && (
-          <>
-            <div className="u3-calendar">
-              <div className="u3-calendar-head"><strong>Juin 2026</strong><span>30 jours</span></div>
-              <div className="u3-calendar-grid">
-                {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span className="u3-calendar-dow" key={`${d}${i}`}>{d}</span>)}
-                {Array.from({ length: 30 }, (_, i) => i + 1).map(n => (
-                  <button key={n} type="button" className={'u3-calendar-day' + (n === day ? ' is-on' : '')} onClick={() => setDay(n)}>
-                    {n}{n === 9 && <i />}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <p className="u3-soft-note">Un jour sans note reste un jour normal. Aucun échec n’est affiché ici.</p>
-          </>
-        )}
+        <div className="u3-quiet-links">
+          <button type="button" className="u3-quiet-link" onClick={() => setVoiceOpen(true)}>
+            <Icon name="mic" size={14} /> Dicter une note
+          </button>
+        </div>
 
         <section className="u3-transform" aria-label="Photos avant après">
           <div className="u3-section-head u3-section-head-tight">
@@ -1964,19 +1919,18 @@ function Carnet({ entries, metrics, mealAdded, onAdd, onOpenCapture, onOpenMeal,
               <div><strong>Photos supprimées.</strong><p>Elles ne sont plus affichées. Vous pouvez recommencer quand vous voulez.</p></div>
             </div>
           ) : photosUnlocked ? (
-            <div className="u3-transform-pair">
-              <figure><div className="u3-body-photo is-before" aria-label="Silhouette de votre photo avant" /><figcaption>9 juin</figcaption></figure>
-              <figure><div className="u3-body-photo is-after" aria-label="Silhouette de votre photo après" /><figcaption>Aujourd’hui</figcaption></figure>
+            <div className="u3-transform-locked">
+              <span><Icon name="camera" size={18} /></span>
+              <div><strong>Aucune photo pour l’instant.</strong><p>Ajoutez une première photo quand vous le souhaitez.</p></div>
             </div>
           ) : (
             <div className="u3-transform-locked">
               <span><Icon name="lock" size={18} /></span>
-              <div><strong>Vos photos restent privées.</strong><p>Elles n’apparaissent qu’après votre accord, et aucun coach ne les voit sans votre choix.</p></div>
+              <div><strong>Vos photos restent privées.</strong><p>Elles n’apparaissent qu’après votre accord.</p></div>
             </div>
           )}
-          {!photosDeleted && <p>Vos photos restent dans votre évolution. Aucun coach ne les voit sans votre choix explicite.</p>}
           <button type="button" className="u3-btn is-secondary" onClick={() => { if (photosDeleted) setPhotosDeleted(false); setPhotosOpen(true) }}>
-            {photosDeleted ? 'Importer de nouvelles photos' : photosUnlocked ? 'Comparer mes photos' : 'Importer mes photos'} <U3Arrow />
+            {photosDeleted ? 'Importer de nouvelles photos' : 'Gérer mes photos'} <U3Arrow />
           </button>
         </section>
 
@@ -1995,6 +1949,8 @@ function Carnet({ entries, metrics, mealAdded, onAdd, onOpenCapture, onOpenMeal,
                 title: `${entry.domain} · ${entry.value}`,
                 note: 'Entrée structurée depuis une note vocale.',
                 source: 'eva-voice',
+                coach: entry.domain === 'Nutrition' ? 'Nora Benali' : entry.domain === 'Sommeil' || entry.domain === 'Humeur' ? 'Camille Renard' : '',
+                origin: 'Note vocale',
               })
               setVoiceOpen(false)
             }}
@@ -2009,16 +1965,6 @@ function Carnet({ entries, metrics, mealAdded, onAdd, onOpenCapture, onOpenMeal,
             onClose={() => setPhotosOpen(false)}
           />
         )}
-
-        <button type="button" className="u3-reminder-row" onClick={() => setReminder(v => !v)} aria-pressed={reminder}>
-          <span className="u3-reminder-ico"><Icon name="bell" size={15} /></span>
-          <span><strong>Rappel du soir</strong><em>20:30 · un mot, une photo, ou rien.</em></span>
-          <span className={'u3-switch' + (reminder ? ' is-on' : '')}><i /></span>
-        </button>
-
-        <button type="button" className="u3-quiet-link" onClick={onOpenCapture}>
-          <Icon name="camera" size={14} /> Ajouter une photo à mon évolution
-        </button>
       </main>
     </div>
   )
@@ -2100,24 +2046,31 @@ function MessagesScreen({ booking, coach, sent, onSend, onExplore }: {
 }
 
 function Profile({
-  name, goal, domains, health, onName, onGoal, onToggleDomain, onToggleHealth, onExit, onOpenSettings,
+  name, goal, domains, health, theme, onName, onGoal, onToggleDomain, onToggleHealth, onOpenWeight, onExit,   onOpenSettings, onTheme, onExportData, onSubscription, onDeleteAccount,
 }: {
   name: string
   goal: string
   domains: V3Domain[]
   health: boolean
+  theme: 'dark' | 'light'
   onName: (v: string) => void
   onGoal: (v: string) => void
   onToggleDomain: (d: V3Domain) => void
   onToggleHealth: () => void
+  onOpenWeight: () => void
   onExit: () => void
   onOpenSettings: () => void
+  onTheme: (t: 'dark' | 'light') => void
+  onExportData: () => void
+  onSubscription: () => void
+  onDeleteAccount: () => void
 }) {
   const [editing, setEditing] = useState(false)
   const [notif, setNotif] = useState(true)
   const [units, setUnits] = useState<'Métrique' | 'Impérial'>('Métrique')
   const [language, setLanguage] = useState<'Français' | 'English'>('Français')
   const [watch, setWatch] = useState(true)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const scroll = useTabScroll('profile')
 
   return (
@@ -2129,12 +2082,14 @@ function Profile({
             <span className="u3-eyebrow">VOTRE ESPACE</span>
             <h1>Profil.</h1>
           </div>
-          <div className="u3-head-actions">
-            <EvaPresence />
-            <button type="button" className="u3-round-action" onClick={() => setEditing(v => !v)} aria-label={editing ? 'Terminer la modification' : 'Modifier mon profil'}>
-              <Icon name={editing ? 'check' : 'edit'} size={18} />
-            </button>
-          </div>
+          <button
+            type="button"
+            className={'u3-chip ev-edit-toggle' + (editing ? ' is-on' : '')}
+            onClick={() => setEditing(v => !v)}
+            aria-pressed={editing}
+          >
+            <Icon name={editing ? 'check' : 'edit'} size={13} /> {editing ? 'Terminer' : 'Modifier'}
+          </button>
         </header>
 
         <section className="u3-profile-card">
@@ -2145,18 +2100,21 @@ function Profile({
             </div>
           ) : (
             <div className="u3-profile-id">
-              <h2>{name}</h2>
-              <p>{goal || 'Votre objectif principal'}</p>
-              <span>Modifiable en un tap</span>
+              <h2>{name || 'Votre prénom'}</h2>
+              <p>Membre depuis 2024 · {goal ? `Objectif : ${goal.toLowerCase()}` : 'Objectif à définir'}</p>
             </div>
           )}
         </section>
 
-        <section className="v4-profile-goal">
-          <div className="u3-section-head u3-section-head-tight">
-            <span className="u3-eyebrow">OBJECTIF PRINCIPAL</span>
-            <span className="u3-journal-count">L’accueil s’adapte</span>
-          </div>
+        <section className="ev-profile-stats" aria-label="Votre activité">
+          <span className="ev-profile-stat"><strong>28</strong><em>séances</em></span>
+          <span className="ev-profile-stat"><strong>3</strong><em>coachs</em></span>
+          <span className="ev-profile-stat"><strong>16</strong><em>jours actifs</em></span>
+        </section>
+
+        <span className="u3-field-label ev-section-label">Compte</span>
+        <section className="u3-settings-card ev-section-card">
+          <span className="u3-eyebrow">OBJECTIF PRINCIPAL</span>
           <label className="v4-goal-select">
             <select value={goal} onChange={e => onGoal(e.target.value)} aria-label="Changer mon objectif principal">
               <option value="">Choisir un objectif</option>
@@ -2164,76 +2122,122 @@ function Profile({
             </select>
             <Icon name="chevron-right" size={15} />
           </label>
-          <p className="v4-goal-hint">
-            {goal
-              ? `Votre chiffre héros sera ${GOAL_HERO_FOLLOW[goalKind(goal)]}. Le reste de l’accueil se réorganise automatiquement.`
-              : 'Choisissez un objectif pour définir le chiffre mis en avant sur votre accueil.'}
-          </p>
-        </section>
+          <p className="u3-soft-note ev-goal-hint">Choisissez un objectif pour adapter votre accueil.</p>
 
-        <section className="u3-profile-domains">
-          <div className="u3-section-head u3-section-head-tight">
+          <div className="ev-profile-domains">
             <span className="u3-eyebrow">DOMAINES SUIVIS</span>
-            {editing && <span className="u3-journal-count">Touchez pour changer</span>}
+            <div className="u3-chip-row">
+              {DOMAINS.map(d => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={'u3-chip' + (domains.includes(d.id) ? ' is-on' : '')}
+                  onClick={() => editing && onToggleDomain(d.id)}
+                  aria-pressed={domains.includes(d.id)}
+                  disabled={!editing}
+                >
+                  <Icon name={d.icon} size={12} /> {d.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="u3-chip-row">
-            {DOMAINS.map(d => (
-              <button
-                key={d.id}
-                type="button"
-                className={'u3-chip' + (domains.includes(d.id) ? ' is-on' : '')}
-                onClick={() => editing && onToggleDomain(d.id)}
-                aria-pressed={domains.includes(d.id)}
-                disabled={!editing}
-              >
-                <Icon name={d.icon} size={12} /> {d.label}
-              </button>
-            ))}
-          </div>
+
+          <button type="button" className="u3-setting-row" onClick={() => setWatch(v => !v)} aria-pressed={watch}>
+            <span><Icon name="activity" size={15} /> Appareils et montres connectées</span>
+            <em>{watch ? 'Apple Watch · connectée' : 'Aucun appareil'}</em>
+          </button>
+          <button type="button" className="u3-setting-row" onClick={onOpenWeight}>
+            <span><Icon name="scale" size={15} /> Poids & corps</span>
+            <em>72,4 kg <Icon name="chevron-right" size={11} /></em>
+          </button>
+          <button type="button" className="u3-setting-row" onClick={onSubscription}>
+            <span><Icon name="award" size={15} /> Abonnement et facturation</span><em>Essentiel · actif</em>
+          </button>
         </section>
 
-        <section className="u3-settings-card">
-          <span className="u3-eyebrow">RÉGLAGES</span>
+        <span className="u3-field-label ev-section-label">Préférences</span>
+        <section className="u3-settings-card ev-section-card">
           <button type="button" className="u3-setting-row" onClick={() => setNotif(v => !v)} aria-pressed={notif}>
             <span><Icon name="bell" size={15} /> Notifications</span>
             <span className={'u3-switch' + (notif ? ' is-on' : '')}><i /></span>
           </button>
           <button type="button" className="u3-setting-row" onClick={() => setUnits(units === 'Métrique' ? 'Impérial' : 'Métrique')}>
-            <span><Icon name="scale" size={15} /> Unités</span><em>{units}</em>
+            <span><Icon name="scale" size={15} /> Unités et mesures</span><em>{units}</em>
           </button>
           <button type="button" className="u3-setting-row" onClick={() => setLanguage(language === 'Français' ? 'English' : 'Français')}>
             <span><Icon name="grid" size={15} /> Langue</span><em>{language}</em>
           </button>
-                    <button type="button" className="u3-setting-row" onClick={onOpenSettings}>
-            <span><Icon name="lock" size={15} /> Confidentialité et partages</span>
+          <button type="button" className="u3-setting-row" onClick={() => onTheme(theme === 'dark' ? 'light' : 'dark')}>
+            <span><Icon name={theme === 'dark' ? 'moon' : 'sun'} size={15} /> Apparence</span><em>{theme === 'dark' ? 'Sombre' : 'Clair'}</em>
+          </button>
+        </section>
+
+        <span className="u3-field-label ev-section-label">Confidentialité et données</span>
+        <section className="u3-settings-card ev-section-card">
+          <button type="button" className="u3-setting-row" onClick={onOpenSettings}>
+            <span><Icon name="lock" size={15} /> Données partagées avec les coachs</span>
             <em>Privé <Icon name="chevron-right" size={11} /></em>
           </button>
           <button type="button" className="u3-setting-row" onClick={onToggleHealth} aria-pressed={health}>
-            <span><Icon name="heart" size={15} /> Données santé</span>
+            <span><Icon name="heart" size={15} /> Gérer mes données de santé</span>
             <em>{health ? 'Connectées' : 'Non connectées'}</em>
           </button>
-          <button type="button" className="u3-setting-row" onClick={() => setNotif(true)}>
-            <span><Icon name="award" size={15} /> Abonnement</span><em>Essentiel · actif</em>
+          <button type="button" className="u3-setting-row" onClick={onExportData}>
+            <span><Icon name="share" size={15} /> Exporter mes données</span>
+            <em>JSON <Icon name="chevron-right" size={11} /></em>
           </button>
         </section>
 
-        <section className="u3-watch-card">
-          <div className="u3-watch-head">
-            <span className="u3-watch-ico"><Icon name="activity" size={18} /></span>
-            <div><strong>Montre connectée</strong><em>{watch ? 'Apple Watch · connectée' : 'Aucun appareil connecté'}</em></div>
-            <span className={'u3-status-dot' + (watch ? ' is-on' : '')} />
-          </div>
-          {watch && <p className="u3-watch-banner">3 types de données remontent automatiquement : sommeil, pas et fréquence cardiaque.</p>}
-          <button type="button" className="u3-btn is-secondary" onClick={() => setWatch(v => !v)}>
-            {watch ? 'Déconnecter ma montre' : 'Connecter une montre'}
+        <span className="u3-field-label ev-section-label">Compte et sécurité</span>
+        <section className="u3-settings-card ev-section-card">
+          <button type="button" className="u3-setting-row" onClick={onExit}>
+            <span><Icon name="chevron-left" size={15} /> Revenir à l’entrée</span>
+          </button>
+          <button type="button" className="u3-setting-row is-danger" onClick={() => setDeleteOpen(true)}>
+            <span><Icon name="trash" size={15} /> Supprimer mon compte</span>
+            <Icon name="chevron-right" size={11} />
           </button>
         </section>
-
-        <div className="u3-profile-links">
-          <button type="button" className="u3-quiet-link" onClick={onExit}>Revenir à l’entrée</button>
-        </div>
       </main>
+
+      {deleteOpen && (
+        <DeleteAccountSheet
+          onClose={() => setDeleteOpen(false)}
+          onDelete={() => { setDeleteOpen(false); onDeleteAccount() }}
+        />
+      )}
     </div>
+  )
+}
+
+function DeleteAccountSheet({ onClose, onDelete }: { onClose: () => void; onDelete: () => void }) {
+  const [step, setStep] = useState<1 | 2>(1)
+  return (
+    <Sheet onClose={onClose} label="Supprimer mon compte">
+      <SheetHead
+        eyebrow="COMPTE ET SÉCURITÉ"
+        title={step === 1 ? 'Supprimer mon compte' : 'Confirmer la suppression'}
+        onClose={onClose}
+      />
+      {step === 1 ? (
+        <>
+          <p className="u3-sheet-sub">Cette action supprime votre profil, votre carnet et vos partages. Elle est définitive.</p>
+          <p className="u3-soft-note">Vous pouvez exporter vos données avant de continuer.</p>
+          <button type="button" className="u3-btn u3-sheet-btn" onClick={() => setStep(2)}>
+            Continuer
+          </button>
+          <button type="button" className="u3-quiet-link" onClick={onClose}>Annuler</button>
+        </>
+      ) : (
+        <>
+          <p className="u3-sheet-sub">Dernière étape. Votre compte et vos données seront supprimés maintenant.</p>
+          <button type="button" className="u3-btn u3-sheet-btn" onClick={onDelete}>
+            Confirmer la suppression
+          </button>
+          <button type="button" className="u3-quiet-link" onClick={() => setStep(1)}>Retour</button>
+        </>
+      )}
+    </Sheet>
   )
 }
 
@@ -2273,8 +2277,7 @@ function VoiceNoteSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (entry
     <Sheet onClose={onClose} label="Note vocale structurée">
       <SheetHead eyebrow="NOTE VOCALE" title="Une note, une entrée." onClose={onClose} />
       <div className="u3-voice-intro">
-        <EvaOrb size={30} breathe={phase === 'structuring'} />
-        <p>EVA écoute, structure et range. La date, le domaine et la valeur sont prêts à être validés — jamais de retranscription brute.</p>
+        <p>Dictez naturellement. La date, le domaine et la valeur sont prêts à être validés — jamais de retranscription brute.</p>
       </div>
 
       {phase === 'idle' && (
@@ -2291,7 +2294,7 @@ function VoiceNoteSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (entry
         <div className="u3-voice-idle">
           <span className="u3-voice-wave" aria-hidden><i /><i /><i /><i /><i /></span>
           <strong>Enregistrement…</strong>
-          <em>Parlez naturellement, EVA structure ensuite.</em>
+          <em>Parlez naturellement, la note est structurée ensuite.</em>
           <button type="button" className="u3-btn u3-sheet-btn" onClick={() => setPhase('structuring')}>Arrêter la note</button>
         </div>
       )}
@@ -2299,7 +2302,7 @@ function VoiceNoteSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (entry
       {phase === 'structuring' && (
         <div className="u3-voice-idle">
           <span className="u3-voice-spinner" aria-hidden />
-          <strong>EVA structure la note…</strong>
+          <strong>La note est structurée…</strong>
           <em>La retranscription reste masquée.</em>
         </div>
       )}
@@ -2546,10 +2549,11 @@ function BalanceSheet({ pillar, onClose, onAction }: {
   )
 }
 
-function CaptureSheet({ photo, onClose, onChoosePhoto, onFinish }: {
+function CaptureSheet({ photo, onClose, onChoosePhoto, onAnalyzeMeal, onFinish }: {
   photo: string | null
   onClose: () => void
   onChoosePhoto: () => void
+  onAnalyzeMeal: (photo: string) => void
   onFinish: (kind: JournalEntry['kind'], title?: string, note?: string) => void
 }) {
   const [mode, setMode] = useState<'menu' | 'session' | 'mood' | 'habit'>('menu')
@@ -2558,23 +2562,28 @@ function CaptureSheet({ photo, onClose, onChoosePhoto, onFinish }: {
 
   if (photo) {
     return (
-      <Sheet onClose={onClose} label="Photo ajoutée">
-        <SheetHead eyebrow="PHOTO AJOUTÉE" title="C’est quoi, cette photo ?" onClose={onClose} />
-        <div className="u3-capture-preview"><img src={photo} alt="Photo que vous venez de prendre" /></div>
-        <div className="u3-capture-choices">
-          <button type="button" className="u3-capture-choice is-primary" onClick={() => onFinish('Repas', 'Repas ajouté · photo analysée', 'Estimation modifiable dans votre évolution.')}>
-            <span><Icon name="utensils" size={19} /></span>
-            <strong>Un repas</strong>
-            <em>L’estimation reste modifiable.</em>
+      <ImmersiveSheet
+        image={photo}
+        alt="Photo que vous venez de prendre"
+        eyebrow="PHOTO AJOUTÉE"
+        title="C’est quoi, cette photo ?"
+        onClose={onClose}
+        full
+      >
+        <div className="u3-capture-choices ev-capture-choices">
+          <button type="button" className="u3-capture-choice is-primary" onClick={() => onAnalyzeMeal(photo)}>
+            <span><Icon name="sparkle" size={19} /></span>
+            <strong>Scanner un plat</strong>
+            <em>EVA lit la photo et estime kcal et macros.</em>
           </button>
           <button type="button" className="u3-capture-choice" onClick={() => onFinish('Transformation', 'Photo de transformation', 'Visible seulement par vous.')}>
             <span><Icon name="camera" size={19} /></span>
-            <strong>Une transformation</strong>
+            <strong>Photo simple</strong>
             <em>Privée, pour vous ou un partage choisi.</em>
           </button>
         </div>
-        <button type="button" className="u3-quiet-link" onClick={onChoosePhoto}>Changer de photo</button>
-      </Sheet>
+        <button type="button" className="u3-quiet-link ev-capture-close" onClick={onClose}>Fermer</button>
+      </ImmersiveSheet>
     )
   }
 
@@ -2865,10 +2874,6 @@ function Explorer({
       </div>
 
       <header className="xp5-top">
-        <div className="xp5-eva-row">
-          <span className="xp5-eva-name">EVA</span>
-          <EvaPresence size={22} />
-        </div>
         <div className="xp5-search-row">
           <div className="xp5-search">
             <Icon name="search" size={16} />
@@ -3260,6 +3265,7 @@ function CoachProfile({
   const reviews = coachReviews(coach.xpCategory, coach.testimonial)
   const heroPhoto = coach.photo.replace(/w=\d+&h=\d+/, 'w=900&h=900')
   const poster = coach.photo.replace(/w=\d+&h=\d+/, 'w=1200&h=675')
+  const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
 
   const [moreSlots, setMoreSlots] = useState(false)
   const [dateFilter, setDateFilter] = useState<string | null>(null)
@@ -3373,7 +3379,7 @@ function CoachProfile({
         </header>
 
         <div className="xp6-content">
-          <p className="xp6-bio">{coach.bio}</p>
+          <p className="xp6-bio">{shortBio}</p>
 
           <figure className="xp6-video" aria-label={`Présentation de ${firstName(coach.name)}, 30 secondes`}>
             <img src={poster} alt="" loading="lazy" />
@@ -3398,7 +3404,7 @@ function CoachProfile({
             ))}
           </section>
 
-          <section className="xp6-section">
+          <section className="xp6-section xp6-programs-section">
             <div className="xp6-head">
               <h2>Programmes</h2>
               <button
@@ -3421,7 +3427,7 @@ function CoachProfile({
             </div>
           </section>
 
-          <section className="xp6-section">
+          <section className="xp6-section xp6-reviews-section">
             <div className="xp6-head">
               <h2>Avis</h2>
               <button
@@ -3716,6 +3722,11 @@ function Booking({
           <span className="u3-price">{coach.price} €</span>
         </div>
 
+        <div className="u3-booking-reminder">
+          <span><Icon name="bell" size={15} /></span>
+          <p><strong>Rappel 24 h avant</strong><em>Notification et e-mail, avec le lien visio ou l’adresse.</em></p>
+        </div>
+
         <span className="u3-eyebrow">FORMAT</span>
         <div className="u3-chip-row u3-booking-formats">
           <button type="button" className={'u3-chip' + (format === 'all' ? ' is-on' : '')} onClick={() => onFormat('all')}>Tous</button>
@@ -3753,7 +3764,7 @@ function Booking({
         )}
 
         <p className="u3-privacy">
-          <Icon name="lock" size={12} /> Paiement sécurisé · annulation gratuite jusqu’à 24 h avant.
+          <Icon name="lock" size={12} /> Paiement sécurisé · rappel 24 h avant · annulation gratuite jusqu’à 24 h avant.
         </p>
       </main>
 
@@ -3845,17 +3856,19 @@ function SheetHead({ eyebrow, title, onClose }: { eyebrow: string; title: string
   )
 }
 
-function ImmersiveSheet({ image, alt, eyebrow, title, onClose, children }: {
+function ImmersiveSheet({ image, alt, eyebrow, title, onClose, children, photoOverlay, full }: {
   image?: string
   alt?: string
   eyebrow: string
   title: string
   onClose: () => void
   children: ReactNode
+  photoOverlay?: ReactNode
+  full?: boolean
 }) {
   return (
     <div className="v4-immersive-backdrop" onClick={onClose}>
-      <div className="v4-immersive" role="dialog" aria-modal="true" aria-label={title} onClick={event => event.stopPropagation()}>
+      <div className={'v4-immersive' + (full ? ' is-full' : '')} role="dialog" aria-modal="true" aria-label={title} onClick={event => event.stopPropagation()}>
         <div className="v4-immersive-photo">
           {image
             ? <img src={image} alt={alt ?? ''} />
@@ -3874,6 +3887,7 @@ function ImmersiveSheet({ image, alt, eyebrow, title, onClose, children }: {
                 <span>Votre photo apparaîtra ici</span>
               </div>
             )}
+          {photoOverlay}
           <button type="button" className="v4-immersive-close" onClick={onClose} aria-label="Fermer">
             <Icon name="close" size={18} />
           </button>
@@ -3900,11 +3914,12 @@ const DOMAIN_TITLES: Record<HomeDomainKey, string> = {
   weight: 'Poids & corps',
 }
 
-function DomainSheet({ domain, mealAdded, onClose, onAddMeal, onOpenCarnet }: {
+function DomainSheet({ domain, mealAdded, onClose, onAddPhoto, onHome, onOpenCarnet }: {
   domain: HomeDomainKey
   mealAdded: boolean
   onClose: () => void
-  onAddMeal: () => void
+  onAddPhoto: () => void
+  onHome: () => void
   onOpenCarnet: () => void
 }) {
   const title = DOMAIN_TITLES[domain]
@@ -3923,11 +3938,11 @@ function DomainSheet({ domain, mealAdded, onClose, onAddMeal, onOpenCarnet }: {
         <div className="v4-domain-scroll">
           {domain === 'running' && <RunningDetail />}
           {domain === 'strength' && <StrengthDetail />}
-          {domain === 'nutrition' && <NutritionDetail mealAdded={mealAdded} onAddMeal={onAddMeal} />}
+          {domain === 'nutrition' && <NutritionDetail mealAdded={mealAdded} />}
           {domain === 'sleep' && <SleepDetail />}
           {domain === 'calm' && <CalmDetail />}
           {domain === 'development' && <DevelopmentDetail onOpenCarnet={onOpenCarnet} />}
-          {domain === 'weight' && <WeightDetail onOpenCarnet={onOpenCarnet} />}
+          {domain === 'weight' && <WeightDetail onAddPhoto={onAddPhoto} onHome={onHome} />}
         </div>
       </div>
     </div>
@@ -4199,59 +4214,16 @@ function BodyHeatmap() {
   )
 }
 
-function NutritionDetail({ mealAdded, onAddMeal }: { mealAdded: boolean; onAddMeal: () => void }) {
+function NutritionDetail({ mealAdded }: { mealAdded: boolean }) {
   const target = 2200
   const consumed = mealAdded ? 1660 : 1040
   const remaining = target - consumed
   return (
-    <>
-      <div className="v4-calorie-hero">
-        <CalorieRing consumed={consumed} target={target} remaining={remaining} />
-        <div className="v4-calorie-compare"><TrendPill trend={mealAdded ? '+ 12 g de protéines' : '3 repas sur 4'} tone={mealAdded ? 'up' : 'flat'} /><span>{consumed} consommées · objectif 2 200 kcal</span></div>
-        <p className="v4-detail-sentence">{mealAdded ? 'Votre déjeuner est noté. Le dîner peut rester léger, avec des protéines et des légumes.' : 'Le déjeuner n’est pas encore noté. Une photo suffit pour connaître votre marge ce soir.'}</p>
-      </div>
-
-      <div className="v4-macro-rings">
-        <MacroRing label="Protéines" value={112} max={130} unit="g" color="#8A5CF0" />
-        <MacroRing label="Glucides" value={186} max={240} unit="g" color="#E0B36A" />
-        <MacroRing label="Lipides" value={58} max={70} unit="g" color="#8FA3D8" />
-      </div>
-
-      <WeekDots />
-
-      <Hydration />
-
-      <button type="button" className="v4-scan-card" onClick={onAddMeal}>
-        <span className="v4-scan-icon"><Icon name="camera" size={22} /></span>
-        <span><strong>Scanner mon repas</strong><em>Photographie et enregistre, l’estimation reste modifiable.</em></span>
-        <U3Arrow size={14} />
-      </button>
-
-      <DetailSection title="Vos repas" hint="Estimation visible">
-        <div className="v4-meal-timeline">
-          {[
-            { time: '07:40', name: 'Petit-déjeuner', detail: 'Yaourt, fruits, avoine', kcal: '420', gap: '± 10 %' },
-            mealAdded
-              ? { time: '12:30', name: 'Déjeuner', detail: 'Poulet, riz, légumes verts', kcal: '620', gap: '± 15 %' }
-              : { time: '12:30', name: 'Déjeuner', detail: 'À compléter', kcal: '—', gap: 'À estimer' },
-            { time: '16:30', name: 'Collation', detail: 'Amandes, pomme', kcal: '220', gap: '± 20 %' },
-            { time: '19:45', name: 'Dîner', detail: 'Prévu · protéines et légumes', kcal: '—', gap: 'À composer' },
-          ].map(meal => (
-            <button type="button" key={meal.time} className={'v4-meal-row' + (meal.kcal === '—' ? ' is-missing' : '')} onClick={onAddMeal}>
-              <span className="v4-meal-thumb" aria-hidden="true"><i /><b /></span>
-              <span className="v4-meal-copy"><em>{meal.time}</em><strong>{meal.name}</strong><small>{meal.detail}</small></span>
-              <span className="v4-meal-kcal"><strong>{meal.kcal}</strong>{meal.kcal !== '—' && <em>kcal</em>}<small>{meal.gap}</small></span>
-            </button>
-          ))}
-        </div>
-      </DetailSection>
-
-      <div className="v4-detail-stats is-three">
-        <DetailStat label="Fibres" value="28" unit="g" sub="Objectif 30 g" />
-        <DetailStat label="Qualité" value="82" unit="/100" sub="Objectif 85" />
-        <DetailStat label="Hydratation" value="1,5" unit="L" sub="Objectif 2 L" />
-      </div>
-    </>
+    <div className="v4-calorie-hero">
+      <CalorieRing consumed={consumed} target={target} remaining={remaining} />
+      <div className="v4-calorie-compare"><TrendPill trend={mealAdded ? '+ 12 g de protéines' : '3 repas sur 4'} tone={mealAdded ? 'up' : 'flat'} /><span>{consumed} consommées · objectif 2 200 kcal</span></div>
+      <p className="v4-detail-sentence">{mealAdded ? 'Votre apport suit votre objectif.' : 'Votre journée est en cours.'}</p>
+    </div>
   )
 }
 
@@ -4271,73 +4243,6 @@ function CalorieRing({ consumed, target, remaining }: { consumed: number; target
         <circle className="v4-calorie-value" cx="98" cy="98" r={radius} strokeDasharray={`${shown * circumference} ${circumference}`} />
       </svg>
       <span><em>restantes</em><strong>{remaining.toLocaleString('fr-FR')}</strong><small>kcal</small><span className="v4-calorie-objective">objectif {target.toLocaleString('fr-FR')} kcal</span></span>
-    </div>
-  )
-}
-
-function MacroRing({ label, value, max, unit, color }: { label: string; value: number; max: number; unit: string; color: string }) {
-  const radius = 24
-  const circumference = 2 * Math.PI * radius
-  return (
-    <div className="v4-macro-ring">
-      <span className="v4-macro-circle">
-        <svg viewBox="0 0 60 60" aria-hidden="true">
-          <circle className="v4-macro-track" cx="30" cy="30" r={radius} />
-          <circle className="v4-macro-value" cx="30" cy="30" r={radius} stroke={color} strokeDasharray={`${Math.min(1, value / max) * circumference} ${circumference}`} />
-        </svg>
-        <em>{Math.round(value / max * 100)} %</em>
-      </span>
-      <strong>{label}</strong>
-      <span>{value} / {max} {unit}</span>
-    </div>
-  )
-}
-
-function WeekDots() {
-  const days = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
-  return (
-    <div className="v4-week-dots">
-      <div className="v4-detail-section-head"><h3>Cette semaine</h3><em>5 jours sur 7</em></div>
-      <div className="v4-week-dot-row">
-        {days.map((day, index) => (
-          <span key={day + index} className={'v4-week-dot' + (index < 5 ? ' is-on' : '') + (index === 4 ? ' is-today' : '')}>
-            <i /><em>{day}</em>
-          </span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function Hydration() {
-  const [glasses, setGlasses] = useState(6)
-  const [goal, setGoal] = useState(2)
-  const total = Math.round(goal / 0.25)
-  const filled = Math.min(glasses, total)
-  const toggle = (index: number) => {
-    haptic('light')
-    setGlasses(index + 1)
-  }
-  return (
-    <div className="v4-hydration">
-      <div className="v4-detail-section-head"><h3>Hydratation</h3><em>{Math.min(glasses * 0.25, goal).toLocaleString('fr-FR')} L sur {goal.toLocaleString('fr-FR')} L</em></div>
-      <div className="v4-glass-row">
-        {Array.from({ length: total }).map((_, index) => (
-          <button key={index} type="button" className={'v4-glass' + (index < filled ? ' is-on' : '')} onClick={() => toggle(index)} aria-label={`${index + 1} verres`}>
-            <i style={{ height: index < filled ? '68%' : '8%' }} />
-          </button>
-        ))}
-      </div>
-      <div className="v4-hydration-goal">
-        <span>Un verre de 250 ml.</span>
-        <label>Objectif
-          <select value={goal} onChange={event => { haptic('select'); setGoal(Number(event.target.value)) }} aria-label="Objectif d’hydratation">
-            <option value={1.5}>1,5 L</option>
-            <option value={2}>2 L</option>
-            <option value={2.5}>2,5 L</option>
-          </select>
-        </label>
-      </div>
     </div>
   )
 }
@@ -4524,9 +4429,13 @@ function DevelopmentDetail({ onOpenCarnet }: { onOpenCarnet: () => void }) {
   )
 }
 
-function WeightDetail({ onOpenCarnet }: { onOpenCarnet: () => void }) {
+function WeightDetail({ onAddPhoto, onHome }: { onAddPhoto: () => void; onHome: () => void }) {
   return (
     <>
+      <button type="button" className="u3-quiet-link ev-weight-home" onClick={onHome}>
+        <Icon name="chevron-left" size={14} /> Retour à l’accueil
+      </button>
+
       <DetailHero label="Poids lissé" value="72,4" unit="kg" meta="Tendance 7 jours · objectif 68 kg" trend="− 0,6 kg / 7 j" tone="up" />
       <span className="v4-device-badge"><Icon name="scale" size={12} /> Balance connectée · Withings</span>
 
@@ -4534,31 +4443,8 @@ function WeightDetail({ onOpenCarnet }: { onOpenCarnet: () => void }) {
         <WeightChart />
       </DetailSection>
 
-      <div className="v4-composition-blocks">
-        <div><span>Masse grasse</span><strong>18,4<em>%</em></strong><small>Objectif 17 % · − 0,6 pt</small></div>
-        <div><span>Masse musculaire</span><strong>31,8<em>kg</em></strong><small>Objectif 32,5 kg · + 0,2 kg</small></div>
-      </div>
-
-      <div className="v4-before-after-cols">
-        <div><span>Poids</span><strong>75,8 → 72,4</strong></div>
-        <div><span>Masse grasse</span><strong>20,8 → 18,4 %</strong></div>
-        <div><span>Masse musculaire</span><strong>31,2 → 31,8 kg</strong></div>
-      </div>
-
-      <DetailSection title="Mensurations" hint="Cette semaine">
-        <div className="v4-detail-stats is-three">
-          <DetailStat label="Tour de taille" value="78" unit="cm" sub="Objectif 75 cm" />
-          <DetailStat label="Hanches" value="96" unit="cm" sub="Objectif 94 cm" />
-          <DetailStat label="Poitrine" value="98" unit="cm" sub="Objectif 96 cm" />
-        </div>
-      </DetailSection>
-
-      <DetailSection title="Avant / après" hint="Même cadrage, même lumière">
-        <BeforeAfter onOpenCarnet={onOpenCarnet} />
-      </DetailSection>
-
-      <DetailSection title="Progression vers l’objectif" hint="68 kg">
-        <Cascade />
+      <DetailSection title="Vos photos" hint="Quand vous serez prêt">
+        <BeforeAfter onAddPhoto={onAddPhoto} />
       </DetailSection>
     </>
   )
@@ -4582,83 +4468,137 @@ function WeightChart() {
   )
 }
 
-function BeforeAfter({ onOpenCarnet }: { onOpenCarnet: () => void }) {
-  const [split, setSplit] = useState(52)
+function BeforeAfter({ onAddPhoto }: { onAddPhoto: () => void }) {
   return (
-    <div className="v4-before-after">
-      <div className="v4-ba-stage">
-        <div className="v4-ba-frame is-before" style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}>
-          <span className="v4-ba-silhouette is-before" />
-          <em>9 juin</em>
-        </div>
-        <div className="v4-ba-frame is-after">
-          <span className="v4-ba-silhouette is-after" />
-          <em>Aujourd’hui</em>
-        </div>
-        <span className="v4-ba-divider" style={{ left: `${split}%` }} />
-      </div>
-      <input type="range" min="8" max="92" value={split} onChange={event => setSplit(Number(event.target.value))} aria-label="Comparer avant et après" />
-      <div className="v4-ba-foot"><span><Icon name="lock" size={12} /> Privé par défaut</span><button type="button" onClick={onOpenCarnet}>Gérer mes photos</button></div>
-      <p>Même cadrage, même tenue, même lumière. Une phrase vécue, pas un discours de transformation parfaite.</p>
+    <div className="v4-ba-empty">
+      <span className="v4-ba-empty-ico"><Icon name="camera" size={22} /></span>
+      <strong>Vos photos, à votre rythme.</strong>
+      <p>Ajoutez une première photo quand vous le souhaitez.</p>
+      <button type="button" className="v4-detail-action" onClick={onAddPhoto}>
+        Ajouter une photo <U3Arrow size={14} />
+      </button>
+      <small><Icon name="lock" size={11} /> Privé par défaut, visible par vous seule.</small>
     </div>
   )
 }
 
-function Cascade() {
-  const weeks = [0.4, 0.5, 0.6, 0.4, 0.5, 0.6, 0.4, 0.5, 0.5]
-  return (
-    <div className="v4-cascade">
-      <div className="v4-cascade-head"><strong>− 4,4 kg</strong><span>sur 7,8 kg visés</span></div>
-      <div className="v4-cascade-bars">
-        {weeks.map((value, index) => <i key={index} style={{ height: `${value / 0.6 * 100}%` }}><em>S{index + 1}</em></i>)}
-      </div>
-      <div className="v4-cascade-track"><b style={{ width: '56%' }} /></div>
-      <p>Chaque semaine compte, même quand la balance bouge peu.</p>
-    </div>
-  )
-}
-
-function MealSheet({ added, onClose, onAdd, onSeeJournal }: {
+function MealSheet({ added, photo, autoAnalyze, onClose, onAdd, onSeeJournal }: {
   added: boolean
+  photo: string
+  autoAnalyze: boolean
   onClose: () => void
-  onAdd: () => void
+  onAdd: (kcal: number) => void
   onSeeJournal: () => void
 }) {
-  const [state, setState] = useState<'idle' | 'analyzing' | 'done'>(added ? 'done' : 'idle')
+  const [state, setState] = useState<'idle' | 'analyzing' | 'done'>(autoAnalyze ? 'analyzing' : added ? 'done' : 'idle')
   const [kcal, setKcal] = useState(620)
+  const title = state === 'done' ? 'Votre assiette analysée' : state === 'analyzing' ? 'EVA analyse votre plat' : 'Votre assiette, à portée de photo'
+
+  const photoOverlay = state === 'analyzing'
+    ? <span className="eva-meal-scanline" aria-hidden="true" />
+    : state === 'done'
+      ? (
+        <div className="eva-meal-detect" aria-hidden="true">
+          <span className="eva-meal-ai-badge"><Icon name="sparkle" size={11} /> EVA · 4 aliments</span>
+          <svg className="eva-meal-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <line x1="23" y1="43" x2="49" y2="48" />
+            <line x1="76" y1="26" x2="67" y2="40" />
+            <line x1="26" y1="69" x2="37" y2="64" />
+            <circle cx="49" cy="48" r=".8" />
+            <circle cx="67" cy="40" r=".8" />
+            <circle cx="37" cy="64" r=".8" />
+          </svg>
+          <span className="eva-food-tag is-salmon"><i />Saumon<em>98 %</em></span>
+          <span className="eva-food-tag is-quinoa"><i />Quinoa<em>96 %</em></span>
+          <span className="eva-food-tag is-avocat"><i />Avocat<em>93 %</em></span>
+        </div>
+      )
+      : null
 
   return (
     <ImmersiveSheet
-      eyebrow="JOURNAL DU JOUR"
-      title="Le repas de midi"
+      image={photo}
+      alt="Assiette photographiée pour l’analyse EVA"
+      eyebrow="EVA · ANALYSE DU PLAT"
+      title={title}
       onClose={onClose}
+      photoOverlay={photoOverlay}
     >
-      <span className="v4-photo-caption"><Icon name="camera" size={13} /> Analyse de l’assiette</span>
+      <div className="eva-meal-meta">
+        <span className="v4-photo-caption">
+          <Icon name={state === 'done' ? 'check' : state === 'analyzing' ? 'sparkle' : 'camera'} size={12} />
+          {state === 'done' ? 'Analyse terminée · 4 aliments' : state === 'analyzing' ? 'EVA lit votre assiette…' : 'Déjeuner · prêt à analyser'}
+        </span>
+      </div>
 
       {state === 'idle' && (
         <>
-          <p className="u3-sheet-sub">Bol de quinoa, saumon, avocat. Une assiette simple, à analyser pour compléter votre équilibre du jour.</p>
+          <p className="u3-sheet-sub">EVA reconnaît les aliments, estime les calories et répartit les macronutriments. Vous ajustez la portion avant d’enregistrer.</p>
+          <div className="eva-meal-promises">
+            <span><Icon name="sparkle" size={12} /> Calories</span>
+            <span><Icon name="activity" size={12} /> Macros</span>
+            <span><Icon name="leaf" size={12} /> Fibres</span>
+          </div>
           <button type="button" className="u3-btn u3-sheet-btn" onClick={() => setState('analyzing')}>
-            <Icon name="camera" size={18} /> Estimer mon assiette
+            <Icon name="sparkle" size={17} /> Lancer l’analyse EVA
           </button>
         </>
       )}
 
       {state === 'analyzing' && (
-        <div className="u3-analyzing">
-          <span className="u3-analyzing-ico"><Icon name="camera" size={24} /></span>
-          <p>Estimation de votre assiette…</p>
-          <span>Calories, macronutriments, équilibre.</span>
+        <div className="eva-meal-analyzing">
+          <U3Orb size={54} />
+          <p>EVA lit votre assiette…</p>
+          <span>Reconnaissance des aliments · calcul des apports</span>
         </div>
       )}
 
       {state === 'done' && (
         <>
-          <div className="v4-meal-hero">
-            <span className="u3-eyebrow">VOTRE ASSIETTE</span>
-            <strong>{kcal}<em>kcal</em></strong>
-            <span>38 g de protéines · 9 g de fibres</span>
+          <div className="eva-meal-summary">
+            <div className="eva-meal-summary-top">
+              <div className="eva-meal-summary-copy">
+                <span className="eva-meal-source"><Icon name="sparkle" size={11} /> Estimé par EVA</span>
+                <strong className="eva-meal-total">{kcal}<em>kcal</em></strong>
+                <span className="eva-meal-portion">Déjeuner · portion 420 g</span>
+              </div>
+              <div className="eva-meal-daily" aria-label="26 pour cent des apports du jour">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                  <circle className="eva-meal-ring-track" cx="32" cy="32" r="27" />
+                  <circle className="eva-meal-ring-value" cx="32" cy="32" r="27" pathLength="100" strokeDasharray="26 100" />
+                </svg>
+                <span><strong>26</strong><em>%</em></span>
+                <small>du jour</small>
+              </div>
+            </div>
+
+            <div className="eva-meal-macros">
+              <div><span><i className="is-protein" />Protéines</span><strong>38<em>g</em></strong></div>
+              <div><span><i className="is-carb" />Glucides</span><strong>58<em>g</em></strong></div>
+              <div><span><i className="is-fat" />Lipides</span><strong>24<em>g</em></strong></div>
+            </div>
+
+            <div className="eva-meal-micros">
+              <span><i className="is-fiber" />Fibres<strong>9 g</strong></span>
+              <span><i className="is-calcium" />Calcium<strong>275 mg</strong></span>
+            </div>
+
+            <div className="eva-meal-found">
+              <span>4 aliments reconnus</span>
+              <div>
+                <b><i className="is-salmon" />Saumon</b>
+                <b><i className="is-quinoa" />Quinoa</b>
+                <b><i className="is-avocat" />Avocat</b>
+                <b><i className="is-tomato" />Tomate</b>
+              </div>
+            </div>
           </div>
+
+          <div className="eva-meal-insight">
+            <span className="eva-meal-insight-ico"><Icon name="sparkle" size={14} /></span>
+            <div><strong>Le conseil EVA</strong><p>Bonne densité de protéines et de fibres. Un fruit frais suffit pour compléter les glucides.</p></div>
+          </div>
+
           <div className="v4-meal-adjust">
             <span>Estimation modifiable · ± 15 %</span>
             <div>
@@ -4666,9 +4606,9 @@ function MealSheet({ added, onClose, onAdd, onSeeJournal }: {
               <button type="button" onClick={() => { haptic('light'); setKcal(value => value + 20) }} aria-label="Ajouter vingt kilocalories">+ 20</button>
             </div>
           </div>
-          <p className="u3-sheet-sub">Bonne densité en protéines et en fibres. Le dîner peut rester léger, avec des légumes verts.</p>
-          <button type="button" className="u3-btn u3-sheet-btn" onClick={added ? onSeeJournal : onAdd}>
-            {added ? 'Voir mon évolution' : 'Ajouter à mon évolution'}
+
+          <button type="button" className="u3-btn u3-sheet-btn" onClick={() => added ? onSeeJournal() : onAdd(kcal)}>
+            {added ? 'Voir mon évolution' : 'Ajouter à mon suivi'}
           </button>
         </>
       )}
@@ -4680,7 +4620,7 @@ function MealSheet({ added, onClose, onAdd, onSeeJournal }: {
 
 function AnalyzeTimer({ onDone }: { onDone: () => void }) {
   useEffect(() => {
-    const t = setTimeout(onDone, 1100)
+    const t = setTimeout(onDone, 1400)
     return () => clearTimeout(t)
   }, [onDone])
   return null
@@ -4887,7 +4827,7 @@ function PaymentSheet({ coach, slot, paying, onPay, onClose }: {
       </div>
 
       <div className="u3-pay-total"><span>Total</span><strong>{slot.price} €</strong></div>
-      <p className="u3-pay-note">Dont {Math.round(slot.price * 0.18)} € de frais de service. Annulation gratuite jusqu’à 24 h avant.</p>
+      <p className="u3-pay-note">Dont {Math.round(slot.price * 0.18)} € de frais de service. Rappel 24 h avant · annulation gratuite jusqu’à 24 h avant.</p>
 
       <button type="button" className="u3-btn u3-sheet-btn" onClick={onPay} disabled={paying}>
         {paying ? 'Paiement en cours…' : `Payer ${slot.price} €`} {!paying && <U3Arrow />}

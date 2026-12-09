@@ -6,6 +6,8 @@ import './u3.css'
 import './evol-v4.css'
 import './explorer5.css'
 import './eva5.css'
+import './evaChat.css'
+import './ux6.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

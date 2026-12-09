@@ -214,41 +214,59 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+  padding-top: 24px;
+  margin-bottom: 24px;
 }
-
-.u3 .hm-head-copy { min-width: 0; }
 
 .u3 .hm-title {
-  background: linear-gradient(104deg, #E8A6BC 0%, #F0B49E 48%, #6A3FE0 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.u3 .hm-hello { color: rgba(255, 255, 255, 0.36); }
-
-.u3 .hm-eva-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  max-width: 100%;
-  margin-top: 15px;
-  color: rgba(255, 255, 255, 0.43);
-  font-size: 10px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+  padding: 0 0 8px;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #A0A0B5;
+  font-family: var(--u3-disp);
+  font-size: clamp(32px, 8.8vw, 38px);
   font-weight: 400;
-  letter-spacing: -0.002em;
+  line-height: 1.12;
+  letter-spacing: -0.05em;
 }
 
-.u3 .hm-eva-line span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.u3 .hm-hello {
+  display: inline;
+  color: #A0A0B5;
+  font-size: 0.86em;
+  font-weight: 400;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-.u3 .hm-eva-line .eva5-orb { width: 18px !important; height: 18px !important; }
+.u3 .hm-name {
+  background: linear-gradient(100deg, #6A3FE0 0%, #8A5CF0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  padding-bottom: 3px;
+}
 
-.u3 .hm-bell {
+.u3 .hm-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.u3 .hm-bell,
+.u3 .hm-settings {
   position: relative;
   display: grid;
   place-items: center;
@@ -263,7 +281,8 @@
   transition: background 0.18s ease, color 0.18s ease;
 }
 
-.u3 .hm-bell:hover { background: rgba(255, 255, 255, 0.075); color: #FFFFFF; }
+.u3 .hm-bell:hover,
+.u3 .hm-settings:hover { background: rgba(255, 255, 255, 0.075); color: #FFFFFF; }
 
 .u3 .hm-bell-dot {
   position: absolute;
@@ -277,14 +296,38 @@
 }
 
 .u3 .hm-quote {
-  background:
-    linear-gradient(138deg, rgba(255, 255, 255, 0.045), rgba(240, 180, 158, 0.035) 52%, rgba(106, 63, 224, 0.09));
+  position: relative;
+  overflow: hidden;
+  padding: 28px 24px 26px;
+  background: linear-gradient(135deg, rgba(232, 166, 188, 0.10), rgba(240, 180, 158, 0.03) 55%, rgba(106, 63, 224, 0.10));
 }
 
-.u3 .hm-priority {
-  background:
-    radial-gradient(120% 100% at 50% 0%, rgba(240, 180, 158, 0.075), transparent 64%),
-    rgba(255, 255, 255, 0.032);
+.u3 .hm-quote::before {
+  content: '';
+  position: absolute;
+  top: -48px;
+  right: -34px;
+  width: 190px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(232, 166, 188, 0.20), transparent 72%);
+  filter: blur(22px);
+  pointer-events: none;
+}
+
+.u3 .hm-quote > * { position: relative; z-index: 1; }
+
+.u3 .hm-quote blockquote {
+  max-width: 25ch;
+  font-size: 18px;
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+}
+
+.u3 .hm-quote figcaption {
+  margin-top: 18px;
+  color: #A0A0B5;
+  font-size: 10px;
 }
 
 .u3 .hm-session {
@@ -292,10 +335,6 @@
     radial-gradient(120% 100% at 50% 0%, rgba(240, 180, 158, 0.055), transparent 64%),
     rgba(255, 255, 255, 0.032);
 }
-
-.u3 .hm-trend.is-down { color: #E7C39A; }
-
-.u3 .hm-metrics-block { margin-top: 64px; }
 
 .u3 .hm-evolution-block { margin-top: 27px; }
 
@@ -497,7 +536,7 @@
 .u3 .onb4-health-actions { gap: 9px; }
 
 .u3 .onb4-main-health + .onb4-foot .onb4-btn.is-primary {
-  background: linear-gradient(135deg, #6A3FE0 0%, #8A5CF0 56%, #B49CFF 100%);
+  background: linear-gradient(135deg, #E8A6BC 0%, #F0B49E 48%, #6A3FE0 100%);
 }
 
 .u3 .onb4-btn.is-secondary {
@@ -763,6 +802,372 @@
 .eva-nochat-panel .eva-cardmsg { max-width: 390px; margin: 24px auto 0; }
 
 /* ============================================================
+   ACCUEIL — bloc score santé, carte activité, cartes verre
+   ============================================================ */
+
+.u3 .hm-health-score {
+  margin: 2px 0 28px;
+}
+
+.u3 .hm-score-line {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: #FFFFFF;
+  font-family: var(--u3-sans);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.u3 .hm-score-line strong {
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.075em;
+  font-variant-numeric: tabular-nums;
+}
+
+.u3 .hm-score-line span {
+  color: #A0A0B5;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.u3 .hm-score-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 11px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+
+.u3 .hm-score-trend {
+  color: #FFFFFF;
+  font-size: 14px;
+  line-height: 0;
+}
+
+.u3 .hm-score-label {
+  display: block;
+  margin-top: 10px;
+  color: #A0A0B5;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.008em;
+}
+
+.u3 .hm-day-card {
+  margin-top: 18px;
+  padding: 24px;
+  border: 0;
+  border-radius: 32px;
+  background: linear-gradient(135deg, #E8A6BC 0%, #F0B49E 50%, #6A3FE0 100%);
+  box-shadow: none;
+  color: #FFFFFF;
+}
+
+.u3 .hm-day-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.u3 .hm-day-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #FFFFFF;
+}
+
+.u3 .hm-day-title {
+  min-width: 0;
+  margin: 0;
+  color: #FFFFFF;
+  font-family: var(--u3-sans);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+}
+
+.u3 .hm-day-value {
+  position: relative;
+  margin-top: 18px;
+  color: #FFFFFF;
+  font-family: var(--u3-sans);
+  font-size: 96px;
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.075em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.u3 .hm-day-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.u3 .hm-day-band {
+  margin-top: 24px;
+}
+
+.u3 .hm-day-bars {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  align-items: end;
+  height: 28px;
+}
+
+.u3 .hm-day-bar {
+  justify-self: center;
+  width: 2px;
+  min-height: 6px;
+  border: 0;
+  border-radius: 1px;
+  background: #FFFFFF;
+  opacity: 0.25;
+}
+
+.u3 .hm-day-bar.is-active {
+  opacity: 1;
+}
+
+.u3 .hm-day-hours {
+  position: relative;
+  height: 12px;
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.u3 .hm-day-hours span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.u3 .hm-day-hours span:first-child { transform: none; }
+.u3 .hm-day-hours span:last-child { transform: translateX(-100%); }
+
+.u3 .hm-health-mini {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.u3 .hm-health-mini-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 102px;
+  padding: 16px;
+  border: 0;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(20px) saturate(1.12);
+  backdrop-filter: blur(20px) saturate(1.12);
+}
+
+.u3 .hm-health-mini-label {
+  display: block;
+  color: #A0A0B5;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+}
+
+.u3 .hm-health-mini-value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 10px;
+  color: #FFFFFF;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.u3 .hm-health-mini-value em {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.u3 .hm-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.u3 .u3-booking-reminder {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.u3 .u3-booking-reminder > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.u3 .u3-booking-reminder p { display: flex; flex-direction: column; gap: 2px; }
+.u3 .u3-booking-reminder strong { font-size: 11px; font-weight: 600; color: #FFFFFF; }
+.u3 .u3-booking-reminder em { font-style: normal; font-size: 9.5px; line-height: 1.4; color: #A0A0B5; }
+.u3 .u3-booking .u3-mini-coach { border: 0; background: rgba(255, 255, 255, 0.04); }
+.u3 .u3-slot { border: 0; background: rgba(255, 255, 255, 0.04); }
+.u3 .u3-slot.is-on { border: 0; background: rgba(106, 63, 224, 0.16); }
+.u3 .u3-checkin { border: 0; background: rgba(255, 255, 255, 0.035); }
+.u3 .u3-feel { border: 0; background: rgba(255, 255, 255, 0.045); }
+.u3 .u3-feel.is-on { border: 0; background: rgba(106, 63, 224, 0.18); }
+.u3 .u3-checkin textarea { border: 0; background: rgba(255, 255, 255, 0.045); }
+
+.u3 .ev-domain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0 4px;
+}
+
+.u3 .ev-domain-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #A0A0B5;
+  font-family: var(--u3-sans);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.u3 .ev-domain-chips button:hover { background: rgba(255, 255, 255, 0.075); color: #FFFFFF; }
+
+.u3 .u3-quiet-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+/* Navigation flottante : icônes seules, caméra au centre. */
+
+.u3 .u3-nav {
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 28px;
+  background: rgba(16, 16, 26, 0.80);
+  -webkit-backdrop-filter: blur(24px) saturate(1.14);
+  backdrop-filter: blur(24px) saturate(1.14);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.32);
+}
+
+.u3 .u3-nav6 {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: center;
+  gap: 0;
+}
+
+.u3 .u3-nav6 .u3-nav-btn {
+  flex: none;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.54);
+}
+
+.u3 .u3-nav6 .u3-nav-btn.is-on { background: transparent; color: #FFFFFF; }
+
+.u3 .u3-nav6 .u3-nav-btn.is-on::after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: linear-gradient(100deg, #6A3FE0, #8A5CF0);
+}
+
+.u3 .u3-nav6 .u3-cam-btn {
+  min-height: 46px;
+  padding: 0;
+}
+
+.u3 .u3-nav6 .u3-cam-btn > span {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 8px 20px rgba(106, 63, 224, 0.26);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u3 .hm-day-value { transition: none; }
+}
+
+/* ============================================================
    EXPLORER & PROFIL — présence réduite en haut à droite
    ============================================================ */
 
@@ -869,3 +1274,114 @@
   .u3 .ev-domain-value { max-width: 94px; }
   .u3 .onb4-health-title { font-size: 23px; }
 }
+
+/* Boutons principaux : surface noire unie, sans dégradé. */
+.u3 .u3-btn:not(.is-secondary):not(.is-ghost):not(:disabled),
+.u3 .xp6-footer .xp6-cta,
+.u3 .onb4-btn.is-primary,
+.u3 .onb4-main-health + .onb4-foot .onb4-btn.is-primary,
+.welcome-v4 .wv4-submit,
+.c2-phone .c2-btn:not(.c2-btn-quiet):not(:disabled) {
+  background: #141420;
+  background-image: none;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+.u3 .u3-btn:not(.is-secondary):not(.is-ghost):not(:disabled):hover,
+.u3 .xp6-footer .xp6-cta:hover,
+.u3 .onb4-btn.is-primary:hover,
+.u3 .onb4-main-health + .onb4-foot .onb4-btn.is-primary:hover,
+.welcome-v4 .wv4-submit:hover,
+.c2-phone .c2-btn:not(.c2-btn-quiet):not(:disabled):hover {
+  background: #1B1B28;
+  background-image: none;
+  box-shadow: none;
+  filter: none;
+}
+
+html:not(.dark) .welcome-v4 .wv4-submit,
+html:not(.dark) .welcome-v4 .wv4-submit:hover {
+  box-shadow: none;
+}
+
+/* Le bouton caméra est aussi une action : même noir uni. */
+.u3 .u3-cam-btn > span,
+.u3 .u3-nav4 .u3-cam-btn > span,
+.u3 .u3-nav6 .u3-cam-btn > span {
+  background: #141420;
+  background-image: none;
+  box-shadow: none;
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Évolution : un repère et un seul mode de lecture par domaine. */
+.u3 .ev-carnet-head {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.u3 .ev-carnet-head > div { min-width: 0; }
+
+.u3 .ev-domain-block { margin-top: 22px; }
+.u3 .ev-domain-list { margin-top: 6px; }
+
+.u3 .ev-domain-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 48px auto 12px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--u3-line);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.u3 .ev-domain-row:last-child { border-bottom: 0; }
+.u3 .ev-domain-row:active { transform: scale(0.99); }
+.u3 .ev-domain-row .u3-domain-row-label { min-width: 0; }
+.u3 .ev-domain-row .u3-domain-row-value { justify-self: end; white-space: nowrap; }
+
+.u3 .ev-mode {
+  display: block;
+  width: 48px;
+  height: 28px;
+}
+
+.u3 .ev-mode svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.u3 .ev-mode-track {
+  fill: none;
+  stroke: var(--u3-line-2);
+  stroke-width: 3;
+}
+
+.u3 .ev-mode-value {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.u3 .ev-mode-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u3 .ev-mode-fill { fill: currentColor; }
+
+.u3 .ev-weight-home { margin: 0 0 10px; }

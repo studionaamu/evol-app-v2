@@ -1,0 +1,487 @@
+/* ============================================================
+   UX6 — structure seule : accueil, évolution, carnet, profil, caméra.
+   Aucune couleur, police ni effet de la direction artistique n'est
+   redéfini ici : uniquement des tokens et des mises en page.
+   ============================================================ */
+
+/* ---------- Accueil : score sur une ligne + pilule ---------- */
+
+.u3 .hm-score-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.u3 .hm-score-row .hm-score-pill {
+  margin-top: 0;
+}
+
+.u3 .hm-score-row + .hm-score-label {
+  margin-top: 8px;
+}
+
+/* Citation : carte compacte, deux lignes maximum avec points de suspension,
+   pour garder les deux mini-cartes au-dessus de la barre flottante. */
+.u3 .hm-quote {
+  padding: 16px 20px 14px;
+}
+
+.u3 .hm-quote .hm-quote-mark {
+  position: absolute;
+}
+
+.u3 .hm-quote figcaption {
+  margin-top: 10px;
+}
+
+.u3 .hm-quote blockquote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Témoignages : format court vertical, plusieurs visibles, indicateur visible. */
+.u3 .hm-testimonials-block {
+  margin-top: 26px;
+}
+
+.u3 .hm-testimonials {
+  display: flex;
+  flex-direction: column;
+  max-height: 184px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--u3-line);
+  border-radius: var(--u3-r);
+  background: var(--u3-field);
+  color: var(--u3-dim);
+  scrollbar-width: thin;
+  scrollbar-color: currentColor transparent;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+.u3 .hm-testimonials::-webkit-scrollbar {
+  width: 3px;
+}
+
+.u3 .hm-testimonials::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.u3 .hm-testimonials::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.u3 .hm-testimonial {
+  flex: none;
+  margin: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--u3-line);
+}
+
+.u3 .hm-testimonial:last-child {
+  border-bottom: 0;
+}
+
+.u3 .hm-testimonial blockquote {
+  color: var(--u3-ink);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.u3 .hm-testimonial figcaption {
+  margin-top: 3px;
+  color: var(--u3-dim);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+/* ---------- Évolution : coachs suivis ---------- */
+
+.u3 .ev-coach-head {
+  margin-top: 10px;
+}
+
+.u3 .ev-coach-head .v4-coach-filter {
+  margin-top: 0;
+}
+
+.u3 .ev-coach-note {
+  margin-top: 6px;
+  color: var(--u3-dim);
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.u3 .ev-coach-empty {
+  margin-top: 10px;
+}
+
+/* ---------- Évolution : grille des domaines ---------- */
+
+.u3 .ev-domain-block {
+  margin-top: 24px;
+}
+
+.u3 .ev-domain-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.u3 .ev-domain-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 108px;
+  padding: 14px;
+  border: 1px solid var(--u3-line);
+  border-radius: 18px;
+  background: var(--u3-surface);
+  color: var(--u3-ink);
+  text-align: left;
+  transition: opacity 0.2s ease;
+}
+
+.u3 .ev-domain-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--u3-muted);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.u3 .ev-domain-tile-value {
+  margin-top: 4px;
+  color: var(--u3-ink);
+  font-family: var(--u3-disp);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+
+.u3 .ev-domain-tile-value em {
+  margin-left: 2px;
+  color: var(--u3-dim);
+  font-family: var(--u3-sans);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.u3 .ev-domain-tile .ev-mode {
+  margin-top: auto;
+}
+
+.u3 .ev-domain-tile.is-dim {
+  opacity: 0.35;
+}
+
+.u3 .ev-add-domain {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px dashed var(--u3-line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--u3-muted);
+  font-size: 11.5px;
+}
+
+/* ---------- Évolution : carnet en bas ---------- */
+
+.u3 .ev-book {
+  margin-top: 26px;
+}
+
+.u3 .ev-book-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 0 8px;
+  color: var(--u3-ink);
+  text-align: left;
+}
+
+.u3 .ev-book-head strong {
+  font-family: var(--u3-disp);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Carnet d'évolution plein écran ---------- */
+
+.u3 .ev-journal-scroll {
+  padding-top: calc(22px + env(safe-area-inset-top));
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+}
+
+.u3 .ev-journal-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.u3 .ev-journal-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+
+.u3 .ev-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--u3-line);
+  border-radius: 14px;
+  background: var(--u3-field);
+}
+
+.u3 .ev-filter select {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--u3-ink);
+  font-family: var(--u3-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.u3 .ev-filter select:focus {
+  outline: none;
+}
+
+.u3 .ev-month-group {
+  margin-top: 16px;
+}
+
+.u3 .ev-month {
+  margin: 0 0 2px;
+  color: var(--u3-ink);
+  font-family: var(--u3-disp);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.u3 .ev-journal-empty {
+  margin-top: 12px;
+}
+
+/* ---------- Profil : une seule page ---------- */
+
+.u3 .ev-edit-toggle {
+  flex: none;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+/* La barre flottante ne recouvre jamais la dernière ligne du profil. */
+.u3 .u3-profile .u3-scroll {
+  padding-bottom: calc(118px + env(safe-area-inset-bottom));
+}
+
+.u3 .ev-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.u3 .ev-profile-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 12px 6px;
+  border: 1px solid var(--u3-line);
+  border-radius: 16px;
+  background: var(--u3-field);
+}
+
+.u3 .ev-profile-stat strong {
+  color: var(--u3-ink);
+  font-family: var(--u3-disp);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.u3 .ev-profile-stat em {
+  color: var(--u3-dim);
+  font-size: 9.5px;
+  font-style: normal;
+  line-height: 1.3;
+}
+
+.u3 .ev-section-label {
+  display: block;
+  margin: 22px 0 8px;
+}
+
+.u3 .ev-section-card {
+  margin-top: 0;
+}
+
+.u3 .ev-goal-hint {
+  margin-top: 8px;
+}
+
+.u3 .ev-profile-domains {
+  margin-top: 16px;
+}
+
+/* Une feuille ouverte couvre la navigation : aucune barre ne recouvre le dernier choix. */
+.phone.u3:has(.u3-sheet-backdrop) > .u3-nav {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Caméra : deux choix + fermer ---------- */
+
+.u3 .v4-immersive.is-full {
+  height: 100%;
+  border-radius: 0;
+}
+
+.u3 .ev-capture-choices {
+  margin-top: 0;
+}
+
+.u3 .ev-capture-close {
+  margin-top: 14px;
+}
+
+.u3 .ev-text-entry {
+  display: block;
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* ---------- Metrics : lecture immédiate ---------- */
+
+.u3 .hm-health-mini-card {
+  justify-content: space-between;
+}
+
+.u3 .hm-health-mini-value,
+.u3 .ev-domain-tile-value,
+.u3 .ev-profile-stat strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Fluidité : apparition progressive des blocs ---------- */
+
+.u3 .hm-home .hm-scroll > *,
+.u3 .u3-carnet .u3-scroll > section,
+.u3 .u3-profile .u3-scroll > section {
+  animation: evRevealV4 0.46s cubic-bezier(0.22, 0.8, 0.24, 1) both !important;
+}
+
+.u3 .hm-home .hm-scroll > :nth-child(2) { animation-delay: 0.04s !important; }
+.u3 .hm-home .hm-scroll > :nth-child(3) { animation-delay: 0.08s !important; }
+.u3 .hm-home .hm-scroll > :nth-child(4) { animation-delay: 0.12s !important; }
+.u3 .hm-home .hm-scroll > :nth-child(5) { animation-delay: 0.16s !important; }
+.u3 .hm-home .hm-scroll > :nth-child(6) { animation-delay: 0.2s !important; }
+
+.u3 .u3-carnet .u3-scroll > section:nth-of-type(2),
+.u3 .u3-profile .u3-scroll > section:nth-of-type(2) { animation-delay: 0.05s !important; }
+
+.u3 .u3-carnet .u3-scroll > section:nth-of-type(3),
+.u3 .u3-profile .u3-scroll > section:nth-of-type(3) { animation-delay: 0.1s !important; }
+
+.u3 .u3-carnet .u3-scroll > section:nth-of-type(4),
+.u3 .u3-profile .u3-scroll > section:nth-of-type(4) { animation-delay: 0.14s !important; }
+
+.u3 .u3-carnet .u3-scroll > section:nth-of-type(5),
+.u3 .u3-profile .u3-scroll > section:nth-of-type(5) { animation-delay: 0.18s !important; }
+
+.u3 .u3-carnet .u3-scroll > section:nth-of-type(6),
+.u3 .u3-profile .u3-scroll > section:nth-of-type(6) { animation-delay: 0.22s !important; }
+
+/* ---------- Réactions au toucher : légères, jamais brusques ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .u3 .ev-domain-tile,
+  .u3 .ev-add-domain,
+  .u3 .v4-coach-chip,
+  .u3 .ev-book-head,
+  .u3 .hm-evolution-row,
+  .u3 .u3-capture-choice,
+  .u3 .ev-filter {
+    transition: transform 0.18s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.18s ease;
+  }
+
+  .u3 .ev-domain-tile:active,
+  .u3 .ev-add-domain:active,
+  .u3 .v4-coach-chip:active,
+  .u3 .ev-book-head:active,
+  .u3 .hm-evolution-row:active,
+  .u3 .u3-capture-choice:active,
+  .u3 .ev-filter:active {
+    transform: scale(0.985);
+  }
+
+  .u3 .u3-profile .u3-setting-row {
+    transition: opacity 0.18s ease;
+  }
+
+  .u3 .u3-profile .u3-setting-row:active {
+    opacity: 0.72;
+  }
+}
+
+/* ---------- Mouvement réduit ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .u3 .hm-testimonials {
+    scroll-behavior: auto;
+  }
+
+  .u3 .hm-home .hm-scroll > *,
+  .u3 .u3-carnet .u3-scroll > section,
+  .u3 .u3-profile .u3-scroll > section {
+    animation: none !important;
+  }
+
+  .u3 .ev-domain-tile,
+  .u3 .ev-add-domain,
+  .u3 .v4-coach-chip,
+  .u3 .ev-book-head,
+  .u3 .hm-evolution-row,
+  .u3 .u3-capture-choice,
+  .u3 .ev-filter,
+  .u3 .u3-profile .u3-setting-row {
+    transition: none !important;
+  }
+
+  .u3 .v4-immersive-backdrop,
+  .u3 .v4-immersive {
+    animation: none !important;
+  }
+}
