@@ -2,17 +2,17 @@ import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from 'r
 import { Icon } from './Icon'
 import { COACHES, COACH_CLIENTS } from './data'
 import { AgendaScreen, useAgendaModel } from './coachAgenda'
-import { EvaCard, EvaOrb } from './Eva'
+import { EvaOrb } from './Eva'
 import { useStore, type CoacheeBooking, type CoacheeShare, type CoacheeTandem } from './store'
 import { haptic } from './haptics'
-import { readCoachSetup, saveCoachStep } from './session'
+import { saveCoachStep } from './session'
 
 /* ============================================================
    EVOL COACH — v2
    Sept écrans, une action par écran, beaucoup d'air.
    ============================================================ */
 
-type Step = 'choose' | 'verify' | 'profile' | 'agenda' | 'home' | 'student' | 'messages' | 'clients' | 'business' | 'contents'
+type Step = 'verify' | 'profile' | 'agenda' | 'home' | 'student' | 'messages' | 'clients' | 'business' | 'contents'
 type Tab = 'home' | 'agenda' | 'clients' | 'messages' | 'profile'
 type StudentId = 'alex' | 'sofia' | 'leila'
 type ClientScope = 'solo' | 'group'
@@ -260,21 +260,17 @@ const INITIAL_MESSAGES: Record<StudentId, Message[]> = {
    Racine
    ============================================================ */
 
-export function CoachV2({ onExit, onFindCoach }: {
+export function CoachV2({ onExit }: {
   onExit: () => void
-  onFindCoach: () => void
   entry?: 'choose' | 'agenda'
 }) {
   /* Démo ancrée sur la semaine type de l’agenda : lundi 8 juin, 9 h. */
   const [today] = useState(() => parseIso('2026-06-08'))
-  const [step, setStep] = useState<Step>(() => {
-    const setup = readCoachSetup()
-    return setup?.done ? 'home' : setup?.step ?? 'choose'
-  })
+  const [step, setStep] = useState<Step>('home')
   const [verified, setVerified] = useState(false)
   const [stripe, setStripe] = useState<StripeState>('idle')
   const [published, setPublished] = useState(true)
-  const [bio, setBio] = useState('Coach sportive depuis 8 ans, je vous aide à retrouver force et mobilité sans douleur, à votre rythme.')
+  const [bio, setBio] = useState('Coach sportive depuis 8 ans, je vous aide à retrouver force et mobilité, sans douleur et à votre rythme.')
   const [specs, setSpecs] = useState<Spec[]>(['Force', 'Mobilité'])
   const [format, setFormat] = useState<Format>('Les deux')
   const [price, setPrice] = useState('65')
@@ -516,19 +512,15 @@ export function CoachV2({ onExit, onFindCoach }: {
         onChange={onDocFile}
       />
 
-      {step === 'choose' && (
-        <ChooseScreen onCoach={() => setStep('verify')} onFindCoach={onFindCoach} onExit={onExit} />
-      )}
-
       {step === 'verify' && (
         <VerifyScreen
           verified={verified}
           stripe={stripe}
           docs={docs}
-          onBack={() => setStep('choose')}
+          onBack={() => setStep('profile')}
           onConnect={() => setStripe('connecting')}
           onPickDoc={pickDoc}
-          onContinue={() => setStep('profile')}
+          onContinue={() => setStep('home')}
         />
       )}
 
@@ -547,7 +539,10 @@ export function CoachV2({ onExit, onFindCoach }: {
           published={published}
           canPublish={canPublish}
           onPublish={publish}
+          verified={verified}
+          stripe={stripe}
           contentSummary={`${contents.length} contenus · ${contents.filter(c => !c.published).length} brouillon${contents.filter(c => !c.published).length > 1 ? 's' : ''}`}
+          onOpenVerification={() => setStep('verify')}
           onOpenContents={() => setStep('contents')}
           onOpenBusiness={() => setStep('business')}
           onOpenInvite={() => setInviteOpen(true)}
@@ -767,51 +762,6 @@ export function CoachV2({ onExit, onFindCoach }: {
    1 · Onboarding — le choix
    ============================================================ */
 
-function ChooseScreen({ onCoach, onFindCoach, onExit }: {
-  onCoach: () => void
-  onFindCoach: () => void
-  onExit: () => void
-}) {
-  return (
-    <div className="c2-screen c2-choose">
-      <header className="c2-choose-head">
-        <span className="c2-wordmark">EVOL</span>
-        <button type="button" className="c2-icon" onClick={onExit} aria-label="Fermer l’espace coach">
-          <Icon name="close" size={18} />
-        </button>
-      </header>
-
-      <div className="c2-choose-body">
-        <span className="c2-eyebrow">ESPACE COACH</span>
-        <h1>Commençons<br />par vous.</h1>
-        <p>Gérez votre clientèle et vos créneaux. Un espace calme, pensé pour le terrain.</p>
-
-        <div className="c2-choices">
-          <button type="button" className="c2-choice is-accent" onClick={onCoach}>
-            <span className="c2-choice-ico"><Icon name="activity" size={20} strokeWidth={1.9} /></span>
-            <span className="c2-choice-copy">
-              <strong>Je suis coach</strong>
-              <span>Gérer mes élèves et mes créneaux</span>
-            </span>
-            <Icon name="arrow-right" size={18} />
-          </button>
-
-          <button type="button" className="c2-choice" onClick={onFindCoach}>
-            <span className="c2-choice-ico"><Icon name="search" size={19} strokeWidth={1.9} /></span>
-            <span className="c2-choice-copy">
-              <strong>Je cherche un coach</strong>
-              <span>Trouver le bon accompagnement</span>
-            </span>
-            <Icon name="arrow-right" size={18} />
-          </button>
-        </div>
-      </div>
-
-      <p className="c2-choose-foot">Vous pourrez changer d’espace à tout moment.</p>
-    </div>
-  )
-}
-
 /* ============================================================
    2 · Vérification
    ============================================================ */
@@ -830,14 +780,14 @@ function VerifyScreen({ verified, stripe, docs, onBack, onConnect, onPickDoc, on
       <C2Bar
         title="Vérification"
         onBack={onBack}
-        right={<span className="c2-step">1 / 2</span>}
+        right={<span className="c2-step">Après la découverte</span>}
       />
 
       <main className="c2-scroll c2-page">
         <div className="c2-page-head">
           <span className="c2-eyebrow">VÉRIFICATION</span>
-          <h1>Une vérification,<br />puis vous êtes visible.</h1>
-          <p>Trois éléments suffisent. Vos documents ne sont jamais partagés avec vos élèves.</p>
+          <h1>Une vérification,<br />quand vous voulez.</h1>
+          <p>Votre espace est déjà ouvert. Complétez ces éléments quand vous êtes prêt. Vos documents ne sont jamais partagés avec vos élèves.</p>
         </div>
 
         <section className={'c2-status' + (verified ? ' is-ok' : '')} aria-live="polite">
@@ -905,7 +855,7 @@ function VerifyScreen({ verified, stripe, docs, onBack, onConnect, onPickDoc, on
 
       <div className="c2-actionbar">
         <button type="button" className="c2-btn" disabled={!verified} onClick={onContinue}>
-          {verified ? 'Continuer vers mon profil' : 'Reliez Stripe pour continuer'}
+          {verified ? 'Retour à mon espace' : 'Reliez Stripe pour continuer'}
           {verified && <Icon name="arrow-right" size={17} />}
         </button>
         <p className="c2-cta-hint"><Icon name="lock" size={12} /> Données chiffrées · conservées en Europe.</p>
@@ -918,7 +868,7 @@ function VerifyScreen({ verified, stripe, docs, onBack, onConnect, onPickDoc, on
    3 · Profil coach
    ============================================================ */
 
-function ProfileScreen({ photo, onPhoto, bio, setBio, specs, toggleSpec, format, setFormat, price, setPrice, published, canPublish, onPublish, contentSummary, onOpenContents, onOpenBusiness, onOpenInvite, onBack, onExit }: {
+function ProfileScreen({ photo, onPhoto, bio, setBio, specs, toggleSpec, format, setFormat, price, setPrice, published, canPublish, onPublish, verified, stripe, contentSummary, onOpenVerification, onOpenContents, onOpenBusiness, onOpenInvite, onBack, onExit }: {
   photo: string
   onPhoto: (src: string) => void
   bio: string
@@ -932,7 +882,10 @@ function ProfileScreen({ photo, onPhoto, bio, setBio, specs, toggleSpec, format,
   published: boolean
   canPublish: boolean
   onPublish: () => void
+  verified: boolean
+  stripe: StripeState
   contentSummary: string
+  onOpenVerification: () => void
   onOpenContents: () => void
   onOpenBusiness: () => void
   onOpenInvite: () => void
@@ -955,7 +908,7 @@ function ProfileScreen({ photo, onPhoto, bio, setBio, specs, toggleSpec, format,
         onBack={onBack}
         right={published
           ? <span className="c2-pill is-live">Publié</span>
-          : <span className="c2-step">2 / 2</span>}
+          : <span className="c2-step">Brouillon</span>}
       />
 
       <main className="c2-scroll c2-page c2-profile">
@@ -972,10 +925,10 @@ function ProfileScreen({ photo, onPhoto, bio, setBio, specs, toggleSpec, format,
           </div>
 
           <label className="c2-bio">
-            <span className="c2-field-label">Bio courte <em>{bio.length} / 160</em></span>
+            <span className="c2-field-label">Bio courte <em>{bio.length} / 120</em></span>
             <textarea
               value={bio}
-              maxLength={160}
+              maxLength={120}
               rows={2}
               onChange={e => setBio(e.target.value)}
               placeholder="Votre approche, en deux phrases."
@@ -1042,6 +995,17 @@ function ProfileScreen({ photo, onPhoto, bio, setBio, specs, toggleSpec, format,
               <span>€</span>
             </div>
           </div>
+        </section>
+
+        <section className="c2-verify-card" aria-label="Vérification du compte">
+          <span className={'c2-verify-ico' + (verified ? ' is-ok' : '')}>
+            <Icon name={verified ? 'shield' : 'clock'} size={17} strokeWidth={2} />
+          </span>
+          <span className="c2-verify-copy">
+            <strong>{verified ? 'Compte vérifié' : 'Vérification du compte'}</strong>
+            <em>{verified ? 'Diplômes, assurance et paiements à jour.' : stripe === 'on' ? 'Diplômes et assurance validés. Paiements reliés.' : 'Diplômes, assurance et Stripe, quand vous le souhaitez.'}</em>
+          </span>
+          <button type="button" onClick={onOpenVerification}>{verified ? 'Voir' : 'Compléter'}</button>
         </section>
 
         {published && (
@@ -1119,8 +1083,6 @@ function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone
   onOpenInvite: () => void
   onProfile: () => void
 }) {
-  const [evaHidden, setEvaHidden] = useState(false)
-
   return (
     <div className="c2-screen">
       <main className="c2-scroll c2-home">
@@ -1188,21 +1150,18 @@ function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone
           </div>
         </section>
 
-        {!evaHidden && (
-          <EvaCard
-            title={synthPending > 0 ? 'Synthèse prête' : 'Synthèses à jour'}
-            body={
-              synthPending > 0
+        <button type="button" className="c2-loyalty c2-synth-card" onClick={onOpenEva}>
+          <span className="c2-loyalty-ico"><Icon name="sparkle" size={16} /></span>
+          <span>
+            <strong>{synthPending > 0 ? 'Synthèses à relire' : 'Synthèses à jour'}</strong>
+            <em>
+              {synthPending > 0
                 ? `${synthPending} séance${synthPending > 1 ? 's' : ''} à relire. ${adminDone ? 'Le back-office est à jour.' : '1 facture attend votre accord.'}`
-                : adminDone ? 'Aucune décision en attente.' : '1 facture attend votre accord.'
-            }
-            actions={[
-              { label: synthPending > 0 ? 'Relire' : 'Ouvrir', primary: true, onClick: onOpenEva },
-              { label: 'Plus tard', onClick: () => setEvaHidden(true) },
-            ]}
-            coachControl
-          />
-        )}
+                : adminDone ? 'Aucune décision en attente.' : '1 facture attend votre accord.'}
+            </em>
+          </span>
+          <Icon name="chevron-right" size={15} />
+        </button>
 
         <button type="button" className="c2-loyalty" onClick={onOpenInvite}>
           <span className="c2-loyalty-ico"><Icon name="users" size={16} /></span>

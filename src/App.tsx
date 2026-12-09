@@ -162,7 +162,6 @@ function Shell() {
     <CoachV2
       entry={coachEntry}
       onExit={() => { setRole('coache'); reset(); setCoachEntry('choose'); setPhase('welcome') }}
-      onFindCoach={() => { setRole('coache'); setCoachEntry('choose'); setPhase('coachee') }}
     />
   )
 

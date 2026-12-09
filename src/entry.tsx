@@ -106,10 +106,10 @@ export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
 
           <div className="wv4-sep"><span>ou</span></div>
           <div className="wv4-social">
-            <button type="button" className="wv4-social-btn" onClick={() => onLogin()} aria-label="Se connecter avec Apple">
+            <button type="button" className="wv4-social-btn" onClick={onSignup} aria-label="Se connecter avec Apple">
               <AppleIcon size={17} /><span>Apple</span>
             </button>
-            <button type="button" className="wv4-social-btn" onClick={() => onLogin()} aria-label="Se connecter avec Google">
+            <button type="button" className="wv4-social-btn" onClick={onSignup} aria-label="Se connecter avec Google">
               <GoogleIcon size={16} /><span>Google</span>
             </button>
           </div>
@@ -120,7 +120,7 @@ export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
           <div className="wv4-links">
             <button type="button" onClick={onProgramme}>Programmes Evolia</button>
             <span aria-hidden>·</span>
-            <button type="button" onClick={onCoach}>vous êtes coach ? accéder à votre espace</button>
+            <button type="button" onClick={onCoach}>Vous êtes coach ? Accéder à votre espace</button>
           </div>
         </footer>
       </div>

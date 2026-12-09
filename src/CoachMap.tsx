@@ -4,14 +4,35 @@ import 'leaflet/dist/leaflet.css'
 
 /* ============================================================
    CARTE — fond sombre minimal autour de l'utilisateur
-   Tuiles Esri Dark Gray, épingles photo + tarif, point discret.
+   Tuiles sans libellés, halo de proximité, épingles photo.
    ============================================================ */
 
-const XP_LABELS = [
-  { name: 'Le Marais', lat: 48.8590, lng: 2.3625 },
-  { name: 'Bastille', lat: 48.8532, lng: 2.3698 },
-  { name: 'République', lat: 48.8674, lng: 2.3632 },
-]
+type PinEntry = { marker: L.Marker; latlng: L.LatLng }
+
+/**
+ * Garde les épingles lisibles : deux portraits ne se touchent jamais.
+ * La position géographique reste la référence ; seul l’affichage se décale
+ * de quelques pixels, en spirale, quand deux coachs sont trop proches.
+ */
+function spreadPins(map: L.Map, entries: PinEntry[]) {
+  const placed: { x: number; y: number }[] = []
+  const size = map.getSize()
+  entries.forEach(({ marker, latlng }) => {
+    const base = map.latLngToContainerPoint(latlng)
+    let point = { x: base.x, y: base.y }
+    for (let step = 0; step < 48; step += 1) {
+      const radius = step === 0 ? 0 : 62 * Math.sqrt(step)
+      const angle = step * 2.39996
+      const x = base.x + Math.cos(angle) * radius
+      const y = base.y + Math.sin(angle) * radius * 0.72
+      const inside = x >= 42 && x <= size.x - 42 && y >= 120 && y <= size.y - 150
+      const free = placed.every(other => Math.hypot(other.x - x, other.y - y) >= 62)
+      if (inside && free) { point = { x, y }; break }
+    }
+    placed.push(point)
+    marker.setLatLng(map.containerPointToLatLng([point.x, point.y]))
+  })
+}
 
 export type MapCoach = {
   id: string
@@ -36,11 +57,13 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
   const mapRef = useRef<L.Map | null>(null)
   const markersRef = useRef<L.LayerGroup | null>(null)
   const userRef = useRef<L.Marker | null>(null)
+  const radiusRef = useRef<L.Circle | null>(null)
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
   const onReadyRef = useRef(onReady)
   onReadyRef.current = onReady
-  const markerKey = coaches.map(c => `${c.id}:${c.price}:${c.photo}:${c.available ? 1 : 0}`).join('|')
+  const pinsRef = useRef<PinEntry[]>([])
+  const markerKey = coaches.map(c => `${c.id}:${c.price}:${c.photo}:${c.available ? 1 : 0}:${c.lat}:${c.lng}`).join('|')
 
   useEffect(() => {
     const host = hostRef.current
@@ -80,21 +103,17 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
     tiles.on('load', markReady)
     tiles.addTo(map)
 
-    XP_LABELS.forEach(label => {
-      const icon = L.divIcon({
-        className: 'xp5-city-label',
-        html: `<span class="xp5-city-label-inner">${label.name}</span>`,
-        iconSize: [0, 0],
-      })
-      L.marker([label.lat, label.lng], {
-        icon,
-        interactive: false,
-        keyboard: false,
-        zIndexOffset: -1000,
-      }).addTo(map)
-    })
-
     const fallback = window.setTimeout(markReady, 2600)
+
+    /* Halo de proximité : un seul cercle, très discret, autour de l'utilisateur. */
+    radiusRef.current = L.circle([center.lat, center.lng], {
+      radius: 1200,
+      color: 'rgba(232, 166, 188, 0.36)',
+      weight: 1,
+      fillColor: '#E8A6BC',
+      fillOpacity: 0.035,
+      interactive: false,
+    }).addTo(map)
 
     const userIcon = L.divIcon({
       className: 'xp5-user-marker',
@@ -112,6 +131,8 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
     markersRef.current = L.layerGroup().addTo(map)
     map.setView([center.lat, center.lng], 13.5, { animate: false })
     map.on('click', () => onSelectRef.current(null))
+    const handleZoom = () => spreadPins(map, pinsRef.current)
+    map.on('zoomend', handleZoom)
 
     const ro = new ResizeObserver(() => map.invalidateSize())
     ro.observe(host)
@@ -121,10 +142,13 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
       cancelled = true
       window.clearTimeout(fallback)
       ro.disconnect()
+      map.off('zoomend', handleZoom)
       map.remove()
       mapRef.current = null
       markersRef.current = null
       userRef.current = null
+      radiusRef.current = null
+      pinsRef.current = []
     }
     // Initialisation unique : les effets suivants synchronisent les épingles et la sélection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -134,16 +158,17 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
     const layer = markersRef.current
     if (!layer) return
     layer.clearLayers()
+    const nextPins: PinEntry[] = []
     coaches.forEach(c => {
       const icon = L.divIcon({
         className: 'xp5-marker',
         html:
           `<span class="xp5-pin${c.id === selectedId ? ' is-on' : ''}${c.available ? '' : ' is-off'}" data-coach="${c.id}">` +
           `<span class="xp5-pin-photo"><img src="${c.photo}" alt="" draggable="false" /></span>` +
-          `<span class="xp5-pin-price">${c.price} €</span>` +
+          `<span class="xp5-pin-tip" aria-hidden="true"></span>` +
           `</span>`,
-        iconSize: [62, 76],
-        iconAnchor: [31, 24],
+        iconSize: [56, 62],
+        iconAnchor: [28, 56],
       })
       const marker = L.marker([c.lat, c.lng], {
         icon,
@@ -155,6 +180,7 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
       })
       marker.on('click', () => onSelectRef.current(c.id))
       marker.addTo(layer)
+      nextPins.push({ marker, latlng: L.latLng(c.lat, c.lng) })
 
       const element = marker.getElement()
       if (element) {
@@ -168,6 +194,9 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
         })
       }
     })
+    pinsRef.current = nextPins
+    const map = mapRef.current
+    if (map) spreadPins(map, nextPins)
     // La signature évite de recréer les épingles quand seule la sélection change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markerKey])
@@ -187,6 +216,7 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
     const user = userRef.current
     if (!map || !user) return
     user.setLatLng([center.lat, center.lng])
+    radiusRef.current?.setLatLng([center.lat, center.lng])
     map.setView([center.lat, center.lng], map.getZoom(), { animate: false })
   }, [center.lat, center.lng])
 
