@@ -1940,6 +1940,16 @@ html.dark .u3 .v4-meal-adjust button { background: rgba(255, 255, 255, 0.08); }
 
 .u3 .eva-meal-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .u3 .eva-meal-meta .v4-photo-caption { margin-top: 12px; }
+.u3 .eva-meal-legal {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  color: var(--u3-dim);
+  font-size: 8.5px;
+  line-height: 1.4;
+}
+.u3 .eva-meal-legal svg { flex: none; margin-top: 1px; }
 
 .u3 .eva-meal-promises { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .u3 .eva-meal-promises span {

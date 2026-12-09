@@ -321,10 +321,17 @@
 
 .evl-legal {
   margin-top: 8px;
-  color: rgba(255, 255, 255, 0.26);
+  color: rgba(255, 255, 255, 0.42);
   font-size: 8.5px;
   line-height: 1.4;
   text-align: center;
+}
+
+.evl-legal-top {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin: 0 20px 6px;
 }
 
 /* ---------- fil de conversation ---------- */

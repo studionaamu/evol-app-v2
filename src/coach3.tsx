@@ -463,7 +463,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
     setNotice('Export prêt. Le fichier est dans vos téléchargements.')
   }
 
-  const pushJournal = (kind: JournalEntry['kind'], title: string, note?: string) => {
+  const pushJournal = (kind: JournalEntry['kind'], title: string, note?: string, origin?: string) => {
     const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
     setJournal(prev => [
       {
@@ -475,7 +475,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
         note,
         photo: kind === 'Transformation' ? capturePhoto ?? undefined : undefined,
         coach: kind === 'Repas' ? 'Nora Benali' : kind === 'Humeur' ? 'Camille Renard' : '',
-        origin: kind === 'Transformation' ? 'Photo' : 'Manuelle',
+        origin: origin ?? (kind === 'Transformation' ? 'Photo' : 'Manuelle'),
       },
       ...prev,
     ])
@@ -733,13 +733,16 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       {showNav && (
         <nav className="u3-nav u3-nav6" aria-label="Navigation principale">
           <button type="button" className={'u3-nav-btn' + (step === 'home' ? ' is-on' : '')} onClick={() => setStep('home')} aria-label="Accueil" aria-current={step === 'home' ? 'page' : undefined}>
-            <Icon name="home" size={20} strokeWidth={step === 'home' ? 2 : 1.7} />
+            <Icon name="home" size={20} strokeWidth={1.7} />
+            <span className="u3-nav-label">Accueil</span>
           </button>
           <button type="button" className={'u3-nav-btn' + (step === 'carnet' ? ' is-on' : '')} onClick={() => setStep('carnet')} aria-label="Évolution" aria-current={step === 'carnet' ? 'page' : undefined}>
-            <Icon name="activity" size={20} strokeWidth={step === 'carnet' ? 2 : 1.7} />
+            <Icon name="activity" size={20} strokeWidth={1.7} />
+            <span className="u3-nav-label">Évolution</span>
           </button>
           <button type="button" className={'u3-nav-btn' + (step === 'messages' ? ' is-on' : '')} onClick={() => setStep('messages')} aria-label="Messages" aria-current={step === 'messages' ? 'page' : undefined}>
-            <Icon name="chat" size={20} strokeWidth={step === 'messages' ? 2 : 1.7} />
+            <Icon name="chat" size={20} strokeWidth={1.7} />
+            <span className="u3-nav-label">Messages</span>
           </button>
           <button
             type="button"
@@ -752,13 +755,16 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
             onContextMenu={e => e.preventDefault()}
             aria-label="Prendre une photo. Appui long pour écrire une note."
           >
-            <span><Icon name="camera" size={22} strokeWidth={1.8} /></span>
+            <span><Icon name="camera" size={22} strokeWidth={1.7} /></span>
+            <span className="u3-nav-label">Photo</span>
           </button>
           <button type="button" className={'u3-nav-btn' + (step === 'explorer' ? ' is-on' : '')} onClick={() => setStep('explorer')} aria-label="Explorer" aria-current={step === 'explorer' ? 'page' : undefined}>
-            <Icon name="compass" size={20} strokeWidth={step === 'explorer' ? 2 : 1.7} />
+            <Icon name="compass" size={20} strokeWidth={1.7} />
+            <span className="u3-nav-label">Explorer</span>
           </button>
           <button type="button" className={'u3-nav-btn' + (step === 'profile' ? ' is-on' : '')} onClick={() => setStep('profile')} aria-label="Profil" aria-current={step === 'profile' ? 'page' : undefined}>
-            <Icon name="user" size={20} strokeWidth={step === 'profile' ? 2 : 1.7} />
+            <Icon name="user" size={20} strokeWidth={1.7} />
+            <span className="u3-nav-label">Profil</span>
           </button>
         </nav>
       )}
@@ -774,6 +780,12 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
             setMealOpen(true)
           }}
           onOpenJournal={() => { setEvaOpen(false); setStep('carnet') }}
+          onAddJournal={() => {
+            pushJournal('Séance', 'Synthèse de séance · renforcement', '45 min · 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12.', 'EVA')
+            setEvaOpen(false)
+            setStep('carnet')
+            setNotice('Synthèse ajoutée à votre carnet.')
+          }}
           onOpenExplorer={() => { setEvaOpen(false); setStep('explorer') }}
         />
       )}
@@ -1429,7 +1441,7 @@ function Home({
           <EvaAura size={34} />
           <span className="hm-eva-copy">
             <strong>EVA</strong>
-            <em>Une question ? Assiette, sommeil, énergie.</em>
+            <em>Votre synthèse de séance est prête.</em>
           </span>
           <U3Arrow size={13} />
         </button>
@@ -4524,6 +4536,8 @@ function MealSheet({ added, photo, autoAnalyze, onClose, onAdd, onSeeJournal }: 
       onClose={onClose}
       photoOverlay={photoOverlay}
     >
+      <p className="eva-meal-legal"><Icon name="shield" size={11} /> EVA informe et organise. Elle ne prescrit pas et ne pose aucun diagnostic médical.</p>
+
       <div className="eva-meal-meta">
         <span className="v4-photo-caption">
           <Icon name={state === 'done' ? 'check' : state === 'analyzing' ? 'sparkle' : 'camera'} size={12} />

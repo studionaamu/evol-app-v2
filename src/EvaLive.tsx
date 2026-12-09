@@ -7,7 +7,7 @@ import { haptic } from './haptics'
    Accueil, suggestions, composer, réponses et retours.
    ============================================================ */
 
-type ChipAction = 'meal' | 'journal' | 'explorer' | 'talk'
+type ChipAction = 'meal' | 'journal' | 'addJournal' | 'explorer' | 'talk'
 
 type Chip = { label: string; act: ChipAction; text?: string }
 
@@ -22,7 +22,7 @@ type Msg = {
 const VOICE_SAMPLE = 'J’ai mal dormi cette semaine et je manque d’énergie l’après-midi.'
 
 const HERO_PROMPTS = [
-  'Un dîner léger après ma séance ?',
+  'Prépare ma synthèse de séance',
   'Pourquoi je dors mal ?',
   'Je manque d’énergie l’après-midi.',
 ]
@@ -48,6 +48,17 @@ function evaAnswer(input: string): { text: string; chips?: Chip[] } {
       chips: [
         { label: 'Analyser une photo', act: 'meal' },
         { label: 'Ouvrir mon journal', act: 'journal' },
+      ],
+    }
+  }
+
+  if (/synth|bilan|résumé|resume/.test(t)) {
+    return {
+      text:
+        'Votre dernière séance de renforcement (45 min) est prête : 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12. Je peux l’ajouter à votre carnet ou vous proposer un coach pour la relire.',
+      chips: [
+        { label: 'Ajouter à mon carnet', act: 'addJournal' },
+        { label: 'Un coach pour la relire', act: 'explorer' },
       ],
     }
   }
@@ -167,12 +178,14 @@ export function EvaLive({
   onClose,
   onPickPhoto,
   onOpenJournal,
+  onAddJournal,
   onOpenExplorer,
 }: {
   name: string
   onClose: () => void
   onPickPhoto: (file: File) => void
   onOpenJournal: () => void
+  onAddJournal: () => void
   onOpenExplorer: () => void
 }) {
   const [messages, setMessages] = useState<Msg[]>([])
@@ -236,6 +249,7 @@ export function EvaLive({
     haptic('select')
     if (chip.act === 'meal') { fileRef.current?.click(); return }
     if (chip.act === 'journal') { onOpenJournal(); return }
+    if (chip.act === 'addJournal') { onAddJournal(); return }
     if (chip.act === 'explorer') { onOpenExplorer(); return }
     if (chip.act === 'talk' && chip.text) send(chip.text)
   }
@@ -298,6 +312,8 @@ export function EvaLive({
         <span className="evl-me" aria-hidden>{firstName.slice(0, 1).toUpperCase()}</span>
       </header>
 
+      <p className="evl-legal evl-legal-top">EVA informe et organise. Elle ne prescrit pas et ne pose aucun diagnostic médical.</p>
+
       <div className="evl-body" ref={scrollRef}>
         {!hasChat && (
           <section className="evl-hero" aria-label="EVA, votre assistant">
@@ -317,7 +333,7 @@ export function EvaLive({
               <div className="evl-cards">
                 <button type="button" className="evl-card is-wide" onClick={() => send(HERO_PROMPTS[0])}>
                   <span className="evl-card-label">SUGGESTION</span>
-                  <strong>Un dîner léger après ma séance ?</strong>
+                  <strong>Prépare ma synthèse de séance</strong>
                   <span className="evl-card-ico"><Icon name="sparkle" size={15} /></span>
                 </button>
                 <button type="button" className="evl-card is-small" onClick={() => fileRef.current?.click()}>
@@ -472,7 +488,6 @@ export function EvaLive({
             </button>
           )}
         </form>
-        <p className="evl-legal">EVA donne des repères de bien-être, pas un avis médical.</p>
       </div>
 
       <input ref={fileRef} className="evl-file" type="file" accept="image/*" onChange={e => { pickFile(e.target.files?.[0]); e.target.value = '' }} aria-hidden tabIndex={-1} />
