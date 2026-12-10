@@ -617,6 +617,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           onSetDomains={setDomains}
           onOpenDomain={key => setDomainOpen(key)}
           onOpenJournal={() => { haptic('light'); setStep('journal') }}
+          onExplore={() => { haptic('light'); setStep('explorer') }}
         />
       )}
 
@@ -655,7 +656,6 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           onOpenSettings={() => setSettingsOpen(true)}
           onTheme={setTheme}
           onExportData={exportCoacheeData}
-          onSubscription={() => setNotice('Votre abonnement Essentiel est actif.')}
           onDeleteAccount={() => {
             setCoacheeShares([])
             setCoacheeBooking(null)
@@ -767,8 +767,8 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
             onContextMenu={e => e.preventDefault()}
             aria-label="Prendre une photo. Appui long pour écrire une note."
           >
-            <span><Icon name="camera" size={22} strokeWidth={1.7} /></span>
-            <span className="u3-nav-label">Photo</span>
+            <span><Icon name="camera" size={20} strokeWidth={1.7} /></span>
+            <span className="u3-nav-label u3-cam-spacer" aria-hidden="true" />
           </button>
           <button type="button" className={'u3-nav-btn' + (step === 'explorer' ? ' is-on' : '')} onClick={() => setStep('explorer')} aria-label="Explorer" aria-current={step === 'explorer' ? 'page' : undefined}>
             <Icon name="compass" size={20} strokeWidth={1.7} />
@@ -1087,12 +1087,12 @@ function Onboarding({
    ============================================================ */
 
 const TESTIMONIALS = [
-  { quote: 'Je me sens plus forte.', name: 'Julie', domain: 'Bien-être' },
-  { quote: 'Enfin régulière !', name: 'Sarah', domain: 'Nutrition' },
-  { quote: 'Un vrai déclic.', name: 'Inès', domain: 'Mobilité' },
-  { quote: 'Mon sommeil s’est calmé.', name: 'Karim', domain: 'Sommeil' },
-  { quote: 'J’ai retrouvé mon souffle.', name: 'Léa', domain: 'Respiration' },
-  { quote: 'Des progrès sans pression.', name: 'Thomas', domain: 'Renforcement' },
+  { quote: 'Je me sens plus forte.', name: 'Julie', domain: 'Bien-être', photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=480&q=80&auto=format&fit=crop' },
+  { quote: 'Enfin régulière !', name: 'Sarah', domain: 'Nutrition', photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=480&q=80&auto=format&fit=crop' },
+  { quote: 'Un vrai déclic.', name: 'Inès', domain: 'Mobilité', photo: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=480&q=80&auto=format&fit=crop' },
+  { quote: 'Mon sommeil s’est calmé.', name: 'Karim', domain: 'Sommeil', photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=480&q=80&auto=format&fit=crop' },
+  { quote: 'J’ai retrouvé mon souffle.', name: 'Léa', domain: 'Respiration', photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=480&q=80&auto=format&fit=crop' },
+  { quote: 'Des progrès sans pression.', name: 'Thomas', domain: 'Renforcement', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=480&q=80&auto=format&fit=crop' },
 ]
 
 const HM_QUOTES = [
@@ -1154,9 +1154,8 @@ function Home({
   onOpenEva: () => void
 }) {
   const scroll = useTabScroll('home')
-  const activityValue = useCountUp(69)
+  const activityValue = useCountUp(3000)
   const quote = dailyQuote()
-  const testimonialsRef = useRef<HTMLDivElement>(null)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [unreadNotifications, setUnreadNotifications] = useState(true)
   const notifications = [
@@ -1174,42 +1173,8 @@ function Home({
     el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
   }, [scroll.ref])
 
-  /* Témoignages : défilement vertical doux, arrêté si le mouvement est réduit. */
-  useEffect(() => {
-    const el = testimonialsRef.current
-    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    let frame = 0
-    let direction = 1
-    let paused = false
-    const step = () => {
-      if (!paused) {
-        el.scrollTop += direction * 0.4
-        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) direction = -1
-        else if (el.scrollTop <= 0) direction = 1
-      }
-      frame = requestAnimationFrame(step)
-    }
-    const pause = () => { paused = true }
-    const resume = () => { paused = false }
-    el.addEventListener('pointerenter', pause)
-    el.addEventListener('pointerleave', resume)
-    el.addEventListener('pointerdown', pause)
-    el.addEventListener('touchstart', pause, { passive: true })
-    el.addEventListener('touchend', resume)
-    frame = requestAnimationFrame(step)
-    return () => {
-      cancelAnimationFrame(frame)
-      el.removeEventListener('pointerenter', pause)
-      el.removeEventListener('pointerleave', resume)
-      el.removeEventListener('pointerdown', pause)
-      el.removeEventListener('touchstart', pause)
-      el.removeEventListener('touchend', resume)
-    }
-  }, [])
-
   return (
     <div className="u3-screen u3-home hm-home">
-      <span className="hm-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page hm-scroll">
         <header className="hm-head">
           <h1 className="hm-title">
@@ -1229,63 +1194,9 @@ function Home({
           </div>
         </header>
 
-        <section className="hm-quote-block" aria-label="Citation du jour">
-          <span className="hm-eyebrow">CITATION DU JOUR</span>
-          <figure className="hm-quote">
-            <span className="hm-quote-mark" aria-hidden>“</span>
-            <blockquote>{quote.text}</blockquote>
-            <figcaption>— {quote.author}</figcaption>
-          </figure>
-        </section>
-
-        <section className="hm-health-score" aria-label="Votre score santé">
-          <div className="hm-score-row">
-            <div className="hm-score-line">
-              <strong>84</strong><span>/100</span>
-            </div>
-            <span className="hm-score-pill">
-              <span className="hm-score-trend" aria-hidden="true">→</span>
-              Tendance stable
-            </span>
-          </div>
-          <span className="hm-score-label">Votre score santé</span>
-
-          <article className="hm-day-card">
-            <div className="hm-day-card-head">
-              <span className="hm-day-icon" aria-hidden="true">
-                <Icon name="activity" size={17} strokeWidth={1.9} />
-              </span>
-              <h2 className="hm-day-title">Pas très actif aujourd’hui</h2>
-            </div>
-
-            <div className="hm-day-value">
-              <span aria-hidden="true">{activityValue}</span>
-              <span className="hm-day-unit" aria-hidden="true">/100</span>
-              <span className="hm-visually-hidden">{activityValue} sur 100</span>
-            </div>
-            <p className="hm-day-meta">
-              <span>3 000 pas</span>
-              <span aria-hidden="true">·</span>
-              <span>2,3%</span>
-            </p>
-
-          </article>
-
-          <div className="hm-health-mini">
-            <article className="hm-health-mini-card">
-              <span className="hm-health-mini-label">Sommeil total</span>
-              <span className="hm-health-mini-value">7,4 <em>h</em></span>
-            </article>
-            <article className="hm-health-mini-card">
-              <span className="hm-health-mini-label">Fréquence cardiaque</span>
-              <span className="hm-health-mini-value">83 <em>bpm</em></span>
-            </article>
-          </div>
-        </section>
-
         <section className="hm-session-block" aria-label="Votre séance">
           <div className="hm-block-head">
-            <span className="hm-eyebrow">{sessionBooking && !isToday ? 'PROCHAINE SÉANCE' : 'SÉANCES DU JOUR'}</span>
+            <span className="hm-eyebrow">{sessionBooking && isToday ? 'SÉANCE DU JOUR' : 'PROCHAINE SÉANCE'}</span>
             {sessionBooking && <span className="hm-block-note">{isToday ? 'Aujourd’hui' : dateLabel(sessionBooking.date)}</span>}
           </div>
           {sessionBooking ? (
@@ -1348,6 +1259,31 @@ function Home({
           )}
         </section>
 
+        <section className="hm-score" aria-label="Votre score santé">
+          <span className="hm-score-label">Score santé</span>
+          <span className="hm-score-line"><strong>84</strong><span>/100</span></span>
+          <span className="hm-score-trend"><span aria-hidden="true">→</span> Tendance stable</span>
+        </section>
+
+        <section className="hm-metrics-block" aria-label="Vos données du jour">
+          <div className="hm-metrics">
+            <article className="hm-metric">
+              <span className="hm-metric-top">Pas</span>
+              <span className="hm-metric-value">{activityValue.toLocaleString('fr-FR')}</span>
+              <span className="hm-metric-sub">/ 8 000 objectif</span>
+              <span className="hm-metric-progress" aria-hidden="true"><i style={{ width: '37.5%' }} /></span>
+            </article>
+            <article className="hm-metric">
+              <span className="hm-metric-top">Sommeil</span>
+              <span className="hm-metric-value">7,4 <em>h</em></span>
+            </article>
+            <article className="hm-metric">
+              <span className="hm-metric-top">Fréquence cardiaque</span>
+              <span className="hm-metric-value">83 <em>bpm</em></span>
+            </article>
+          </div>
+        </section>
+
         <button type="button" className="hm-eva-card" onClick={onOpenEva}>
           <EvaAura size={34} />
           <span className="hm-eva-copy">
@@ -1357,15 +1293,33 @@ function Home({
           <U3Arrow size={13} />
         </button>
 
+        <section className="hm-quote-block" aria-label="Citation du jour">
+          <span className="hm-eyebrow">CITATION DU JOUR</span>
+          <figure className="hm-quote">
+            <span className="hm-quote-mark" aria-hidden>“</span>
+            <blockquote>{quote.text}</blockquote>
+            <figcaption>— {quote.author}</figcaption>
+          </figure>
+        </section>
+
         <section className="hm-testimonials-block" aria-label="Témoignages">
           <div className="hm-block-head">
             <span className="hm-eyebrow">TÉMOIGNAGES</span>
+            <span className="hm-block-note">Histoires courtes</span>
           </div>
-          <div className="hm-testimonials" ref={testimonialsRef} tabIndex={0} aria-label="Témoignages défilants">
-            {TESTIMONIALS.map(item => (
-              <figure className="hm-testimonial" key={item.name + item.quote}>
-                <blockquote>« {item.quote} »</blockquote>
-                <figcaption>{item.name} · {item.domain}</figcaption>
+          <div className="hm-testimonials" role="list" tabIndex={0} aria-label="Témoignages en vidéo, faites défiler horizontalement">
+            {TESTIMONIALS.map((item, index) => (
+              <figure className="hm-testimonial" key={item.name + item.quote} role="listitem">
+                <img className="hm-testimonial-photo" src={item.photo} alt="" />
+                <div className="hm-testimonial-media">
+                  <span className="hm-testimonial-index" aria-hidden="true">0{index + 1}</span>
+                  <span className="hm-testimonial-play" aria-hidden="true"><Icon name="play" size={14} /></span>
+                  <blockquote>« {item.quote} »</blockquote>
+                </div>
+                <figcaption>
+                  <strong>{item.name}</strong>
+                  <span>{item.domain}</span>
+                </figcaption>
               </figure>
             ))}
           </div>
@@ -1540,13 +1494,14 @@ function entryOrigin(entry: JournalEntry): string {
   return 'Manuelle'
 }
 
-function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpenJournal }: {
+function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpenJournal, onExplore }: {
   entries: JournalEntry[]
   coachIds: string[]
   domains: V3Domain[]
   onSetDomains: (ids: V3Domain[]) => void
   onOpenDomain: (key: HomeDomainKey) => void
   onOpenJournal: () => void
+  onExplore: () => void
 }) {
   const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
@@ -1601,7 +1556,16 @@ function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpen
               </p>
             </div>
           ) : (
-            <p className="u3-soft-note ev-coach-empty">Aucun coach suivi pour l’instant. Explorez les coachs pour commencer.</p>
+            <div className="ev-coach-empty-state">
+              <span className="ev-coach-empty-icon"><Icon name="user" size={16} /></span>
+              <div className="ev-coach-empty-copy">
+                <strong>Aucun coach suivi</strong>
+                <p>Choisissez un coach quand vous le souhaitez.</p>
+              </div>
+              <button type="button" className="ev-coach-empty-btn" onClick={onExplore}>
+                <Icon name="compass" size={14} /> Trouver un coach
+              </button>
+            </div>
           )}
         </section>
 
@@ -1965,7 +1929,7 @@ function MessagesScreen({ booking, coach, sent, onSend, onExplore }: {
 }
 
 function Profile({
-  name, memberSince, goal, domains, health, theme, onName, onGoal, onToggleDomain, onToggleHealth, onOpenWeight, onExit,   onOpenSettings, onTheme, onExportData, onSubscription, onDeleteAccount,
+  name, memberSince, goal, domains, health, theme, onName, onGoal, onToggleDomain, onToggleHealth, onOpenWeight, onExit,   onOpenSettings, onTheme, onExportData, onDeleteAccount,
 }: {
   name: string
   memberSince: number
@@ -1982,7 +1946,6 @@ function Profile({
   onOpenSettings: () => void
   onTheme: (t: 'dark' | 'light') => void
   onExportData: () => void
-  onSubscription: () => void
   onDeleteAccount: () => void
 }) {
   const [editing, setEditing] = useState(false)
@@ -2069,9 +2032,6 @@ function Profile({
           <button type="button" className="u3-setting-row" onClick={onOpenWeight}>
             <span><Icon name="scale" size={15} /> Poids & corps</span>
             <em>72,4 kg <Icon name="chevron-right" size={11} /></em>
-          </button>
-          <button type="button" className="u3-setting-row" onClick={onSubscription}>
-            <span><Icon name="award" size={15} /> Abonnement et facturation</span><em>Essentiel · actif</em>
           </button>
         </section>
 

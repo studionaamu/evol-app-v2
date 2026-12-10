@@ -243,9 +243,10 @@
 .u3 .xp5-filters {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   height: 32px;
   margin-top: 9px;
+  padding-right: 2px;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -255,24 +256,24 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 32px;
-  padding: 0 11px;
+  padding: 0 7px;
+  border: 0;
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.05);
-  border: 0;
   color: #E7E1E7;
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: -0.005em;
   white-space: nowrap;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 .u3 .xp5-chip svg { opacity: 0.45; }
 .u3 .xp5-chip.is-on {
-  background: var(--xp5-grad);
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(201, 180, 255, 0.55);
   color: #FFFFFF;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
   font-weight: 600;
 }
 .u3 .xp5-chip.is-on svg { opacity: 0.85; }
@@ -573,9 +574,9 @@
   transition: background 0.18s ease, color 0.18s ease;
 }
 .u3 .xp5-sort button.is-on {
-  background: var(--xp5-grad);
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(201, 180, 255, 0.50);
   color: #FFFFFF;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 .u3 .xp5-cards { display: flex; flex-direction: column; gap: 10px; }
 .u3 .xp5-card {
@@ -740,8 +741,9 @@ html .u3 .u3-nav.u3-nav4 {
 
 @media (max-width: 375px) {
   .u3 .xp5-filters { gap: 2px; }
-  .u3 .xp5-chip { padding: 0 5px; font-size: 10px; }
-  .u3 .xp5-listbar { padding: 8px 0; }
+  .u3 .xp5-chip { padding: 0 6px; gap: 0; font-size: 10px; }
+  .u3 .xp5-chip svg { display: none; }
+  .u3 .xp5-listbar { padding: 8px 0; flex-wrap: wrap; row-gap: 8px; }
   .u3 .xp5-cards { gap: 6px; }
   .u3 .xp5-card { padding: 8px 9px; gap: 10px; border-radius: 20px; }
   .u3 .xp5-card-photo { width: 42px; height: 42px; border-radius: 14px; }
@@ -1756,7 +1758,7 @@ html .u3 .u3-nav.u3-nav4 {
 
 @media (max-width: 375px) {
   .u3 .hm-home .hm-scroll { padding-left: 20px; padding-right: 20px; }
-  .u3 .hm-title { font-size: 41px; }
+  .u3 .hm-title { font-size: 32px; }
   .u3 .hm-quote { padding: 19px 19px 17px; }
   .u3 .hm-quote blockquote { font-size: 16px; }
   .u3 .hm-metric { width: 98px; }

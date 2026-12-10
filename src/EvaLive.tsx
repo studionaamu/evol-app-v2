@@ -306,7 +306,6 @@ export function EvaLive({
             <span><strong>EVA</strong><em>votre assistant</em></span>
           </div>
         ) : <span className="evl-top-space" />}
-        <span className="evl-me" aria-hidden>{firstName.slice(0, 1).toUpperCase()}</span>
       </header>
 
       <p className="evl-legal evl-legal-top">EVA informe et organise. Elle ne prescrit pas et ne pose aucun diagnostic médical.</p>
@@ -316,30 +315,14 @@ export function EvaLive({
           <section className="evl-hero" aria-label="EVA, votre assistant">
             <h1>Bonjour {firstName},<br />comment puis-je<br />vous aider ?</h1>
 
-            <div className="evl-stage" aria-hidden>
-              <span className="evl-glow-orb" />
-            </div>
-
             <div className="evl-hero-foot">
-              <div className="evl-brand">
-                <EvaAura size={22} />
-                <strong>EVA</strong>
-                <em>nutrition · sommeil · énergie</em>
-              </div>
-
-              <div className="evl-cards">
-                <button type="button" className="evl-card is-wide" onClick={() => send(HERO_PROMPTS[0])}>
+              <div className="evl-cards is-single">
+                <button type="button" className="evl-card" onClick={() => send(HERO_PROMPTS[0])}>
                   <span className="evl-card-label">SUGGESTION</span>
                   <strong>Prépare ma synthèse de séance</strong>
                   <span className="evl-card-ico"><Icon name="sparkle" size={15} /></span>
                 </button>
-                <button type="button" className="evl-card is-small" onClick={() => fileRef.current?.click()}>
-                  <span className="evl-card-label">MON ASSIETTE</span>
-                  <strong>Analyser une photo</strong>
-                  <span className="evl-card-ico"><Icon name="camera" size={16} /></span>
-                </button>
               </div>
-
             </div>
           </section>
         )}

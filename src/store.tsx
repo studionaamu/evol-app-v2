@@ -500,7 +500,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [tab, setTab] = useState<Tab>('hub')
   const [notifications, setNotifications] = useState<SpecNotification[]>(SPEC_NOTIFICATIONS)
   const [threads, setThreads] = useState<Thread[]>(THREADS)
-  const [followedCoachIds, setFollowedCoachIds] = useState<string[]>(['camille', 'nora'])
+  const [followedCoachIds, setFollowedCoachIds] = useState<string[]>([])
   const [selectedRadarAxis, setSelectedRadarAxis] = useState<string | null>('Sommeil')
   const [entries, setEntries] = useState<EntryRecord[]>(initialEntries)
   const [extraCoachIds, setExtraCoachIds] = useState<string[]>(initialExtraCoachIds)
