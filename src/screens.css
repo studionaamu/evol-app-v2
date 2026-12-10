@@ -224,16 +224,20 @@ html body .u3 .u3-scroll:not(.xp6-scroll) :is(input, textarea, select) {
   box-shadow: none !important;
 }
 
-html body .u3 :is(.u3-btn, .u3-btn-ghost, .u3-sheet-btn) {
-  border: 0 !important;
-  box-shadow: none !important;
-}
-
 /* La barre du bas garde le verre, mais le contenu ne la traverse plus. */
 html body .u3 .u3-nav5 {
   background: color-mix(in srgb, var(--ev-page) 82%, transparent) !important;
   -webkit-backdrop-filter: blur(24px) saturate(1.05) !important;
   backdrop-filter: blur(24px) saturate(1.05) !important;
+}
+
+/* Feuilles du profil coach : tailles et marges de 097c10d. */
+html body .u3 .xp6 .u3-sheet {
+  padding: 8px 22px calc(26px + env(safe-area-inset-bottom)) !important;
+}
+
+html body .u3 .xp6 .u3-sheet-head h2 {
+  font-size: 24px !important;
 }
 
 /* Une seule couleur d'accent, sur l'état seulement. */

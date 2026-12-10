@@ -3888,3 +3888,28 @@ html.dark {
   --btn-disabled-ink: #A0A0B5;
   --btn-focus: #B49CFF;
 }
+
+/* ---------- Couches flottantes et texte sur image ---------- */
+
+:root {
+  --ev-float: #FFFFFF;
+  --ev-float-ink: #111115;
+  --ev-float-dim: rgba(17, 17, 21, 0.58);
+  --ev-float-grip: rgba(20, 20, 30, 0.14);
+  --ev-scrim: rgba(10, 10, 20, 0.35);
+  --ev-on-image: #FFFFFF;
+  --ev-on-image-dim: rgba(255, 255, 255, 0.66);
+  --ev-on-image-dim-2: rgba(255, 255, 255, 0.52);
+  --btn-primary-hover: #5B34A0;
+  --btn-quiet-hover: #F0F0F4;
+}
+
+html.dark {
+  --ev-float: #14141B;
+  --ev-float-ink: #F4F4F7;
+  --ev-float-dim: rgba(244, 244, 247, 0.60);
+  --ev-float-grip: rgba(255, 255, 255, 0.16);
+  --ev-scrim: rgba(0, 0, 0, 0.55);
+  --btn-primary-hover: #C4B2FF;
+  --btn-quiet-hover: #24242F;
+}

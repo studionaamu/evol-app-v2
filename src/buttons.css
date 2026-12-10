@@ -15,24 +15,28 @@ html body :is(
   background: var(--btn-primary-bg) !important;
   background-image: none !important;
   color: var(--btn-primary-ink) !important;
-  border: 0 !important;
   box-shadow: none !important;
 }
 
 /* Variante calme : surface 2 + encre. */
 html body :is(
   .u3-btn.is-secondary,
-  .u3-btn.is-ghost,
   .u3-btn-ghost,
   .btn-soft,
-  .btn-ghost,
   .xp6-all-programs,
   .u3-card-edit
 ) {
   background: var(--btn-quiet-bg) !important;
   background-image: none !important;
   color: var(--btn-quiet-ink) !important;
-  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Variante fantôme : fond transparent, texte d'encre. */
+html body :is(.u3-btn.is-ghost, .btn-ghost) {
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--btn-quiet-ink) !important;
   box-shadow: none !important;
 }
 
@@ -42,22 +46,24 @@ html body button[aria-disabled='true'] {
   background: var(--btn-disabled-bg) !important;
   background-image: none !important;
   color: var(--btn-disabled-ink) !important;
-  border: 0 !important;
   box-shadow: none !important;
   opacity: 1 !important;
 }
 
 /* Hover : même couple, jamais plus terne. */
 html body :is(.u3-btn, .btn-primary, .u3-sheet-btn, .auth-submit, .xp6-cta):hover:not(:disabled) {
-  background: var(--btn-primary-bg) !important;
+  background: var(--btn-primary-hover) !important;
   color: var(--btn-primary-ink) !important;
-  filter: brightness(1.06);
 }
 
-html body :is(.u3-btn.is-secondary, .u3-btn.is-ghost, .btn-soft, .btn-ghost, .xp6-all-programs):hover:not(:disabled) {
-  background: var(--btn-quiet-bg) !important;
+html body :is(.u3-btn.is-secondary, .btn-soft, .xp6-all-programs):hover:not(:disabled) {
+  background: var(--btn-quiet-hover) !important;
   color: var(--btn-quiet-ink) !important;
-  filter: brightness(1.03);
+}
+
+html body :is(.u3-btn.is-ghost, .btn-ghost):hover:not(:disabled) {
+  background: transparent !important;
+  color: var(--btn-quiet-ink) !important;
 }
 
 /* Focus : anneau d'accent, jamais un texte plus terne. */

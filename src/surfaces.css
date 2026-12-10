@@ -12,22 +12,7 @@
    Aucune bordure : le contraste de valeur suffit.
    ============================================================ */
 
-:root {
-  --ev-float: #FFFFFF;
-  --ev-float-ink: #111115;
-  --ev-float-dim: rgba(17, 17, 21, 0.58);
-  --ev-float-grip: rgba(20, 20, 30, 0.14);
-  --ev-scrim: rgba(10, 10, 20, 0.35);
-  --ev-float-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
-}
-
-html.dark {
-  --ev-float: #14141B;
-  --ev-float-ink: #F4F4F7;
-  --ev-float-dim: rgba(244, 244, 247, 0.60);
-  --ev-float-grip: rgba(255, 255, 255, 0.16);
-  --ev-scrim: rgba(0, 0, 0, 0.55);
-}
+/* Les jetons de couche flottante vivent dans theme.css. */
 
 /* ---------- Le voile : le contenu derrière disparaît ---------- */
 
