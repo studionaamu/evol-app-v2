@@ -1,0 +1,92 @@
+/* ============================================================
+   PARCOURS CLASSIQUE — titres, marges, cartes, barre basse.
+   S'applique après les feuilles historiques.
+   ============================================================ */
+
+/* Titre d'écran : 30 px, 600, 1.1, -0.02em, casse normale. */
+html body :is(
+  .page-head h1,
+  .tab-page h1,
+  .u3-page-head h1,
+  .c2-page-head h1,
+  .c2-bar-title,
+  .ev-journal-title h1,
+  .ev-evolution-band h1
+) {
+  font-family: var(--sans) !important;
+  font-size: 30px !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.02em !important;
+  text-transform: none !important;
+}
+
+/* Titre de section : 15 px, 600. */
+html body :is(
+  .tab-page h2,
+  .page-head h2,
+  .card h2,
+  .u3-section-head h2,
+  .c2-sec-head h2
+) {
+  font-family: var(--sans) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+}
+
+/* Marges de page : 20 px sur les côtés. */
+html body .tab-page,
+html body .page-head {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+/* Rien ne passe sous la barre du bas. */
+html body .tab-content {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Cartes : plan 1 opaque, liseré de lumière, ombre posée. */
+html body .tab-page .card,
+html body .tab-page .glass,
+html body .tab-page .glass-strong,
+html body .tab-page .glass-lite {
+  background: var(--ev-card) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: var(--ev-lift) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Une seule couleur d'accent, sur l'état seulement. */
+html body .tab-page :is(.btn-primary, .tab.on, .chip.on, .seg button.on) {
+  background: var(--ev-accent) !important;
+  color: var(--ev-primary-ink, #111115) !important;
+  box-shadow: none !important;
+}
+
+/* Textes secondaires lisibles dans les deux thèmes. */
+html body .tab-page :is(.dim, .muted, .sub, .meta, small, figcaption) {
+  color: var(--u3-muted, var(--c2-muted, currentColor)) !important;
+}
+
+/* Aucun contour plein sur les champs et les boutons secondaires. */
+html body .tab-page :is(input, textarea, select) {
+  border: 0 !important;
+  background: var(--ev-field) !important;
+  box-shadow: none !important;
+}
+
+html body .tab-page :is(input, textarea, select)::placeholder {
+  color: var(--u3-muted, var(--c2-muted, currentColor)) !important;
+  opacity: 1;
+}
+
+html body .tab-page :is(.btn-soft, .btn-ghost, .btn-glass) {
+  border: 0 !important;
+  box-shadow: none !important;
+}
