@@ -9,13 +9,6 @@ import './eva5.css'
 import './evaChat.css'
 import './ux6.css'
 import './refonte8.css'
-import './refonte9.css'
-import './surfaces.css'
-import './accueil.css'
-import './theme.css'
-import './final.css'
-import './screens.css'
-import './buttons.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

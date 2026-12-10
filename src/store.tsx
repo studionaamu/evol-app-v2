@@ -434,9 +434,51 @@ function initialCheckinDate(): string | null {
   }
 }
 
-const INITIAL_TANDEMS: CoacheeTandem[] = []
+const INITIAL_TANDEMS: CoacheeTandem[] = [
+  {
+    id: 'tandem-alex',
+    studentId: 'alex',
+    studentName: 'Alex Martin',
+    coachIds: ['camille', 'nora'],
+    coachNames: ['Camille Renard', 'Nora Benali'],
+    active: true,
+    studentConsent: true,
+    since: 'Depuis le 12 mai',
+  },
+  {
+    id: 'tandem-sofia',
+    studentId: 'sofia',
+    studentName: 'Sofia M.',
+    coachIds: ['camille', 'nora'],
+    coachNames: ['Camille Renard', 'Nora Benali'],
+    active: false,
+    studentConsent: false,
+    since: 'Demande envoyée hier',
+  },
+]
 
-const INITIAL_SHARES: CoacheeShare[] = []
+const INITIAL_SHARES: CoacheeShare[] = [
+  {
+    coachId: 'camille',
+    goal: 'Retrouver de l’énergie',
+    domains: ['Sport', 'Nutrition', 'Bien-être'],
+    metrics: [
+      { key: 'sleep', label: 'Sommeil', value: '7 h 12' },
+      { key: 'nutrition', label: 'Nutrition', value: '1 840 kcal' },
+      { key: 'activity', label: 'Activité', value: '42 min' },
+      { key: 'stress', label: 'Stress', value: 'Modéré' },
+    ],
+  },
+  {
+    coachId: 'nora',
+    goal: 'Mieux dormir',
+    domains: ['Bien-être'],
+    metrics: [
+      { key: 'sleep', label: 'Sommeil', value: '7 h 12' },
+      { key: 'stress', label: 'Stress', value: 'Modéré' },
+    ],
+  },
+]
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<Role>('coache')

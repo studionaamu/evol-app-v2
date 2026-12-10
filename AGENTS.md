@@ -1,9 +1,11 @@
 # Règles du projet EVOL
 
-Avant toute modification d'interface, lire et appliquer `docs/lisibilite.md`.
+La direction visuelle est celle de l’app d’origine (dégradés, halos, cartes de verre). Ne pas la remplacer.
 
-- Toute couleur vient de `src/theme.css`. Aucun hex, `rgb()`, `white` ou `black` hors de ce fichier.
-- Contraste minimum : 4,5:1 pour le texte courant, 3:1 pour le grand texte et le placeholder.
-- Les boutons utilisent les variantes de `src/buttons.css`. Le texte ne vient jamais de l'héritage.
-- Vérifier le contraste par le DOM, pas par des captures.
-- Le dernier bloc de contenu reste au-dessus de la barre du bas.
+- Aucune donnée inventée : si une valeur manque, afficher un état vide clair.
+- Un paiement montre un seul total.
+- Les feuilles se ferment avec le bouton Fermer et la touche Échap.
+- La réservation s’ouvre sans créneau présélectionné.
+- La messagerie s’ouvre sur la liste des conversations, jamais sur un fil.
+- L’écran d’appel montre un cadre vidéo et un aperçu local.
+- Un texte réellement illisible se corrige par sa couleur seulement. Ne pas changer les tailles, les marges ni les composants.

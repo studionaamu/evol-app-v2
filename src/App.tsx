@@ -12,20 +12,6 @@ import { COACHES, EXERCISES, type Coach, type Domain } from './data'
 
 type Phase = 'welcome' | 'programme' | 'programLogin' | 'guestWelcome' | 'quiz' | 'results' | 'consent' | 'onboarding' | 'coachee' | 'app'
 
-const KNOWN_PATHS = new Set(['/', '/index.html', '/classic', '/v2', '/design-system'])
-
-function Evol404() {
-  return (
-    <div className="evol-404">
-      <span className="evol-404-wordmark">EVOL</span>
-      <span className="evol-404-code">404</span>
-      <h1>Cette page n’existe pas.</h1>
-      <p>Le lien est peut-être ancien, ou la page a changé d’adresse. Vos données ne sont pas concernées.</p>
-      <a className="evol-404-btn" href="/">Revenir à l’accueil</a>
-    </div>
-  )
-}
-
 function Shell() {
   const {
     role, setRole, setName, setGuest, tab, setTab,
@@ -44,8 +30,6 @@ function Shell() {
   const [savedResults, setSavedResults] = useState<Domain[]>([])
   const [eva, setEva] = useState<{ open: boolean; prefill?: string }>({ open: false })
   const openEva = (prefill?: string) => setEva({ open: true, prefill })
-
-  if (!KNOWN_PATHS.has(window.location.pathname)) return <Evol404 />
 
   const openChat = (coachId: string) => {
     setThreads(ts => {
@@ -91,8 +75,7 @@ function Shell() {
 
   if (phase === 'welcome') return (
     <Welcome
-      onLogin={(email) => {
-        try { if (email) window.localStorage.setItem('evol-coachee-email', email) } catch { /* stockage indisponible */ }
+      onLogin={() => {
         const profile = readCoacheeProfile()
         const ready = isCoacheeReady(profile)
         if (ready) setName(profile.name)
@@ -100,14 +83,7 @@ function Shell() {
         setRole('coache')
         setPhase('coachee')
       }}
-      onSignup={() => {
-        clearCoacheeProfile()
-        try { window.localStorage.removeItem('evol-coachee-email') } catch { /* stockage indisponible */ }
-        setName('')
-        setCoacheeStart('onboarding')
-        setRole('coache')
-        setPhase('coachee')
-      }}
+      onSignup={() => { clearCoacheeProfile(); setName(''); setCoacheeStart('onboarding'); setRole('coache'); setPhase('coachee') }}
       onProgramme={() => setPhase('programme')}
       onCoach={() => { setCoachEntry('choose'); setRole('coach'); setPhase('app'); setTab('hub') }}
     />
@@ -179,6 +155,7 @@ function Shell() {
     <CoacheeApp
       startAt={coacheeStart}
       onExit={() => { clearCoacheeProfile(); setName(''); setPhase('welcome') }}
+      onOpenCoach={() => { setCoachEntry('agenda'); setRole('coach'); setPhase('app'); setTab('hub') }}
     />
   )
 

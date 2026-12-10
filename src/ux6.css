@@ -71,8 +71,8 @@
   overflow: hidden;
   border-radius: 24px;
   background:
-    radial-gradient(120% 60% at 50% 0%, var(--ev-c-287), transparent 62%),
-    var(--ev-c-1264);
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.075), transparent 62%),
+    #14141E;
   scroll-snap-align: start;
 }
 
@@ -92,11 +92,11 @@
   flex-direction: column;
   padding: 16px 16px 68px;
   background:
-    linear-gradient(180deg, var(--ev-c-1371) 0%, var(--ev-c-1372) 36%, var(--ev-c-1373) 100%);
+    linear-gradient(180deg, rgba(4, 4, 8, 0.10) 0%, rgba(4, 4, 8, 0) 36%, rgba(4, 4, 8, 0.90) 100%);
 }
 
 .u3 .hm-testimonial-index {
-  color: var(--ev-c-73);
+  color: rgba(255, 255, 255, 0.35);
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -110,17 +110,17 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid var(--ev-c-49);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 50%;
-  background: var(--ev-c-117);
-  color: var(--ev-c-560);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.86);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
 
 .u3 .hm-testimonial-media blockquote {
   margin: auto 0 0;
-  color: var(--ev-c-1095);
+  color: #F7F3F5;
   font-size: 15px;
   font-weight: 300;
   line-height: 1.38;
@@ -140,14 +140,14 @@
 }
 
 .u3 .hm-testimonial figcaption strong {
-  color: var(--ev-c-2);
+  color: #FFFFFF;
   font-size: 12.5px;
   font-weight: 550;
   line-height: 1.2;
 }
 
 .u3 .hm-testimonial figcaption span {
-  color: var(--ev-c-638);
+  color: rgba(255, 255, 255, 0.48);
   font-size: 9.5px;
   line-height: 1.3;
 }
@@ -201,7 +201,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--ev-c-184);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--u3-muted);
 }
 

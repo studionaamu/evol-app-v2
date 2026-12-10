@@ -22,10 +22,10 @@ type Msg = {
 const HERO_PROMPTS = [
   'Prépare ma synthèse de séance',
   'Pourquoi je dors mal ?',
-  'Je suis fatiguée l’après-midi.',
+  'Je manque d’énergie l’après-midi.',
 ]
 
-function evaAnswer(input: string, hasPastSession = true): { text: string; chips?: Chip[] } {
+function evaAnswer(input: string): { text: string; chips?: Chip[] } {
   const t = input.toLowerCase()
 
   if (/somm|dorm|dors|nuit|fatigu|réveil|reveil/.test(t)) {
@@ -50,17 +50,10 @@ function evaAnswer(input: string, hasPastSession = true): { text: string; chips?
     }
   }
 
-  if (/synth|bilan|résumé|resume/.test(t) && !hasPastSession) {
-    return {
-      text: 'Vous n’avez pas encore de séance passée à résumer. Après votre première séance, je pourrai préparer la synthèse et la relire avec vous.',
-      chips: [{ label: 'Explorer les coachs', act: 'explorer' }],
-    }
-  }
-
   if (/synth|bilan|résumé|resume/.test(t)) {
     return {
       text:
-        'Votre dernière séance de renforcement (1 h) est prête : 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12. Je peux l’ajouter à votre carnet ou vous proposer un coach pour la relire.',
+        'Votre dernière séance de renforcement (45 min) est prête : 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12. Je peux l’ajouter à votre carnet ou vous proposer un coach pour la relire.',
       chips: [
         { label: 'Ajouter à mon carnet', act: 'addJournal' },
         { label: 'Un coach pour la relire', act: 'explorer' },
@@ -179,7 +172,6 @@ export function EvaAura({ size = 32, className = '' }: { size?: number; classNam
 }
 
 export function EvaLive({
-  hasPastSession = true,
   name,
   onClose,
   onPickPhoto,
@@ -188,7 +180,6 @@ export function EvaLive({
   onOpenExplorer,
 }: {
   name: string
-  hasPastSession?: boolean
   onClose: () => void
   onPickPhoto: (file: File) => void
   onOpenJournal: () => void
@@ -219,7 +210,7 @@ export function EvaLive({
 
   const reply = (question: string) => {
     setThinking(true)
-    const { text, chips } = evaAnswer(question, hasPastSession)
+    const { text, chips } = evaAnswer(question)
     if (replyTimer.current) window.clearTimeout(replyTimer.current)
     replyTimer.current = window.setTimeout(() => {
       setMessages(prev => [
@@ -283,22 +274,26 @@ export function EvaLive({
     <div className={'evl' + (hasChat ? ' is-chat' : '')}>
       <header className="evl-top">
         <div className="evl-title">
-          <span><strong>EVA</strong><em>Assistante Evol</em></span>
+          <EvaAura size={24} />
+          <span><strong>Assistante Evol</strong><em>· IA</em></span>
         </div>
         <button type="button" className="evl-close" onClick={onClose} aria-label="Fermer EVA">
           <Icon name="chevron-down" size={18} />
         </button>
       </header>
 
+      <p className="evl-legal evl-legal-top">EVA informe et organise. Elle ne prescrit pas et ne pose aucun diagnostic médical.</p>
+
       <div className="evl-body" ref={scrollRef}>
         {!hasChat && (
           <section className="evl-hero" aria-label="EVA, votre assistante">
-            <h1 className="evl-hero-title">Bonjour {firstName}, comment vous aider ?</h1>
-            <p className="evl-lead">Posez votre question. EVA relie vos données et vous répond.</p>
+            <h1>Bonjour {firstName},<br />comment puis-je vous aider ?</h1>
+            <p className="evl-lead">Votre sommeil, votre assiette, votre énergie : demandez, EVA relie vos données.</p>
             <ul className="evl-prompts">
-              {(hasPastSession ? HERO_PROMPTS : HERO_PROMPTS.slice(1)).map(prompt => (
+              {HERO_PROMPTS.map(prompt => (
                 <li key={prompt}>
                   <button type="button" onClick={() => send(prompt)}>
+                    <span className="evl-prompt-dot" aria-hidden />
                     {prompt}
                   </button>
                 </li>
@@ -401,7 +396,6 @@ export function EvaLive({
             </button>
           </div>
         </form>
-        <p className="evl-legal-note">EVA vous oriente. Elle ne remplace pas un professionnel de santé.</p>
       </div>
 
       <input ref={fileRef} className="evl-file" type="file" accept="image/*" onChange={e => { pickFile(e.target.files?.[0]); e.target.value = '' }} aria-hidden tabIndex={-1} />

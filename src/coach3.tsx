@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode, type UIEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type UIEvent } from 'react'
 import { Icon } from './Icon'
 import { useStore, type CoacheeBooking, type CoacheeShare } from './store'
 import { haptic } from './haptics'
 import { COACHES, type Coach } from './data'
-import { U3Arrow, U3Check, U3Radar, type RadarAxis } from './design3'
+import { U3Arrow, U3Check, U3Orb, U3Radar, type RadarAxis } from './design3'
 import { Avatar } from './bits'
 import { EvaLive, EvaAura } from './EvaLive'
 import { XP_SEEDS, XP_USER, kmBetween, type XPCategory } from './xpCoaches'
@@ -11,8 +11,6 @@ import { XP_PARIS_SEEDS } from './xpParisCoaches'
 import { coachFreebie, coachPrograms, coachReviews } from './xpProfile'
 import { CoachMap } from './CoachMap'
 import { clearCoacheeProfile, readCoacheeProfile, saveCoacheeProfile } from './session'
-import { GreetingLine } from './Greeting'
-import { GlassGroup, GlassLine } from './Glass'
 import evaMealBowl from './assets/eva-meal-bowl.jpg'
 
 /* ============================================================
@@ -38,7 +36,7 @@ function useTabScroll(key: string) {
 type V3Domain = 'sport' | 'nutrition' | 'bien-etre' | 'developpement'
 type Modality = 'visio' | 'presentiel' | 'appel'
 type SlotFormat = 'prive' | 'groupe'
-type Step = 'onboarding' | 'home' | 'carnet' | 'journal' | 'explorer' | 'messages' | 'profile' | 'sharing' | 'coach' | 'booking' | 'confirmation'
+type Step = 'onboarding' | 'home' | 'carnet' | 'journal' | 'explorer' | 'messages' | 'profile' | 'coach' | 'share' | 'booking' | 'confirmation'
 type Tone = 'up' | 'down' | 'flat'
 type HomeDomainKey = 'running' | 'strength' | 'nutrition' | 'sleep' | 'calm' | 'development' | 'weight'
 
@@ -111,6 +109,21 @@ const DOMAINS: { id: V3Domain; label: string; icon: string; desc: string }[] = [
   { id: 'developpement', label: 'Développement', icon: 'target', desc: 'Habitudes, régularité, humeur' },
 ]
 
+const GOALS = [
+  { title: 'Perdre du poids', icon: 'scale', desc: 'Une progression douce, sans régime brutal.' },
+  { title: 'Me remettre au sport', icon: 'activity', desc: 'Reprendre le mouvement à votre rythme.' },
+  { title: 'Mieux dormir', icon: 'moon', desc: 'Un sommeil plus régulier, des réveils plus légers.' },
+  { title: 'Gérer mon stress', icon: 'leaf', desc: 'Des outils simples pour retrouver du calme.' },
+  { title: 'Prendre du muscle', icon: 'dumbbell', desc: 'De la force utile, sans pression.' },
+]
+
+const DOMAIN_LABEL: Record<V3Domain, string> = {
+  sport: 'Sport',
+  nutrition: 'Nutrition',
+  'bien-etre': 'Bien-être',
+  developpement: 'Développement',
+}
+
 const FORMAT_LABEL: Record<SlotFormat, string> = { prive: 'Privé', groupe: 'Groupe' }
 const MODALITY_LABEL: Record<Modality, string> = { visio: 'Visio', presentiel: 'Présentiel', appel: 'Appel' }
 const LOCAL_RADIUS_KM = 3.5
@@ -131,8 +144,8 @@ const CALM_PARTS = ['calm', 'sleep', 'energy']
   .filter((pillar): pillar is BalancePillar => Boolean(pillar))
 
 const INITIAL_JOURNAL: JournalEntry[] = [
-  { id: 'j2', date: 'Aujourd’hui', time: '12:30', kind: 'Repas', domain: 'Nutrition', value: 'Déjeuner équilibré', title: 'Déjeuner · assiette équilibrée', note: 'Poulet, riz, légumes verts.', coach: 'Nora Benali', origin: 'Manuelle' },
   { id: 'j1', date: 'Aujourd’hui', time: '07:40', kind: 'Humeur', domain: 'Réveil', value: 'Énergie 4/5', title: 'Réveil · énergie 4/5', note: 'Nuit correcte, envie de bouger.', coach: 'Camille Renard', origin: 'Manuelle' },
+  { id: 'j2', date: 'Aujourd’hui', time: '12:30', kind: 'Repas', domain: 'Nutrition', value: 'Déjeuner équilibré', title: 'Déjeuner · assiette équilibrée', note: 'Poulet, riz, légumes verts.', coach: 'Nora Benali', origin: 'Manuelle' },
   { id: 'j3', date: 'Hier', time: '18:10', kind: 'Séance', domain: 'Mouvement', value: 'Marche · 32 min', title: 'Marche active · 32 min', note: 'Allure souple, souffle régulier.', origin: 'Manuelle' },
 ]
 
@@ -221,18 +234,6 @@ function firstName(name: string) {
   return name.split(' ')[0]
 }
 
-/* Un seul format de montant dans toute l’app. */
-const EURO_FORMAT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
-function formatEuro(value: number) {
-  return `${EURO_FORMAT.format(value)}\u00A0€`
-}
-function formatRating(value: number) {
-  return value.toFixed(1).replace('.', ',')
-}
-function formatCity(value: string) {
-  return value.replace(/\b(\d+)e\b/, '$1ᵉ')
-}
-
 function metricReadPercent(values: number[]): number {
   if (values.length < 2) return 50
   const min = Math.min(...values)
@@ -255,20 +256,20 @@ function shareMetricList(keys: string[], mealAdded: boolean, goal: string): Coac
    ROOT
    ============================================================ */
 
-export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => void; startAt?: 'onboarding' | 'home' }) {
+export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { onExit: () => void; onOpenCoach: () => void; startAt?: 'onboarding' | 'home' }) {
   const {
-    name, setName, theme, setTheme, avatar, setAvatar,
+    name, setName, theme, setTheme,
     coacheeShares, setCoacheeShares, coacheeBooking, setCoacheeBooking,
-    coacheeTandems, setCoacheeTandems, followedCoachIds, setFollowedCoachIds,
+    coacheeTandems, setCoacheeTandems, followedCoachIds,
   } = useStore()
 
   const [step, setStep] = useState<Step>(startAt)
   const savedProfile = readCoacheeProfile()
   const [userName, setUserName] = useState(savedProfile?.name || (name && name !== 'Alex' ? name : ''))
-  const [goal] = useState('')
+  const [goal, setGoal] = useState('')
   const [domains, setDomains] = useState<V3Domain[]>(() => {
     const saved = savedProfile?.domains ?? []
-    return saved.length > 0 ? saved as V3Domain[] : []
+    return saved.length > 0 ? saved as V3Domain[] : DOMAINS.map(d => d.id)
   })
   const [healthConnected, setHealthConnected] = useState(false)
   const [explorerCategory, setExplorerCategory] = useState<'all' | XPCategory>('all')
@@ -281,27 +282,19 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
   const [explorerQuery, setExplorerQuery] = useState('')
   const [pickedSlot, setPickedSlot] = useState<U3Slot | null>(null)
   const [coach, setCoach] = useState<U3Coach | null>(null)
+  const [shareOn, setShareOn] = useState(false)
+  const [shareKeys, setShareKeys] = useState<string[]>([])
   const [slot, setSlot] = useState<U3Slot | null>(null)
   const [bookingFormat, setBookingFormat] = useState<'all' | Modality>('all')
   const [mealAdded, setMealAdded] = useState(false)
   const [mealOpen, setMealOpen] = useState(false)
   const [metricOpen, setMetricOpen] = useState<Metric | null>(null)
   const [radarOpen, setRadarOpen] = useState(false)
-  const [unreadMessages, setUnreadMessages] = useState(coacheeBooking ? 1 : 0)
-  const [email] = useState(() => {
-    try { return window.localStorage.getItem('evol-coachee-email') ?? '' } catch { return '' }
-  })
-  const [domainShares, setDomainShares] = useState<Record<string, string[]>>(() => {
-    try {
-      const raw = window.localStorage.getItem('evol-domain-shares')
-      const parsed = raw ? JSON.parse(raw) as unknown : null
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, string[]> : {}
-    } catch { return {} }
-  })
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [paying, setPaying] = useState(false)
   const [confirmedBooking, setConfirmedBooking] = useState<CoacheeBooking | null>(null)
-  const [sentMessages, setSentMessages] = useState<Record<string, { id: string; text: string; time: string }[]>>({})
+  const [sentMessages, setSentMessages] = useState<{ id: string; text: string; time: string }[]>([])
   const [sessionOpen, setSessionOpen] = useState(false)
   const [callOpen, setCallOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -318,22 +311,8 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
   const longPressFired = useRef(false)
 
   const displayName = userName || name || 'Alex'
+  const memberSince = new Date(savedProfile?.createdAt ?? Date.now()).getFullYear()
   const currentBooking = coacheeBooking
-  const sharingCoaches = COACHES.filter(c => followedCoachIds.includes(c.id) || coacheeShares.some(share => share.coachId === c.id) || c.id === currentBooking?.coachId)
-  const sharedDomainCount = Object.values(domainShares).filter(ids => ids.length > 0).length
-
-  useEffect(() => {
-    try { window.localStorage.setItem('evol-domain-shares', JSON.stringify(domainShares)) } catch { /* stockage indisponible */ }
-  }, [domainShares])
-
-  const toggleDomainShare = (domainLabel: string, coachId: string) => {
-    haptic('select')
-    setDomainShares(prev => {
-      const current = prev[domainLabel] ?? []
-      const next = current.includes(coachId) ? current.filter(id => id !== coachId) : [...current, coachId]
-      return { ...prev, [domainLabel]: next }
-    })
-  }
 
   useEffect(() => {
     if (!notice) return
@@ -356,30 +335,40 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
         coachName: coach.name,
         date: slot.date,
         time: slot.time,
-        duration: 60,
+        duration: slot.format === 'groupe' ? 60 : 45,
         modality: slot.modality,
         format: slot.format,
         price: slot.price,
-        address: slot.modality === 'presentiel' ? `${coach.city} · Studio EVOL` : undefined,
+        address: undefined,
       }
       setCoacheeBooking(booking)
       setConfirmedBooking(booking)
+      if (shareOn && shareKeys.length > 0) {
+        setCoacheeShares(prev => [
+          ...prev.filter(s => s.coachId !== coach.id),
+          {
+            coachId: coach.id,
+            goal,
+            domains: domains.map(d => DOMAIN_LABEL[d]),
+            metrics: shareMetricList(shareKeys, mealAdded, goal),
+          },
+        ])
+      } else {
+        setCoacheeShares(prev => prev.filter(s => s.coachId !== coach.id))
+      }
       setPaymentOpen(false)
       setPaying(false)
       setStep('confirmation')
       haptic('success')
     }, 1150)
     return () => clearTimeout(t)
-  }, [paying, coach, slot, setCoacheeBooking])
+  }, [paying, coach, slot, shareOn, shareKeys, mealAdded, goal, domains, setCoacheeBooking, setCoacheeShares])
 
-  const finishOnboarding = (destination: 'home' | 'explorer', health: boolean, coachId?: string) => {
+  const finishOnboarding = (destination: 'home' | 'explorer', health: boolean) => {
     haptic('success')
     const finalName = userName.trim() || 'Alex'
     setName(finalName)
     setHealthConnected(health)
-    if (coachId) {
-      setFollowedCoachIds(prev => prev.includes(coachId) ? prev : [...prev, coachId])
-    }
     saveCoacheeProfile({ name: finalName, onboarded: true, step: 3, wantsCoach: destination === 'explorer', domains })
     setStep(destination === 'explorer' ? 'explorer' : 'home')
   }
@@ -401,11 +390,19 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     setStep('coach')
   }
 
-  const openBooking = (chosen?: U3Slot) => {
+  const openShare = (c: U3Coach) => {
+    setCoach(c)
+    const existing = coacheeShares.find(s => s.coachId === c.id) ?? null
+    setShareOn(Boolean(existing))
+    setShareKeys(existing ? existing.metrics.map(m => m.key) : [])
+    setStep('share')
+  }
+
+  const openBooking = () => {
     if (!coach) return
     haptic('light')
     setBookingFormat('all')
-    setSlot(chosen ?? (pickedSlot && pickedSlot.coachId === coach.id ? pickedSlot : null))
+    setSlot(null)
     setStep('booking')
   }
 
@@ -435,11 +432,9 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     setJournal(prev => [
       {
         id: `j-meal-${Date.now()}`,
-        date: `Aujourd’hui · ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`,
+        date: 'Aujourd’hui',
         time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
         kind: 'Repas',
-        domain: 'Nutrition',
-        value: `${kcal} kcal`,
         title: 'Déjeuner · assiette analysée par EVA',
         note: `${kcal} kcal · 38 g de protéines · 9 g de fibres.`,
         photo: mealPhoto ?? undefined,
@@ -464,7 +459,6 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
         photo: entry.photo && !entry.photo.startsWith('blob:') ? entry.photo : undefined,
       })),
       partages: coacheeShares,
-      partagesParDomaine: domainShares,
       reservation: coacheeBooking,
       tandems: coacheeTandems,
     }
@@ -547,6 +541,18 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     photoInputRef.current?.click()
   }
 
+  const revokeShare = (coachId: string) => {
+    haptic('success')
+    setCoacheeShares(prev => prev.filter(s => s.coachId !== coachId))
+    setNotice('Partage révoqué. Votre coach ne voit plus vos métriques.')
+  }
+
+  const toggleTandem = (id: string, active: boolean) => {
+    haptic(active ? 'success' : 'light')
+    setCoacheeTandems(prev => prev.map(t => (t.id === id ? { ...t, active } : t)))
+    setNotice(active ? 'Tandem réouvert. Les deux coachs sont prévenus.' : 'Tandem coupé. Il reste consultable dans vos archives.')
+  }
+
   const localNearbyCoaches = U3_COACHES.filter(c => c.xpDistance <= LOCAL_RADIUS_KM)
   const localExplorerDomains = [...new Set(localNearbyCoaches.map(c => c.xpCategory))]
   const matchedCoaches = localNearbyCoaches
@@ -578,10 +584,6 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
 
   const sessionBooking = confirmedBooking ?? currentBooking
   const sessionCoach = sessionBooking ? U3_COACHES.find(c => c.id === sessionBooking.coachId) ?? null : null
-  const hasPastSession = Boolean(
-    (sessionBooking && sessionBooking.date < localIsoDate()) ||
-    journal.some(entry => entry.kind === 'Séance' && entry.origin === 'EVA'),
-  )
 
   return (
     <div className="phone u3">
@@ -600,15 +602,11 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
       {step === 'home' && (
         <Home
           name={displayName}
-          avatar={avatar}
           sessionBooking={sessionBooking}
           sessionCoach={sessionCoach}
-          unreadMessages={unreadMessages}
-          onMessages={() => { haptic('light'); setStep('messages') }}
           onExplore={() => { haptic('light'); setStep('explorer') }}
           onOpenEva={() => { haptic('light'); setEvaOpen(true) }}
           onJoinCall={() => { haptic('light'); setSessionOpen(false); setCallOpen(true) }}
-          hasPastSession={hasPastSession}
         />
       )}
 
@@ -616,35 +614,18 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
         <Carnet
           entries={journal}
           coachIds={followedCoachIds}
+          domains={domains}
+          onSetDomains={setDomains}
+          onOpenDomain={key => setDomainOpen(key)}
           onOpenJournal={() => { haptic('light'); setStep('journal') }}
           onExplore={() => { haptic('light'); setStep('explorer') }}
-          onOpenCoach={coach => {
-            const target = U3_COACHES.find(item => item.id === coach.id)
-            openCoach(target ?? {
-              ...coach,
-              u3Domain: coach.domains.includes('Nutrition') ? 'nutrition' : coach.domains.includes('Mouvement') ? 'sport' : 'bien-etre',
-              u3Formats: ['visio'],
-              u3Slots: [],
-              xpCategory: 'Yoga',
-              xpAge: 0,
-              xpDistance: 0,
-              xpLat: 0,
-              xpLng: 0,
-            })
-          }}
         />
       )}
 
       {step === 'journal' && (
         <EvolutionJournal
           entries={journal}
-          onAdd={entry => { setJournal(prev => [entry, ...prev]); setNotice('Entrée ajoutée à votre carnet.') }}
-          onUpdate={entry => { setJournal(prev => prev.map(item => item.id === entry.id ? entry : item)); setNotice('Entrée mise à jour.') }}
-          onDelete={id => { setJournal(prev => prev.filter(item => item.id !== id)); setNotice('Entrée supprimée.') }}
-          onShare={entry => {
-            const coach = domainCoaches(entry.domain ?? '')[0] ?? COACHES.find(c => followedCoachIds.includes(c.id))
-            setNotice(coach ? `Partagé avec ${firstName(coach.name)}.` : 'Aucun coach suivi sur ce domaine.')
-          }}
+          onAdd={e => setJournal(prev => [e, ...prev])}
           onBack={() => { haptic('light'); setStep('carnet') }}
         />
       )}
@@ -652,33 +633,28 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
       {step === 'messages' && (
         <MessagesScreen
           booking={sessionBooking}
-          coaches={U3_COACHES.filter(item => item.id === sessionCoach?.id || followedCoachIds.includes(item.id))}
+          coach={sessionCoach}
           sent={sentMessages}
-          unreadCount={unreadMessages}
-          onSend={(coachId, text) => setSentMessages(prev => ({
-            ...prev,
-            [coachId]: [...(prev[coachId] ?? []), { id: `m-${Date.now()}`, text, time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }],
-          }))}
+          onSend={text => setSentMessages(prev => [...prev, { id: `m-${Date.now()}`, text, time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }])}
           onExplore={() => setStep('explorer')}
-          onClearUnread={() => setUnreadMessages(0)}
         />
       )}
 
       {step === 'profile' && (
         <Profile
           name={displayName}
-          email={email || 'votre@email.com'}
-          avatar={avatar}
+          memberSince={memberSince}
+          goal={goal}
           domains={domains}
           health={healthConnected}
           theme={theme}
-          sharedCount={sharedDomainCount}
-          onAvatar={setAvatar}
+          onName={setUserName}
+          onGoal={setGoal}
           onToggleDomain={toggleDomain}
           onToggleHealth={() => setHealthConnected(v => !v)}
           onOpenWeight={() => setDomainOpen('weight')}
-          onOpenSharing={() => setStep('sharing')}
           onExit={onExit}
+          onOpenSettings={() => setSettingsOpen(true)}
           onTheme={setTheme}
           onExportData={exportCoacheeData}
           onDeleteAccount={() => {
@@ -688,16 +664,6 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
             clearCoacheeProfile()
             onExit()
           }}
-        />
-      )}
-
-      {step === 'sharing' && (
-        <SharingScreen
-          coaches={sharingCoaches}
-          shares={domainShares}
-          onToggle={toggleDomainShare}
-          onBack={() => { haptic('light'); setStep('profile') }}
-          onExplore={() => { haptic('light'); setStep('explorer') }}
         />
       )}
 
@@ -732,8 +698,24 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           picked={pickedSlot}
           onPick={setPickedSlot}
           onBack={() => { setExplorerPick(null); setStep('explorer') }}
-          onReserve={slot => openBooking(slot)}
-          onClaimFreebie={title => { pushJournal('Note', `Contenu offert · ${title}`, 'Ajouté depuis la fiche coach.', 'Coach'); setNotice('Contenu offert ajouté à votre carnet.') }}
+          onReserve={() => {
+            if (pickedSlot) setSlot(pickedSlot)
+            openShare(coach)
+          }}
+        />
+      )}
+
+      {step === 'share' && coach && (
+        <ShareConsent
+          coach={coach}
+          goal={goal}
+          shareOn={shareOn}
+          shareKeys={shareKeys}
+          mealAdded={mealAdded}
+          onToggle={() => setShareOn(v => !v)}
+          onToggleMetric={key => setShareKeys(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])}
+          onBack={() => setStep('coach')}
+          onContinue={openBooking}
         />
       )}
 
@@ -746,7 +728,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           formats={bookingFormats}
           onFormat={chooseBookingFormat}
           onSelect={setSlot}
-          onBack={() => setStep('coach')}
+          onBack={() => setStep('share')}
           onContinue={() => setPaymentOpen(true)}
         />
       )}
@@ -755,12 +737,14 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
         <Confirmation
           booking={sessionBooking}
           coach={sessionCoach}
+          share={coacheeShares.find(s => s.coachId === sessionCoach.id) ?? null}
           onHome={() => setStep('home')}
+          onOpenCoach={onOpenCoach}
         />
       )}
 
       {showNav && (
-        <nav className="u3-nav u3-nav5" aria-label="Navigation principale">
+        <nav className="u3-nav u3-nav6" aria-label="Navigation principale">
           <button type="button" className={'u3-nav-btn' + (step === 'home' ? ' is-on' : '')} onClick={() => setStep('home')} aria-label="Accueil" aria-current={step === 'home' ? 'page' : undefined}>
             <Icon name="home" size={20} strokeWidth={1.7} />
             <span className="u3-nav-label">Accueil</span>
@@ -768,6 +752,10 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           <button type="button" className={'u3-nav-btn' + (step === 'carnet' ? ' is-on' : '')} onClick={() => setStep('carnet')} aria-label="Évolution" aria-current={step === 'carnet' ? 'page' : undefined}>
             <Icon name="activity" size={20} strokeWidth={1.7} />
             <span className="u3-nav-label">Évolution</span>
+          </button>
+          <button type="button" className={'u3-nav-btn' + (step === 'messages' ? ' is-on' : '')} onClick={() => setStep('messages')} aria-label="Messages" aria-current={step === 'messages' ? 'page' : undefined}>
+            <Icon name="chat" size={20} strokeWidth={1.7} />
+            <span className="u3-nav-label">Messages</span>
           </button>
           <button
             type="button"
@@ -781,6 +769,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
             aria-label="Prendre une photo. Appui long pour écrire une note."
           >
             <span><Icon name="camera" size={20} strokeWidth={1.7} /></span>
+            <span className="u3-nav-label u3-cam-spacer" aria-hidden="true" />
           </button>
           <button type="button" className={'u3-nav-btn' + (step === 'explorer' ? ' is-on' : '')} onClick={() => setStep('explorer')} aria-label="Explorer" aria-current={step === 'explorer' ? 'page' : undefined}>
             <Icon name="compass" size={20} strokeWidth={1.7} />
@@ -796,7 +785,6 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
       {evaOpen && (
         <EvaLive
           name={displayName}
-          hasPastSession={hasPastSession}
           onClose={() => setEvaOpen(false)}
           onPickPhoto={file => {
             const url = URL.createObjectURL(file)
@@ -806,7 +794,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           }}
           onOpenJournal={() => { setEvaOpen(false); setStep('carnet') }}
           onAddJournal={() => {
-            pushJournal('Séance', 'Synthèse de séance · renforcement', '1 h · 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12.', 'EVA')
+            pushJournal('Séance', 'Synthèse de séance · renforcement', '45 min · 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12.', 'EVA')
             setEvaOpen(false)
             setStep('carnet')
             setNotice('Synthèse ajoutée à votre carnet.')
@@ -833,6 +821,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           autoAnalyze={Boolean(mealPhoto)}
           onClose={closeMeal}
           onAdd={addMeal}
+          onSeeJournal={() => { setMealOpen(false); setMealPhoto(null); setStep('carnet') }}
         />
       )}
 
@@ -911,13 +900,28 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
         />
       )}
 
+      {settingsOpen && (
+        <SettingsSheet
+          domains={domains}
+          theme={theme}
+          shares={coacheeShares}
+          tandems={coacheeTandems.filter(t => t.studentId === 'alex')}
+          onToggleDomain={toggleDomain}
+          onTheme={setTheme}
+          onRevoke={revokeShare}
+          onToggleTandem={toggleTandem}
+          onClose={() => setSettingsOpen(false)}
+          onExit={onExit}
+        />
+      )}
+
       {sessionOpen && sessionBooking && sessionCoach && (
         <SessionSheet
           booking={sessionBooking}
           coach={sessionCoach}
           onClose={() => setSessionOpen(false)}
-          onOpenCoach={() => { setSessionOpen(false); openCoach(sessionCoach) }}
           onJoinCall={() => { setSessionOpen(false); setCallOpen(true) }}
+          onOpenCoach={() => { setSessionOpen(false); openCoach(sessionCoach) }}
           onCancel={() => {
             setCoacheeBooking(null)
             setConfirmedBooking(null)
@@ -930,7 +934,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
       {callOpen && sessionCoach && (
         <CallStage
           coach={sessionCoach}
-          selfName={userName || name}
+          selfName={displayName}
           onClose={() => { setCallOpen(false); setSessionOpen(true) }}
         />
       )}
@@ -955,6 +959,15 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
    ============================================================ */
 
 const ONB_COACHES = COACHES.slice(0, 5)
+const ONB_POINTS = [
+  { left: '50%', top: '15%' },
+  { left: '82%', top: '39%' },
+  { left: '68%', top: '76%' },
+  { left: '32%', top: '76%' },
+  { left: '18%', top: '39%' },
+] as const
+const ONB_LINES = ONB_POINTS.map(p => [Number.parseFloat(p.left) * 3.2, Number.parseFloat(p.top) * 3.2] as const)
+const ONB_POLYGON = ONB_LINES.map(([x, y]) => `${x},${y}`).join(' ')
 
 function Onboarding({
   name, onName, initialStep = 0, initialWantsCoach = null, onStep, onFinish, onExit,
@@ -964,75 +977,33 @@ function Onboarding({
   initialStep?: number
   initialWantsCoach?: boolean | null
   onStep?: (step: number, wantsCoach: boolean | null) => void
-  onFinish: (destination: 'home' | 'explorer', health: boolean, coachId?: string) => void
+  onFinish: (destination: 'home' | 'explorer', health: boolean) => void
   onExit: () => void
 }) {
   const [step, setStep] = useState(() => Math.min(2, Math.max(0, initialStep)))
-  const [viewStep, setViewStep] = useState(step)
-  const [scenePhase, setScenePhase] = useState<'idle' | 'out' | 'in'>('idle')
-  const [sceneDirection, setSceneDirection] = useState<'next' | 'back'>('next')
   const [wantsCoach, setWantsCoach] = useState<boolean | null>(initialWantsCoach)
-  const [pickedCoachId, setPickedCoachId] = useState<string | null>(null)
   const onStepRef = useRef(onStep)
-  const sceneTimer = useRef<number | null>(null)
   onStepRef.current = onStep
 
   useEffect(() => {
     onStepRef.current?.(step, wantsCoach)
   }, [step, wantsCoach])
-
-  useEffect(() => () => {
-    if (sceneTimer.current) window.clearTimeout(sceneTimer.current)
-  }, [])
-
   const canContinue = name.trim().length > 0
 
-  const goTo = (next: number, direction: 'next' | 'back') => {
-    if (scenePhase !== 'idle') return
-    haptic('select')
-    if (prefersReducedMotion()) {
-      setStep(next)
-      setViewStep(next)
-      setScenePhase('in')
-      sceneTimer.current = window.setTimeout(() => setScenePhase('idle'), 120)
-      return
-    }
-    setSceneDirection(direction)
-    setScenePhase('out')
-    sceneTimer.current = window.setTimeout(() => {
-      setStep(next)
-      setViewStep(next)
-      setScenePhase('in')
-      sceneTimer.current = window.setTimeout(() => setScenePhase('idle'), 170)
-    }, 140)
-  }
-
-  const goBack = () => goTo(Math.max(0, viewStep - 1), 'back')
+  const goBack = () => setStep(value => Math.max(0, value - 1))
 
   const close = () => onExit()
 
   const pickCoach = (now: boolean) => {
-    if (scenePhase !== 'idle') return
     haptic('select')
     setWantsCoach(now)
-    const selectedCoach = now ? pickedCoachId ?? undefined : undefined
-    if (prefersReducedMotion()) {
-      onFinish(now ? 'explorer' : 'home', false, selectedCoach)
-      return
-    }
-    setSceneDirection('next')
-    setScenePhase('out')
-    sceneTimer.current = window.setTimeout(() => onFinish(now ? 'explorer' : 'home', false, selectedCoach), 140)
-  }
-
-  const toggleCoachFace = (id: string) => {
-    haptic('select')
-    setPickedCoachId(current => current === id ? null : id)
+    onFinish(now ? 'explorer' : 'home', false)
   }
 
   const nextFromName = () => {
     if (!canContinue) return
-    goTo(1, 'next')
+    haptic('select')
+    setStep(1)
   }
 
   const nameWidth = `${Math.min(16, Math.max(7, name.length + 2))}ch`
@@ -1043,15 +1014,13 @@ function Onboarding({
         {step > 0
           ? <button type="button" className="onb4-nav" onClick={goBack} aria-label="Retour"><Icon name="chevron-left" size={19} /></button>
           : <span className="onb4-mark">EVOL</span>}
-        <div className="onb4-progress" role="group" aria-label={`Étape ${viewStep + 1} sur 3`}>
-          {[0, 1, 2].map(i => <i key={i} className={i <= viewStep ? 'is-on' : ''} />)}
+        <div className="onb4-progress" role="group" aria-label={`Étape ${step + 1} sur 3`}>
+          {[0, 1, 2].map(i => <i key={i} className={i <= step ? 'is-on' : ''} />)}
         </div>
         <button type="button" className="onb4-nav is-close" onClick={close} aria-label="Fermer"><Icon name="close" size={17} /></button>
       </header>
 
-      <div className={`onb4-stage is-${scenePhase} is-${sceneDirection}`}>
-
-      {viewStep === 0 && (
+      {step === 0 && (
         <>
           <main className="onb4-main onb4-main-name">
             <div className="onb4-name-block">
@@ -1077,36 +1046,32 @@ function Onboarding({
         </>
       )}
 
-      {viewStep === 1 && (
+      {step === 1 && (
         <>
           <main className="onb4-main onb4-main-story">
             <div className="onb4-story">
-              <div className="onb4-visual" role="group" aria-label="Choisir un coach">
-                <span className="onb4-halo" aria-hidden />
-                <div className="onb4-arc">
-                  {ONB_COACHES.map(coach => (
-                    <button
-                      type="button"
-                      className={'onb4-face' + (pickedCoachId === coach.id ? ' is-picked' : '')}
-                      key={coach.id}
-                      onClick={() => toggleCoachFace(coach.id)}
-                      aria-pressed={pickedCoachId === coach.id}
-                      aria-label={`Choisir ${coach.name}`}
-                    >
-                      <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={72} />
-                    </button>
-                  ))}
-                </div>
+              <div className="onb4-visual" aria-hidden>
+                <svg className="onb4-links" viewBox="0 0 320 320">
+                  <polygon points={ONB_POLYGON} />
+                  {ONB_LINES.map(([x, y], i) => <line key={i} x1="160" y1="160" x2={x} y2={y} />)}
+                </svg>
+                <span className="onb4-core" />
+                {ONB_COACHES.map((coach, i) => (
+                  <div className="onb4-avatar" key={coach.id} style={{ left: ONB_POINTS[i].left, top: ONB_POINTS[i].top }}>
+                    <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={44} />
+                  </div>
+                ))}
               </div>
+              <p className="onb4-story-copy">Un coach, ou plusieurs, <span>autour de vous.</span></p>
             </div>
           </main>
           <footer className="onb4-foot">
-            <button type="button" className="onb4-btn is-primary" onClick={() => goTo(2, 'next')}>Continuer</button>
+            <button type="button" className="onb4-btn is-primary" onClick={() => { haptic('select'); setStep(2) }}>Continuer</button>
           </footer>
         </>
       )}
 
-      {viewStep === 2 && (
+      {step === 2 && (
         <main className="onb4-main onb4-main-choice">
           <div className="onb4-choice-block">
             <h1 className="onb4-question-lg">Voulez-vous un coach maintenant ou plus tard ?</h1>
@@ -1114,19 +1079,15 @@ function Onboarding({
               <button type="button" className="onb4-choice" onClick={() => pickCoach(true)}>
                 <span className="onb4-choice-icon"><Icon name="compass" size={18} /></span>
                 <span className="onb4-choice-label">Maintenant</span>
-                <span className="onb4-choice-chev" aria-hidden><Icon name="chevron-right" size={16} /></span>
               </button>
               <button type="button" className="onb4-choice" onClick={() => pickCoach(false)}>
                 <span className="onb4-choice-icon"><Icon name="clock" size={18} /></span>
                 <span className="onb4-choice-label">Plus tard</span>
-                <span className="onb4-choice-chev" aria-hidden><Icon name="chevron-right" size={16} /></span>
               </button>
             </div>
           </div>
         </main>
       )}
-
-      </div>
 
     </div>
   )
@@ -1146,39 +1107,22 @@ const TESTIMONIALS = [
 ]
 
 type QuoteTheme = 'Mouvement' | 'Sommeil' | 'Nutrition' | 'Mental'
+const QUOTE_THEMES: QuoteTheme[] = ['Mouvement', 'Sommeil', 'Nutrition', 'Mental']
 
-/* Trente citations courtes, motivantes, avec auteur et ouvrage. Aucun conseil médical. */
-const HM_QUOTES: { text: string; author: string; work: string; year: number | string; theme: QuoteTheme }[] = [
-  { text: 'Un voyage de mille lieues commence par un pas.', author: 'Lao Tseu', work: 'Tao Te King', year: 'IVe siècle av. J.-C.', theme: 'Mouvement' },
-  { text: 'Fais de ta vie un rêve, et d’un rêve, une réalité.', author: 'Antoine de Saint-Exupéry', work: 'Lettre à un otage', year: 1943, theme: 'Mouvement' },
-  { text: 'On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.', author: 'Antoine de Saint-Exupéry', work: 'Le Petit Prince', year: 1943, theme: 'Mental' },
-  { text: 'La grandeur d’un métier est peut-être avant tout d’unir les hommes.', author: 'Antoine de Saint-Exupéry', work: 'Terre des hommes', year: 1939, theme: 'Mouvement' },
-  { text: 'Vous ne montez pas au niveau de vos objectifs, vous descendez au niveau de vos systèmes.', author: 'James Clear', work: 'Atomic Habits', year: 2018, theme: 'Mouvement' },
-  { text: 'La motivation vous fait démarrer, l’habitude vous fait continuer.', author: 'Jim Rohn', work: 'The Art of Exceptional Living', year: 2001, theme: 'Mouvement' },
-  { text: 'La discipline est le pont entre les objectifs et les accomplissements.', author: 'Jim Rohn', work: 'The Art of Exceptional Living', year: 2001, theme: 'Mental' },
-  { text: 'L’enthousiasme est courant. La persévérance est rare.', author: 'Angela Duckworth', work: 'Grit', year: 2016, theme: 'Mental' },
-  { text: 'J’ai échoué encore et encore. C’est pour cela que je réussis.', author: 'Michael Jordan', work: 'For the Love of the Game', year: 1998, theme: 'Mouvement' },
-  { text: 'Le talent gagne des matchs, mais le travail d’équipe gagne des championnats.', author: 'Michael Jordan', work: 'For the Love of the Game', year: 1998, theme: 'Mouvement' },
-  { text: 'L’important n’est pas de gagner, mais de participer.', author: 'Pierre de Coubertin', work: 'Mémoires olympiques', year: 1931, theme: 'Mouvement' },
-  { text: 'Faites chaque jour une chose qui vous fait peur.', author: 'Eleanor Roosevelt', work: 'You Learn by Living', year: 1960, theme: 'Mental' },
-  { text: 'Personne ne peut vous faire sentir inférieur sans votre consentement.', author: 'Eleanor Roosevelt', work: 'This Is My Story', year: 1937, theme: 'Mental' },
-  { text: 'La force ne vient pas des capacités physiques. Elle vient d’une volonté indomptable.', author: 'Mahatma Gandhi', work: 'Mes expériences de vérité', year: 1927, theme: 'Mental' },
-  { text: 'L’éducation est l’arme la plus puissante pour changer le monde.', author: 'Nelson Mandela', work: 'Un long chemin vers la liberté', year: 1994, theme: 'Mental' },
+/* Sources vérifiables uniquement : institution, ouvrage et année. */
+const HM_QUOTES: { text: string; author: string; work: string; year: number; theme: QuoteTheme }[] = [
+  { text: 'Les adultes devraient consacrer 150 à 300 minutes par semaine à une activité physique d’intensité modérée.', author: 'OMS', work: 'Lignes directrices sur l’activité physique et la sédentarité', year: 2020, theme: 'Mouvement' },
+  { text: 'Les enfants et les adolescents devraient pratiquer en moyenne 60 minutes d’activité physique par jour.', author: 'OMS', work: 'Lignes directrices sur l’activité physique et la sédentarité', year: 2020, theme: 'Mouvement' },
+  { text: 'Bouger plus au quotidien, c’est bon pour la santé.', author: 'PNNS', work: 'Guide nutrition pour les adultes', year: 2019, theme: 'Mouvement' },
+  { text: 'Les adultes ont besoin de 7 à 9 heures de sommeil par nuit.', author: 'INSV', work: 'Sommeil et santé', year: 2022, theme: 'Sommeil' },
+  { text: 'Se coucher et se lever à heures régulières aide à mieux dormir.', author: 'INSV', work: 'Le sommeil', year: 2023, theme: 'Sommeil' },
+  { text: 'Le rêve est une seconde vie.', author: 'Gérard de Nerval', work: 'Aurélia', year: 1855, theme: 'Sommeil' },
+  { text: 'Dis-moi ce que tu manges, je te dirai ce que tu es.', author: 'Brillat-Savarin', work: 'Physiologie du goût', year: 1825, theme: 'Nutrition' },
+  { text: 'Pour votre santé, mangez au moins cinq fruits et légumes par jour.', author: 'PNNS', work: 'La santé vient en mangeant', year: 2002, theme: 'Nutrition' },
+  { text: 'L’eau est la seule boisson indispensable.', author: 'PNNS', work: 'Guide nutrition pour les adultes', year: 2019, theme: 'Nutrition' },
+  { text: 'Tout ce qui ne me tue pas me rend plus fort.', author: 'Friedrich Nietzsche', work: 'Crépuscule des idoles', year: 1888, theme: 'Mental' },
   { text: 'Le courage, c’est de chercher la vérité et de la dire.', author: 'Jean Jaurès', work: 'Discours à la jeunesse', year: 1903, theme: 'Mental' },
-  { text: 'Dans la vie, rien n’est à craindre, tout est à comprendre.', author: 'Marie Curie', work: 'Pierre Curie', year: 1923, theme: 'Mental' },
-  { text: 'Ce n’est pas que nous n’ayons pas le temps, c’est que nous en perdons beaucoup.', author: 'Sénèque', work: 'Lettres à Lucilius', year: 'Ier siècle', theme: 'Mental' },
-  { text: 'Tu as pouvoir sur ton esprit, pas sur les événements.', author: 'Marc Aurèle', work: 'Pensées pour moi-même', year: 'IIe siècle', theme: 'Mental' },
-  { text: 'Notre plus grande gloire n’est pas de ne jamais tomber, mais de se relever à chaque fois.', author: 'Confucius', work: 'Entretiens', year: 'Ve siècle av. J.-C.', theme: 'Mental' },
-  { text: 'Tout ce que tu peux faire ou rêver de faire, commence-le.', author: 'W. H. Murray', work: 'The Scottish Himalayan Expedition', year: 1951, theme: 'Mouvement' },
-  { text: 'La seule façon de faire du bon travail est d’aimer ce que vous faites.', author: 'Steve Jobs', work: 'Discours de Stanford', year: 2005, theme: 'Mouvement' },
-  { text: 'Quand nous ne pouvons plus changer la situation, nous sommes mis au défi de nous changer nous-mêmes.', author: 'Viktor Frankl', work: 'Découvrir un sens à sa vie', year: 1946, theme: 'Mental' },
-  { text: 'Pensez à tout le beau qui subsiste encore autour de vous et soyez heureux.', author: 'Anne Frank', work: 'Journal', year: 1947, theme: 'Sommeil' },
-  { text: 'La vie est une aventure audacieuse ou rien.', author: 'Helen Keller', work: 'The Story of My Life', year: 1903, theme: 'Mouvement' },
-  { text: 'Le véritable voyage de découverte ne consiste pas à chercher de nouveaux paysages, mais à avoir de nouveaux yeux.', author: 'Marcel Proust', work: 'À la recherche du temps perdu', year: 1923, theme: 'Mental' },
-  { text: 'Au milieu de l’hiver, j’apprenais enfin qu’il y avait en moi un été invincible.', author: 'Albert Camus', work: 'L’Été', year: 1954, theme: 'Mental' },
-  { text: 'Je suis allé dans les bois parce que je voulais vivre délibérément.', author: 'Henry David Thoreau', work: 'Walden', year: 1854, theme: 'Mouvement' },
-  { text: 'Ce que nous sommes, nous le devenons par nos actes répétés.', author: 'Aristote', work: 'Éthique à Nicomaque', year: 'IVe siècle av. J.-C.', theme: 'Mouvement' },
-  { text: 'Choisissez un travail que vous aimez et vous n’aurez pas à travailler un seul jour de votre vie.', author: 'Confucius', work: 'Entretiens', year: 'Ve siècle av. J.-C.', theme: 'Mouvement' },
+  { text: 'La santé est un état de complet bien-être physique, mental et social.', author: 'OMS', work: 'Constitution de l’Organisation mondiale de la Santé', year: 1946, theme: 'Mental' },
 ]
 
 function dailyQuoteIndex(length: number) {
@@ -1221,33 +1165,38 @@ function useCountUp(target: number, duration = 300) {
 }
 
 function Home({
-  name, avatar, sessionBooking, sessionCoach, unreadMessages, hasPastSession, onMessages, onExplore, onOpenEva, onJoinCall,
+  name, sessionBooking, sessionCoach, onExplore, onOpenEva, onJoinCall,
 }: {
   name: string
-  avatar: string | null
-  onJoinCall: () => void
   sessionBooking: CoacheeBooking | null
   sessionCoach: U3Coach | null
-  unreadMessages: number
-  hasPastSession: boolean
-  onMessages: () => void
   onExplore: () => void
   onOpenEva: () => void
+  onJoinCall: () => void
 }) {
   const scroll = useTabScroll('home')
-  const initials = name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'EV'
   const activityValue = useCountUp(3000)
-  const quote = HM_QUOTES[dailyQuoteIndex(HM_QUOTES.length)]
-  const [playing, setPlaying] = useState<string | null>(null)
-  const [notifOpen, setNotifOpen] = useState(false)
-  const sessions = sessionBooking ? [sessionBooking] : []
+  const [quoteTheme, setQuoteTheme] = useState<QuoteTheme | 'Tous'>('Tous')
+  const [quoteIndex, setQuoteIndex] = useState(() => dailyQuoteIndex(HM_QUOTES.length))
+  const quoteList = quoteTheme === 'Tous' ? HM_QUOTES : HM_QUOTES.filter(item => item.theme === quoteTheme)
+  const quote = quoteList[quoteIndex % quoteList.length]
+  const nextQuote = () => {
+    haptic('light')
+    setQuoteIndex(index => (index + 1) % quoteList.length)
+  }
+  const pickQuoteTheme = (theme: QuoteTheme | 'Tous') => {
+    haptic('select')
+    setQuoteTheme(theme)
+    setQuoteIndex(0)
+  }
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [unreadNotifications, setUnreadNotifications] = useState(true)
+  const notifications = [
+    { id: 'n1', title: 'Camille · message', body: 'Un mot sur votre séance de jeudi.', time: '08:12', icon: 'chat' },
+    { id: 'n2', title: 'Séance confirmée', body: 'Jeudi 18:30 · Visio · 45 min', time: 'hier', icon: 'calendar' },
+    { id: 'n3', title: 'Nouvelle synthèse', body: 'Votre semaine est prête à être relue.', time: 'hier', icon: 'activity' },
+  ]
   const isToday = sessionBooking ? sessionBooking.date === localIsoDate() : false
-
-  useEffect(() => {
-    if (!playing) return
-    const timer = window.setTimeout(() => setPlaying(null), 6000)
-    return () => window.clearTimeout(timer)
-  }, [playing])
 
   useEffect(() => {
     const el = scroll.ref.current
@@ -1260,104 +1209,69 @@ function Home({
     <div className="u3-screen u3-home hm-home">
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page hm-scroll">
         <header className="hm-head">
-          <GreetingLine name={name} />
+          <h1 className="hm-title">
+            <span className="hm-hello">Bonjour,</span>
+            <span className="hm-name">{name}</span>
+          </h1>
           <div className="hm-head-actions">
             <button
               type="button"
               className="hm-bell"
-              onClick={() => { haptic('light'); onMessages() }}
-              aria-label={unreadMessages > 0 ? 'Messages, non lus' : 'Messages'}
-            >
-              <Icon name="chat" size={17} />
-              {unreadMessages > 0 && <span className="hm-bell-dot" aria-hidden />}
-            </button>
-            <button
-              type="button"
-              className="hm-bell"
-              onClick={() => { haptic('light'); setNotifOpen(true) }}
-              aria-label="Notifications"
+              onClick={() => { haptic('light'); setUnreadNotifications(false); setNotificationsOpen(true) }}
+              aria-label={unreadNotifications ? 'Notifications, non lues' : 'Notifications'}
             >
               <Icon name="bell" size={17} />
+              {unreadNotifications && <span className="hm-bell-dot" aria-hidden />}
             </button>
-            <button
-              type="button"
-              className="hm-bell hm-eva-btn"
-              onClick={onOpenEva}
-              aria-label="Ouvrir EVA"
-            >
-              <Icon name="spark" size={17} />
-            </button>
-            <span className="hm-avatar">
-              {avatar
-                ? <img src={avatar} alt="" />
-                : <span className="hm-avatar-initials" aria-hidden>{initials}</span>}
-              <i className="hm-presence" aria-hidden />
-            </span>
           </div>
         </header>
 
-        <section className="hm-quote-block" aria-label="Citation du jour">
-          <span className="hm-eyebrow">CITATION DU JOUR</span>
-          <figure className="hm-quote">
-            <blockquote>{quote.text}</blockquote>
-            <figcaption>
-              <strong>{quote.author}</strong>
-              <cite>{quote.work}</cite>
-              <span>{quote.year}</span>
-            </figcaption>
-          </figure>
-        </section>
-
-        <section className="hm-session-block" aria-label="Vos prochaines séances">
+        <section className="hm-session-block" aria-label="Votre séance">
           <div className="hm-block-head">
-            <span className="hm-eyebrow">{isToday ? 'SÉANCE DU JOUR' : 'PROCHAINES SÉANCES'}</span>
-            {sessions.length > 0 && <span className="hm-block-note">{sessions.length} à venir</span>}
+            <span className="hm-eyebrow">{sessionBooking && isToday ? 'SÉANCE DU JOUR' : 'PROCHAINE SÉANCE'}</span>
+            {sessionBooking && <span className="hm-block-note">{isToday ? 'Aujourd’hui' : dateLabel(sessionBooking.date)}</span>}
           </div>
-          {sessions.length > 0 ? (
-            <div className="hm-session-list">
-              {sessions.map(booking => {
-                const bookingToday = booking.date === localIsoDate()
-                const address = booking.address ?? (sessionCoach?.city ? `${sessionCoach.city} · Studio EVOL` : 'Studio EVOL')
-                return (
-                  <div className="hm-session" key={booking.id}>
-                    <div className="hm-session-row">
-                      <span className="hm-session-time">{booking.time}</span>
-                      <span className="hm-session-who">
-                        {sessionCoach && <img src={sessionCoach.photo} alt="" />}
-                        <span>
-                          <strong>{booking.coachName}</strong>
-                          <em>{MODALITY_LABEL[booking.modality]} · {booking.duration} min · {bookingToday ? 'Aujourd’hui' : dateLabel(booking.date)}</em>
-                        </span>
-                      </span>
-                    </div>
-                    {booking.modality === 'visio' ? (
-                      <button
-                        type="button"
-                        className="hm-session-action"
-                        onClick={() => { haptic('light'); onJoinCall() }}
-                      >
-                        <Icon name="video" size={15} />
-                        <span className="hm-session-action-label">Rejoindre la visio</span>
-                        <U3Arrow size={12} />
-                      </button>
-                    ) : booking.modality === 'presentiel' ? (
-                      <a
-                        className="hm-session-action"
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => haptic('light')}
-                      >
-                        <Icon name="pin" size={15} />
-                        <span className="hm-session-action-label">{address}</span>
-                        <U3Arrow size={12} />
-                      </a>
-                    ) : (
-                      <p className="hm-session-call">Votre coach vous appellera à l’heure prévue.</p>
-                    )}
-                  </div>
+          {sessionBooking ? (
+            <div className="hm-session">
+              <div className="hm-session-row">
+                <span className="hm-session-time">{sessionBooking.time}</span>
+                <span className="hm-session-who">
+                  {sessionCoach && <img src={sessionCoach.photo} alt="" />}
+                  <span>
+                    <strong>{sessionBooking.coachName}</strong>
+                    <em>{MODALITY_LABEL[sessionBooking.modality]} · {sessionBooking.duration} min</em>
+                  </span>
+                </span>
+              </div>
+              {sessionBooking.modality === 'visio' ? (
+                <button
+                  type="button"
+                  className="hm-session-action"
+                  onClick={() => { haptic('light'); onJoinCall() }}
+                >
+                  <Icon name="video" size={15} />
+                  <span className="hm-session-action-label">Rejoindre la visio</span>
+                  <U3Arrow size={12} />
+                </button>
+              ) : sessionBooking.modality === 'presentiel' ? (
+                sessionBooking.address ? (
+                  <a
+                    className="hm-session-action"
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sessionBooking.address)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => haptic('light')}
+                  >
+                    <Icon name="pin" size={15} />
+                    <span className="hm-session-action-label">{sessionBooking.address}</span>
+                    <U3Arrow size={12} />
+                  </a>
+                ) : (
+                  <p className="hm-session-call">Adresse à confirmer avec votre coach.</p>
                 )
-              })}
+              ) : (
+                <p className="hm-session-call">Votre coach vous appellera à l’heure prévue.</p>
+              )}
             </div>
           ) : (
             <div className="hm-session is-empty">
@@ -1370,7 +1284,7 @@ function Home({
                   </span>
                 </span>
               </div>
-              <button type="button" className="hm-session-action is-quiet is-cta" onClick={onExplore}>
+              <button type="button" className="hm-session-action is-quiet" onClick={onExplore}>
                 <Icon name="compass" size={15} />
                 <span className="hm-session-action-label">Trouver un coach</span>
                 <U3Arrow size={12} />
@@ -1382,7 +1296,7 @@ function Home({
         <section className="hm-score" aria-label="Votre score santé">
           <span className="hm-score-label">Score santé</span>
           <span className="hm-score-line"><strong>84</strong><span>/100</span></span>
-          <span className="hm-score-trend"><Icon name="trend-up" size={12} strokeWidth={1.8} /> Tendance stable</span>
+          <span className="hm-score-trend"><span aria-hidden="true">→</span> Tendance stable</span>
         </section>
 
         <section className="hm-metrics-block" aria-label="Vos données du jour">
@@ -1396,28 +1310,53 @@ function Home({
             <article className="hm-metric">
               <span className="hm-metric-top">Sommeil</span>
               <span className="hm-metric-value">7,4 <em>h</em></span>
-              <span className="hm-metric-sub">/ 8 h objectif</span>
-              <span className="hm-metric-progress" aria-hidden="true"><i style={{ width: '92.5%' }} /></span>
             </article>
             <article className="hm-metric">
-              <span className="hm-metric-top">Cœur</span>
+              <span className="hm-metric-top">Fréquence cardiaque</span>
               <span className="hm-metric-value">83 <em>bpm</em></span>
-              <span className="hm-metric-sub">au repos</span>
-              <span className="hm-metric-progress" aria-hidden="true"><i style={{ width: '69%' }} /></span>
             </article>
           </div>
         </section>
 
-        {hasPastSession && (
-          <button type="button" className="hm-eva-card" onClick={onOpenEva}>
-            <EvaAura size={34} />
-            <span className="hm-eva-copy">
-              <strong>EVA</strong>
-              <em>Votre synthèse de séance est prête.</em>
-            </span>
-            <U3Arrow size={13} />
-          </button>
-        )}
+        <button type="button" className="hm-eva-card" onClick={onOpenEva}>
+          <EvaAura size={34} />
+          <span className="hm-eva-copy">
+            <strong>EVA</strong>
+            <em>Votre synthèse de séance est prête.</em>
+          </span>
+          <U3Arrow size={13} />
+        </button>
+
+        <section className="hm-quote-block" aria-label="Citation du jour">
+          <div className="hm-quote-head">
+            <span className="hm-eyebrow">CITATION DU JOUR</span>
+            <button type="button" className="hm-quote-refresh" onClick={nextQuote} aria-label="Afficher une autre citation">
+              <Icon name="refresh" size={13} />
+            </button>
+          </div>
+          <figure className="hm-quote">
+            <span className="hm-quote-mark" aria-hidden>“</span>
+            <blockquote>{quote.text}</blockquote>
+            <figcaption>
+              <strong>{quote.author}</strong>
+              <cite>{quote.work}</cite>
+              <span>{quote.year}</span>
+            </figcaption>
+          </figure>
+          <div className="hm-quote-filters" role="group" aria-label="Filtrer les citations par thème">
+            {(['Tous', ...QUOTE_THEMES] as const).map(theme => (
+              <button
+                key={theme}
+                type="button"
+                className={quoteTheme === theme ? 'is-on' : ''}
+                onClick={() => pickQuoteTheme(theme)}
+                aria-pressed={quoteTheme === theme}
+              >
+                {theme}
+              </button>
+            ))}
+          </div>
+        </section>
 
         <section className="hm-testimonials-block" aria-label="Témoignages">
           <div className="hm-block-head">
@@ -1425,38 +1364,41 @@ function Home({
             <span className="hm-block-note">Histoires courtes</span>
           </div>
           <div className="hm-testimonials" role="list" tabIndex={0} aria-label="Témoignages en vidéo, faites défiler horizontalement">
-            {TESTIMONIALS.map(item => {
-              const active = playing === item.name
-              return (
-                <figure className={'hm-testimonial' + (active ? ' is-playing' : '')} key={item.name + item.quote} role="listitem">
-                  <div className="hm-testimonial-media">
-                    <img src={item.photo} alt="" loading="lazy" />
-                    <button
-                      type="button"
-                      className="hm-testimonial-play"
-                      onClick={() => { haptic('light'); setPlaying(active ? null : item.name) }}
-                      aria-label={active ? `Arrêter le témoignage de ${item.name}` : `Lire le témoignage de ${item.name}`}
-                    >
-                      <Icon name={active ? 'pause' : 'play'} size={13} />
-                    </button>
-                    {active && <span className="hm-testimonial-progress" aria-hidden><i /></span>}
-                  </div>
+            {TESTIMONIALS.map((item, index) => (
+              <figure className="hm-testimonial" key={item.name + item.quote} role="listitem">
+                <img className="hm-testimonial-photo" src={item.photo} alt="" />
+                <div className="hm-testimonial-media">
+                  <span className="hm-testimonial-index" aria-hidden="true">0{index + 1}</span>
+                  <span className="hm-testimonial-play" aria-hidden="true"><Icon name="play" size={14} /></span>
                   <blockquote>« {item.quote} »</blockquote>
-                  <figcaption>
-                    <strong>{item.name}</strong>
-                    <span>{item.domain}</span>
-                  </figcaption>
-                </figure>
-              )
-            })}
+                </div>
+                <figcaption>
+                  <strong>{item.name}</strong>
+                  <span>{item.domain}</span>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </section>
       </main>
 
-      {notifOpen && (
-        <Sheet onClose={() => setNotifOpen(false)} label="Notifications">
-          <SheetHead eyebrow="VOS ALERTES" title="Notifications" onClose={() => setNotifOpen(false)} />
-          <p className="u3-sheet-sub">Aucune notification pour le moment.</p>
+      {notificationsOpen && (
+        <Sheet onClose={() => setNotificationsOpen(false)} label="Notifications">
+          <SheetHead eyebrow="NOTIFICATIONS" title="Vos notifications." onClose={() => setNotificationsOpen(false)} />
+          <p className="u3-sheet-sub">Ce qui a bougé depuis votre dernière visite.</p>
+          <div className="hm-notif-list">
+            {notifications.map((notification, index) => (
+              <article key={notification.id} className={'hm-notif' + (index === 0 ? ' is-unread' : '')}>
+                <span className="hm-notif-ico"><Icon name={notification.icon} size={14} /></span>
+                <div className="hm-notif-copy">
+                  <strong>{notification.title}</strong>
+                  <p>{notification.body}</p>
+                </div>
+                <span className="hm-notif-time">{notification.time}</span>
+              </article>
+            ))}
+          </div>
+          <p className="u3-privacy"><Icon name="lock" size={11} /> Vos notifications restent privées.</p>
         </Sheet>
       )}
     </div>
@@ -1496,7 +1438,7 @@ function RingGauge({ value, unit = '/100', display }: { value: number; unit?: st
    2b · CARNET & PROFIL
    ============================================================ */
 
-export type EvReadout = {
+type EvReadout = {
   key: HomeDomainKey
   label: string
   icon: string
@@ -1506,7 +1448,7 @@ export type EvReadout = {
   modeLabel: string
 }
 
-export const EV_READOUTS: EvReadout[] = [
+const EV_READOUTS: EvReadout[] = [
   { key: 'nutrition', label: 'Nutrition', icon: 'utensils', value: '1 040', unit: 'kcal', mode: 'ring', modeLabel: 'Anneau de calories' },
   { key: 'sleep', label: 'Sommeil', icon: 'moon', value: '7 h 12', mode: 'hypno', modeLabel: 'Hypnogramme de la nuit' },
   { key: 'running', label: 'Sport', icon: 'dumbbell', value: '42', unit: 'min', mode: 'zones', modeLabel: 'Zones cardiaques' },
@@ -1514,7 +1456,7 @@ export const EV_READOUTS: EvReadout[] = [
   { key: 'development', label: 'Habitudes', icon: 'target', value: '4', unit: '/5', mode: 'dots', modeLabel: 'Jours notés cette semaine' },
 ]
 
-export function DomainMode({ mode }: { mode: EvReadout['mode'] }) {
+function DomainMode({ mode }: { mode: EvReadout['mode'] }) {
   return (
     <span className="ev-mode" aria-hidden="true">
       {mode === 'ring' && (
@@ -1551,11 +1493,11 @@ export function DomainMode({ mode }: { mode: EvReadout['mode'] }) {
   )
 }
 
-export const readout = (key: HomeDomainKey): EvReadout => EV_READOUTS.find(item => item.key === key) ?? EV_READOUTS[0]
+const readout = (key: HomeDomainKey): EvReadout => EV_READOUTS.find(item => item.key === key) ?? EV_READOUTS[0]
 
 /* Diagnostic en six domaines : les mêmes valeurs que le carnet et les fiches.
    Aucune donnée n’est créée ici : tout provient des mesures déjà saisies. */
-type EvDiagnostic = {
+const EV_DIAGNOSTICS: {
   key: HomeDomainKey
   label: string
   icon: string
@@ -1563,32 +1505,23 @@ type EvDiagnostic = {
   meta: string
   score: number
   delta: number
-}
-
-const EV_DIAGNOSTICS: EvDiagnostic[] = [
+}[] = [
   { key: 'sleep', label: 'Sommeil', icon: 'moon', value: '7 h 12', meta: 'par nuit', score: 64, delta: 4 },
   { key: 'nutrition', label: 'Nutrition', icon: 'utensils', value: '1 840', meta: 'kcal aujourd’hui', score: 76, delta: 2 },
   { key: 'running', label: 'Mouvement', icon: 'dumbbell', value: '3 000', meta: 'pas · 2 séances', score: 72, delta: -2 },
-  { key: 'calm', label: 'Humeur', icon: 'activity', value: '4/5', meta: 'cette semaine', score: 58, delta: -5 },
+  { key: 'calm', label: 'Calme', icon: 'activity', value: '4', meta: 'humeur sur 5', score: 58, delta: -5 },
   { key: 'sleep', label: 'Énergie', icon: 'sun', value: '58', meta: 'ms de VFC', score: 66, delta: 3 },
   { key: 'development', label: 'Régularité', icon: 'target', value: '4', meta: 'habitudes sur 5', score: 80, delta: 6 },
 ]
 
-/* Trois métriques sobres en tête de l’Évolution. */
-const EV_METRICS: EvDiagnostic[] = [
-  { ...EV_DIAGNOSTICS[1], value: '1 840 kcal', meta: 'aujourd’hui' },
-  { ...EV_DIAGNOSTICS[0], value: '7 h 12', meta: 'hier' },
-  { ...EV_DIAGNOSTICS[4], value: '58 ms VFC', meta: 'hier' },
-]
-
-export const DOMAIN_READOUT: Record<V3Domain, EvReadout> = {
+const DOMAIN_READOUT: Record<V3Domain, EvReadout> = {
   sport: readout('running'),
   nutrition: readout('nutrition'),
   'bien-etre': readout('sleep'),
   developpement: readout('development'),
 }
 
-export const DOMAIN_HOME_KEY: Record<V3Domain, HomeDomainKey> = {
+const DOMAIN_HOME_KEY: Record<V3Domain, HomeDomainKey> = {
   sport: 'running',
   nutrition: 'nutrition',
   'bien-etre': 'sleep',
@@ -1609,7 +1542,7 @@ function coachV3Domains(coach: Coach): V3Domain[] {
 const MONTHS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 const MONTHS_SHORT = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc']
 
-export function entryMonth(date: string): string {
+function entryMonth(date: string): string {
   const now = new Date()
   if (/hier/i.test(date)) {
     const yesterday = new Date(now)
@@ -1636,115 +1569,41 @@ function entryOrigin(entry: JournalEntry): string {
   return 'Manuelle'
 }
 
-function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
+function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpenJournal, onExplore }: {
   entries: JournalEntry[]
   coachIds: string[]
+  domains: V3Domain[]
+  onSetDomains: (ids: V3Domain[]) => void
+  onOpenDomain: (key: HomeDomainKey) => void
   onOpenJournal: () => void
   onExplore: () => void
-  onOpenCoach: (coach: Coach) => void
 }) {
   const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null)
-  const [focusIndex, setFocusIndex] = useState<number | null>(null)
-  const [sheetItem, setSheetItem] = useState<EvDiagnostic | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
   const scroll = useTabScroll('carnet')
   const followedCoaches = COACHES.filter(c => coachIds.includes(c.id))
+  const activeDomains: V3Domain[] = domains
+  const visibleDomains = DOMAINS.filter(d => activeDomains.includes(d.id))
   const selectedCoach = followedCoaches.find(c => c.id === selectedCoachId) ?? null
+  const selectedCoachDomains = selectedCoach ? coachV3Domains(selectedCoach) : null
   const latest = entries.slice(0, 3)
-  const focusItem = focusIndex != null ? EV_DIAGNOSTICS[focusIndex] : null
-
-  const openDomain = (index: number) => {
-    haptic('select')
-    if (focusIndex === index) {
-      setSheetItem(EV_DIAGNOSTICS[index])
-      return
-    }
-    setFocusIndex(index)
+  const toggleVisibleDomain = (id: V3Domain) => {
+    const next = activeDomains.includes(id) ? activeDomains.filter(x => x !== id) : [...activeDomains, id]
+    onSetDomains(next)
   }
-
-  const openMetric = (metric: EvDiagnostic) => {
-    haptic('select')
-    setSheetItem(metric)
-  }
-  const focusedCoachIds = focusItem ? domainCoaches(focusItem.label).map(c => c.id) : []
 
   return (
     <div className="u3-screen u3-carnet">
       <span className="u3-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll">
-        <header className="ev-evolution-band">
-          <span className="ev-evolution-date">{dateLabel(localIsoDate())}</span>
-          <h1>Évolution</h1>
+        <header className="u3-page-head ev-carnet-head">
+          <div>
+            <span className="u3-eyebrow">VOTRE HISTOIRE</span>
+            <h1>Évolution.</h1>
+          </div>
         </header>
 
-        {entries.length > 0 && <section className="ev-metrics" aria-label="Vos métriques">
-          {EV_METRICS.map(metric => (
-            <button
-              type="button"
-              className="ev-metric-row"
-              key={metric.label}
-              onClick={() => openMetric(metric)}
-              aria-label={`${metric.label} : ${metric.value}, ${metric.meta}. ${metric.score} pour cent.`}
-            >
-              <span className="ev-metric-copy">
-                <strong>{metric.label}</strong>
-                <em>{metric.value} · {metric.meta}</em>
-              </span>
-              <span className="ev-metric-ring" aria-hidden="true">
-                <svg viewBox="0 0 38 38">
-                  <circle className="is-track" cx="19" cy="19" r="15.5" fill="none" />
-                  <circle
-                    className="is-value"
-                    cx="19" cy="19" r="15.5" fill="none"
-                    strokeDasharray={`${2 * Math.PI * 15.5} ${2 * Math.PI * 15.5}`}
-                    strokeDashoffset={2 * Math.PI * 15.5 * (1 - metric.score / 100)}
-                    transform="rotate(-90 19 19)"
-                  />
-                </svg>
-                <em>{metric.score}<span>%</span></em>
-              </span>
-              <Icon name="chevron-right" size={14} />
-            </button>
-          ))}
-        </section>}
-
-        <section className="ev-coach-follow" aria-label="Mes coachs">
-          <h2 className="ev-coach-title">Mes coachs</h2>
-          {followedCoaches.length > 0 ? (
-            <div className="ev-coach-head">
-              <div className="v4-coach-filter">
-                {followedCoaches.map(c => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={'v4-coach-chip' + (selectedCoachId === c.id ? ' is-on' : '') + (focusedCoachIds.includes(c.id) ? ' is-domain' : '')}
-                    onClick={() => { haptic('select'); setSelectedCoachId(selectedCoachId === c.id ? null : c.id) }}
-                    aria-pressed={selectedCoachId === c.id}
-                    aria-label={`${c.name}${selectedCoachId === c.id ? ' · sélectionné' : ''}`}
-                  >
-                    <span><img src={c.photo} alt="" /></span>
-                    <em>{firstName(c.name)}</em>
-                    <span className="ev-coach-role">{c.role}</span>
-                  </button>
-                ))}
-              </div>
-              {selectedCoach && (
-                <p className="ev-coach-note">
-                  {`${firstName(selectedCoach.name)} · ${coachV3Domains(selectedCoach).length} domaine${coachV3Domains(selectedCoach).length > 1 ? 's' : ''} partagé${coachV3Domains(selectedCoach).length > 1 ? 's' : ''}`}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="ev-coach-empty-state">
-              <div className="ev-coach-empty-copy">
-                <strong>Choisis un coach pour commencer</strong>
-                <p>Ton évolution se construira avec la personne que tu choisis.</p>
-              </div>
-              <button type="button" className="ev-coach-empty-btn" onClick={onExplore}>
-                <Icon name="compass" size={14} /> Explorer les coachs
-              </button>
-            </div>
-          )}
-        </section>
+        <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
 
         <section className="ev-diagnostic" aria-label="Radar des six domaines et variation sur 30 jours">
           <div className="u3-section-head u3-section-head-tight">
@@ -1757,7 +1616,7 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
               <span className="ev-diagnostic-empty-icon"><Icon name="activity" size={20} /></span>
               <strong>Pas encore de mesures</strong>
               <p>Ajoutez une première mesure : le radar et les six domaines se construiront à partir de vos données, jamais de valeurs inventées.</p>
-              <button type="button" onClick={onOpenJournal}>Ajouter une mesure</button>
+              <button type="button" onClick={() => onOpenDomain('sleep')}>Ajouter une mesure</button>
             </div>
           ) : (
             <>
@@ -1766,13 +1625,105 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
                   axes={EV_DIAGNOSTICS.map(item => ({ label: item.label, value: item.score }))}
                   previous={EV_DIAGNOSTICS.map(item => ({ label: item.label, value: Math.max(0, item.score - item.delta) }))}
                   size={276}
-                  selected={focusIndex}
-                  onSelect={openDomain}
+                  priority={0}
                   scale
                 />
               </div>
+
+              <div className="ev-diagnostic-list">
+                {EV_DIAGNOSTICS.map(item => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="ev-diag-row"
+                    onClick={() => { haptic('select'); onOpenDomain(item.key) }}
+                    aria-label={`${item.label} : ${item.score} sur 100, ${item.delta >= 0 ? 'plus' : 'moins'} ${Math.abs(item.delta)} points sur 30 jours. ${item.value} ${item.meta}.`}
+                  >
+                    <span className="ev-diag-icon"><Icon name={item.icon} size={14} /></span>
+                    <span className="ev-diag-copy">
+                      <strong>{item.label}</strong>
+                      <em>{item.value} {item.meta}</em>
+                    </span>
+                    <span className="ev-diag-score">{item.score}<em>/100</em></span>
+                    <span className={'ev-diag-delta ' + (item.delta >= 0 ? 'is-up' : 'is-down')}>
+                      {item.delta >= 0 ? '+' : '−'}{Math.abs(item.delta)}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </>
           )}
+        </section>
+
+        <section aria-label="Coachs suivis">
+          <span className="u3-eyebrow">COACHS SUIVIS</span>
+          {followedCoaches.length > 0 ? (
+            <div className="ev-coach-head">
+              <div className="v4-coach-filter">
+                {followedCoaches.map(c => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={'v4-coach-chip' + (selectedCoachId === c.id ? ' is-on' : '')}
+                    onClick={() => { haptic('select'); setSelectedCoachId(selectedCoachId === c.id ? null : c.id) }}
+                    aria-pressed={selectedCoachId === c.id}
+                    aria-label={`${c.name}${selectedCoachId === c.id ? ' · sélectionné' : ''}`}
+                  >
+                    <span><img src={c.photo} alt="" /></span>
+                    <em>{firstName(c.name)}</em>
+                  </button>
+                ))}
+              </div>
+              <p className="ev-coach-note">
+                {selectedCoach
+                  ? `${firstName(selectedCoach.name)} sélectionné · domaines non associés estompés`
+                  : 'Sélectionnez un coach pour estomper les domaines non associés.'}
+              </p>
+            </div>
+          ) : (
+            <div className="ev-coach-empty-state">
+              <span className="ev-coach-empty-icon"><Icon name="user" size={16} /></span>
+              <div className="ev-coach-empty-copy">
+                <strong>Aucun coach suivi</strong>
+                <p>Choisissez un coach quand vous le souhaitez.</p>
+              </div>
+              <button type="button" className="ev-coach-empty-btn" onClick={onExplore}>
+                <Icon name="compass" size={14} /> Trouver un coach
+              </button>
+            </div>
+          )}
+        </section>
+
+        <section className="ev-domain-block" aria-label="Domaines suivis">
+          <div className="u3-section-head u3-section-head-tight">
+            <span className="u3-eyebrow">VOS DOMAINES</span>
+            <span className="u3-journal-count">{visibleDomains.length}</span>
+          </div>
+          {visibleDomains.length === 0 && (
+            <p className="u3-soft-note ev-coach-empty">Aucun domaine suivi pour l’instant. Ajoutez-en un ci-dessous.</p>
+          )}
+          <div className="ev-domain-grid">
+            {visibleDomains.map(domain => {
+              const readout = DOMAIN_READOUT[domain.id]
+              const dimmed = selectedCoachDomains ? !selectedCoachDomains.includes(domain.id) : false
+              return (
+                <button
+                  key={domain.id}
+                  type="button"
+                  className={'ev-domain-tile' + (dimmed ? ' is-dim' : '')}
+                  onClick={() => onOpenDomain(DOMAIN_HOME_KEY[domain.id])}
+                  aria-label={`${domain.label} : ${readout.value}${readout.unit ? ` ${readout.unit}` : ''}. ${readout.modeLabel}. Ouvrir le détail.`}
+                >
+                  <span className="ev-domain-tile-head"><Icon name={readout.icon} size={13} /> {domain.label}</span>
+                  <span className="ev-domain-tile-value">{readout.value}{readout.unit && <em>{readout.unit}</em>}</span>
+                  <DomainMode mode={readout.mode} />
+                </button>
+              )
+            })}
+            <button type="button" className="ev-add-domain" onClick={() => setAddOpen(true)}>
+              <Icon name="plus" size={14} /> Ajouter un domaine
+            </button>
+          </div>
         </section>
 
         <section className="ev-book" aria-label="Carnet d’évolution">
@@ -1794,130 +1745,53 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
                   <strong>{entry.domain && entry.value ? `${entry.domain} · ${entry.value}` : entry.title}</strong>
                   <em>{entryOrigin(entry)}</em>
                 </span>
+                <U3Arrow size={11} />
               </button>
             ))}
             {latest.length === 0 && <p className="hm-evolution-empty">Votre première entrée apparaîtra ici.</p>}
           </div>
         </section>
-
-        <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
       </main>
 
-      {sheetItem && (
-        <DomainFocusSheet
-          item={sheetItem}
-          coaches={domainCoaches(sheetItem.label)}
-          onClose={() => setSheetItem(null)}
-          onWork={() => { setSheetItem(null); setFocusIndex(null); onExplore() }}
-          onOpenCoach={coach => { setSheetItem(null); setFocusIndex(null); onOpenCoach(coach) }}
+      {addOpen && (
+        <DomainPickerSheet
+          active={activeDomains}
+          onToggle={toggleVisibleDomain}
+          onClose={() => setAddOpen(false)}
         />
       )}
     </div>
   )
 }
 
-const DOMAIN_COACH_IDS: Record<string, string[]> = {
-  Sommeil: ['camille', 'lucas'],
-  Nutrition: ['nora'],
-  Mouvement: ['marc'],
-  Calme: ['camille'],
-  Humeur: ['camille'],
-  Énergie: ['nora'],
-  Régularité: [],
-}
-
-function domainCoaches(label: string): Coach[] {
-  return (DOMAIN_COACH_IDS[label] ?? [])
-    .map(id => COACHES.find(coach => coach.id === id))
-    .filter((coach): coach is Coach => Boolean(coach))
-}
-
-const DOMAIN_TIPS: Record<string, { title: string; text: string }[]> = {
-  Sommeil: [
-    { title: 'Même heure, trois soirs.', text: 'La régularité pèse plus que la durée : couchez-vous à la même heure trois soirs de suite.' },
-    { title: 'Écrans coupés 30 minutes avant.', text: 'Lisez quelques pages : l’endormissement sera plus court.' },
-  ],
-  Nutrition: [
-    { title: 'Une protéine à chaque repas.', text: 'Œufs, poisson, légumineuses : elle soutient l’énergie et la satiété.' },
-    { title: 'Un légume en plus au dîner.', text: 'Un geste simple, sans compter chaque gramme.' },
-  ],
-  Mouvement: [
-    { title: 'Dix minutes après le déjeuner.', text: 'Une marche courte suffit pour relancer la journée.' },
-    { title: 'Deux séances courtes valent mieux qu’une longue.', text: 'La régularité construit la forme, pas l’exploit.' },
-  ],
-  Calme: [
-    { title: 'Six cycles de respiration.', text: 'Inspirez 4 secondes, retenez 4, expirez 6. Sans forcer.' },
-    { title: 'Notez votre humeur le soir.', text: 'Un mot suffit pour voir ce qui pèse et ce qui aide.' },
-  ],
-  Humeur: [
-    { title: 'Six cycles de respiration.', text: 'Inspirez 4 secondes, retenez 4, expirez 6. Sans forcer.' },
-    { title: 'Notez votre humeur le soir.', text: 'Un mot suffit pour voir ce qui pèse et ce qui aide.' },
-  ],
-  Énergie: [
-    { title: 'Lumière naturelle le matin.', text: 'Dix minutes dehors règlent l’horloge du corps.' },
-    { title: 'Une pause sans écran à 15 h.', text: 'Deux minutes de marche changent la fin d’après-midi.' },
-  ],
-  Régularité: [
-    { title: 'Une action à la même heure.', text: 'Choisissez un seul repère quotidien, puis tenez-le.' },
-    { title: 'Un jour manqué n’annule rien.', text: 'Reprenez le lendemain : la série n’est pas un devoir.' },
-  ],
-}
-
-function DomainFocusSheet({ item, coaches: coachList, onClose, onWork, onOpenCoach }: {
-  item: EvDiagnostic
-  coaches: Coach[]
+function DomainPickerSheet({ active, onToggle, onClose }: {
+  active: V3Domain[]
+  onToggle: (id: V3Domain) => void
   onClose: () => void
-  onWork: () => void
-  onOpenCoach: (coach: Coach) => void
 }) {
-  const tips = DOMAIN_TIPS[item.label] ?? DOMAIN_TIPS.Régularité
-  const start = Math.max(8, Math.min(92, item.score - item.delta))
-  const values = Array.from({ length: 12 }, (_, index) => start + (item.delta * index) / 11 + Math.sin(index * 1.6) * 2.2)
-  const points = values.map((value, index) => `${(index / 11) * 296 + 2},${88 - (Math.max(4, Math.min(100, value)) / 100) * 76}`).join(' ')
-
   return (
-    <Sheet onClose={onClose} label={`Domaines · ${item.label}`}>
-      <SheetHead eyebrow="DOMAINE · 30 JOURS" title={item.label} onClose={onClose} />
-
-      <div className="ev-focus-score is-compact">
-        <span className="ev-focus-percent">{item.score} %</span>
-        <span className={'ev-diag-delta ' + (item.delta >= 0 ? 'is-up' : 'is-down')}>
-          {item.delta >= 0 ? '+' : '−'}{Math.abs(item.delta)} pts
-        </span>
-      </div>
-      <p className="ev-focus-meta">{item.value} {item.meta} · variation sur 30 jours</p>
-
-      <div className="ev-focus-chart">
-        <svg viewBox="0 0 300 96" role="img" aria-label={`Courbe de ${item.label} sur 30 jours`}>
-          <line x1="0" y1="88" x2="300" y2="88" className="ev-focus-axis" />
-          <polyline points={points} className="ev-focus-line" />
-        </svg>
-        <div className="ev-focus-chart-axis"><span>il y a 30 jours</span><span>aujourd’hui</span></div>
-      </div>
-
-      <div className="ev-focus-tips">
-        <span className="u3-eyebrow">DEUX CONSEILS D’EVA</span>
-        {tips.map(tip => (
-          <p key={tip.title}><strong>{tip.title}</strong>{tip.text}</p>
-        ))}
-      </div>
-
-      {coachList.length > 0 && (
-        <div className="ev-focus-coaches">
-          <span className="u3-eyebrow">VOTRE COACH SUR CE DOMAINE</span>
-          {coachList.map(coach => (
-            <button key={coach.id} type="button" onClick={() => onOpenCoach(coach)}>
-              <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={30} />
-              <span><strong>{coach.name}</strong><em>{coach.role}</em></span>
-              <U3Arrow size={13} />
+    <Sheet onClose={onClose} label="Ajouter un domaine">
+      <SheetHead eyebrow="VOS DOMAINES" title="Ajouter un domaine" onClose={onClose} />
+      <p className="u3-sheet-sub">Tous les domaines restent visibles d’un seul coup d’œil. Choisissez ceux qui comptent.</p>
+      <div className="u3-setting-section">
+        {DOMAINS.map(domain => {
+          const on = active.includes(domain.id)
+          return (
+            <button
+              key={domain.id}
+              type="button"
+              className="u3-setting-row"
+              onClick={() => onToggle(domain.id)}
+              role="switch"
+              aria-checked={on}
+            >
+              <span className="u3-setting-ico"><Icon name={domain.icon} size={17} /></span>
+              <span><strong>{domain.label}</strong><em>{domain.desc}</em></span>
+              <span className={'u3-switch' + (on ? ' is-on' : '')} aria-hidden><i /></span>
             </button>
-          ))}
-        </div>
-      )}
-
-      <button type="button" className="u3-btn u3-sheet-btn" onClick={onWork}>
-        Travailler ce domaine <U3Arrow size={14} />
-      </button>
+          )
+        })}
+      </div>
     </Sheet>
   )
 }
@@ -1951,108 +1825,32 @@ function TextEntrySheet({ onClose, onAdd }: { onClose: () => void; onAdd: (text:
   )
 }
 
-type JournalSource = 'Manuelle' | 'EVA' | 'Coach' | 'Montre'
-
-const JOURNAL_DOMAINS = ['Nutrition', 'Sommeil', 'Mouvement', 'Mental', 'Régularité'] as const
-
-function journalSource(entry: JournalEntry): JournalSource {
-  const origin = entryOrigin(entry)
-  if (origin === 'EVA') return 'EVA'
-  if (origin === 'Coach') return 'Coach'
-  if (origin === 'Montre') return 'Montre'
-  return 'Manuelle'
-}
-
-function sourceIcon(source: JournalSource): string {
-  if (source === 'EVA') return 'sparkle'
-  if (source === 'Coach') return 'user'
-  if (source === 'Montre') return 'watch'
-  return 'edit'
-}
-
-function journalDayLabel(entry: JournalEntry): string {
-  if (/aujourd/i.test(entry.date)) return 'Aujourd’hui'
-  if (/hier/i.test(entry.date)) return 'Hier'
-  if (/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) {
-    const today = localIsoDate()
-    const yesterday = new Date()
-    yesterday.setDate(yesterday.getDate() - 1)
-    const yIso = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`
-    if (entry.date === today) return 'Aujourd’hui'
-    if (entry.date === yIso) return 'Hier'
-    return dateLabel(entry.date)
-  }
-  return entry.date.replace(/^./, c => c.toUpperCase())
-}
-
-function journalPill(domain?: string): string {
-  const value = (domain ?? '').toLowerCase()
-  if (value.includes('nutri')) return 'nutrition'
-  if (value.includes('sommeil')) return 'sommeil'
-  if (value.includes('mouvement') || value.includes('sport')) return 'mouvement'
-  if (value.includes('mental') || value.includes('calme') || value.includes('humeur')) return 'mental'
-  return 'regularite'
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-}
-
-function exportMonthPdf(entries: JournalEntry[]) {
-  const now = new Date()
-  const month = now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-  const monthEntries = entries.filter(entry => {
-    if (/aujourd|hier/i.test(entry.date)) return true
-    if (/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) {
-      return new Date(`${entry.date}T12:00:00`).getMonth() === now.getMonth()
-    }
-    return entry.date.toLowerCase().includes(MONTHS_LONG[now.getMonth()])
-  })
-  const rows = monthEntries.map(entry => `
-    <tr>
-      <td>${escapeHtml(journalDayLabel(entry))} · ${escapeHtml(entry.time)}</td>
-      <td>${escapeHtml(entry.domain ?? entry.kind)}</td>
-      <td>${escapeHtml(entry.value ?? entry.title)}</td>
-      <td>${escapeHtml(entryOrigin(entry))}</td>
-    </tr>`).join('')
-  const win = window.open('', '_blank')
-  if (!win) return
-  win.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8" /><title>Carnet EVOL · ${escapeHtml(month)}</title><style>
-    body{font-family:Inter,Arial,sans-serif;margin:40px;color:#111}h1{font-size:22px;margin:0 0 4px}p.meta{margin:0 0 24px;color:#666;font-size:12px}
-    table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #ddd}th{color:#666;font-weight:500;font-size:10px;text-transform:uppercase;letter-spacing:.08em}
-  </style></head><body><h1>Carnet d’évolution</h1><p class="meta">${escapeHtml(month)} · ${monthEntries.length} entrée${monthEntries.length > 1 ? 's' : ''}</p><table><thead><tr><th>Date</th><th>Domaine</th><th>Entrée</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table></body></html>`)
-  win.document.close()
-  win.focus()
-  window.setTimeout(() => win.print(), 350)
-}
-
-function EvolutionJournal({ entries, onAdd, onUpdate, onDelete, onShare, onBack }: {
+function EvolutionJournal({ entries, onAdd, onBack }: {
   entries: JournalEntry[]
-  onAdd: (entry: JournalEntry) => void
-  onUpdate: (entry: JournalEntry) => void
-  onDelete: (id: string) => void
-  onShare: (entry: JournalEntry) => void
+  onAdd: (e: JournalEntry) => void
   onBack: () => void
 }) {
   const [domain, setDomain] = useState('all')
-  const [query, setQuery] = useState('')
-  const [detail, setDetail] = useState<JournalEntry | null>(null)
-  const [editor, setEditor] = useState<{ entry?: JournalEntry } | null>(null)
+  const [coach, setCoach] = useState('all')
+  const [voiceOpen, setVoiceOpen] = useState(false)
+  const [photosOpen, setPhotosOpen] = useState(false)
+  const [photosUnlocked, setPhotosUnlocked] = useState(false)
+  const [photosDeleted, setPhotosDeleted] = useState(false)
   const scroll = useTabScroll('journal')
 
-  const normalized = query.trim().toLowerCase()
-  const filtered = entries.filter(entry =>
-    (domain === 'all' || entry.domain === domain || entry.kind === domain) &&
-    (!normalized || [entry.title, entry.value, entry.note, entry.domain, entry.kind].filter(Boolean).join(' ').toLowerCase().includes(normalized)),
+  const domainOptions = [...new Set(entries.map(e => e.domain).filter((d): d is string => Boolean(d)))]
+  const coachOptions = [...new Set(entries.map(e => e.coach).filter((c): c is string => Boolean(c)))]
+  const filtered = entries.filter(e =>
+    (domain === 'all' || e.domain === domain) &&
+    (coach === 'all' || e.coach === coach),
   )
   const groups: { label: string; items: JournalEntry[] }[] = []
   filtered.forEach(entry => {
-    const label = journalDayLabel(entry)
+    const label = entryMonth(entry.date)
     const group = groups.find(item => item.label === label)
     if (group) group.items.push(entry)
     else groups.push({ label, items: [entry] })
   })
-  groups.forEach(group => group.items.sort((a, b) => b.time.localeCompare(a.time)))
 
   return (
     <div className="u3-screen u3-carnet ev-journal">
@@ -2064,28 +1862,24 @@ function EvolutionJournal({ entries, onAdd, onUpdate, onDelete, onShare, onBack 
 
         <div className="u3-page-head ev-journal-title">
           <div>
-            <span className="ev-journal-kicker">Faits datés</span>
+            <span className="u3-eyebrow">VOTRE HISTOIRE</span>
             <h1>Carnet d’évolution</h1>
           </div>
-          <span className="ev-journal-count">{filtered.length}</span>
         </div>
 
-        <div className="ev-journal-tools">
-          <label className="ev-journal-search">
-            <Icon name="search" size={14} />
-            <input
-              type="search"
-              value={query}
-              onChange={event => setQuery(event.target.value)}
-              placeholder="Rechercher une entrée"
-              aria-label="Rechercher dans le carnet"
-            />
-          </label>
-          <label className="ev-journal-domain">
+        <div className="ev-journal-filters">
+          <label className="ev-filter">
             <span className="u3-eyebrow">DOMAINE</span>
-            <select value={domain} onChange={event => setDomain(event.target.value)} aria-label="Filtrer par domaine">
-              <option value="all">Tous</option>
-              {JOURNAL_DOMAINS.map(item => <option key={item} value={item}>{item}</option>)}
+            <select value={domain} onChange={e => setDomain(e.target.value)} aria-label="Filtrer par domaine">
+              <option value="all">Domaine</option>
+              {domainOptions.map(item => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className="ev-filter">
+            <span className="u3-eyebrow">COACH</span>
+            <select value={coach} onChange={e => setCoach(e.target.value)} aria-label="Filtrer par coach">
+              <option value="all">Coach</option>
+              {coachOptions.map(item => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
         </div>
@@ -2098,262 +1892,154 @@ function EvolutionJournal({ entries, onAdd, onUpdate, onDelete, onShare, onBack 
         )}
 
         {groups.map(group => (
-          <section key={group.label} className="ev-day-group" aria-label={group.label}>
+          <section key={group.label} className="ev-month-group" aria-label={group.label}>
             <h2 className="ev-month">{group.label}</h2>
-            {group.items.map(entry => {
-              const source = journalSource(entry)
-              return (
-                <button type="button" className="ev-entry" key={entry.id} onClick={() => { haptic('light'); setDetail(entry) }}>
-                  <span className="ev-entry-time">{entry.time}</span>
-                  <span className="ev-entry-node" aria-hidden />
-                  <span className="ev-entry-body">
-                    <strong>{entry.value ?? entry.title}</strong>
-                    <span className="ev-entry-line">
-                      <span className="ev-entry-detail">{entry.note ?? entry.kind}</span>
-                      <em className={'ev-entry-domain is-' + journalPill(entry.domain)}>{entry.domain ?? entry.kind}</em>
-                    </span>
-                  </span>
-                  <span className="ev-source" role="img" aria-label={`Source : ${source}`} title={source}>
-                    <Icon name={sourceIcon(source)} size={12} />
-                  </span>
-                  {entry.photo && <img className="ev-entry-photo" src={entry.photo} alt="" />}
-                </button>
-              )
-            })}
+            {group.items.map(entry => (
+              <article className="u3-journal-entry" key={entry.id}>
+                <span className="u3-journal-ico">
+                  <Icon name={entry.kind === 'Repas' ? 'utensils' : entry.kind === 'Séance' ? 'dumbbell' : entry.kind === 'Transformation' ? 'camera' : entry.kind === 'Habitude' ? 'check' : entry.kind === 'Note' ? 'mic' : 'sun'} size={15} />
+                </span>
+                <div>
+                  <span className="u3-journal-meta">{entry.date} · {entry.domain ?? entry.kind}</span>
+                  <strong>{entry.value ?? entry.title}</strong>
+                  <em>{entryOrigin(entry)}</em>
+                </div>
+                {entry.photo && <img src={entry.photo} alt="" />}
+              </article>
+            ))}
           </section>
         ))}
 
-        <button type="button" className="ev-journal-pdf" onClick={() => exportMonthPdf(filtered)}>
-          <Icon name="file" size={14} /> Exporter le mois en PDF
-        </button>
+        <div className="u3-quiet-links">
+          <button type="button" className="u3-quiet-link" onClick={() => setVoiceOpen(true)}>
+            <Icon name="mic" size={14} /> Dicter une note
+          </button>
+        </div>
 
-        <button
-          type="button"
-          className="ev-journal-add"
-          onClick={() => { haptic('light'); setEditor({}) }}
-          aria-label="Ajouter une entrée au carnet"
-        >
-          <Icon name="plus" size={20} />
-        </button>
+        <section className="u3-transform" aria-label="Photos avant après">
+          <div className="u3-section-head u3-section-head-tight">
+            <span className="u3-eyebrow">MA TRANSFORMATION</span>
+            <span className="u3-privacy-line"><Icon name="lock" size={11} /> Privé</span>
+          </div>
+          {photosDeleted ? (
+            <div className="u3-transform-locked">
+              <span><Icon name="trash" size={18} /></span>
+              <div><strong>Photos supprimées.</strong><p>Elles ne sont plus affichées. Vous pouvez recommencer quand vous voulez.</p></div>
+            </div>
+          ) : photosUnlocked ? (
+            <div className="u3-transform-locked">
+              <span><Icon name="camera" size={18} /></span>
+              <div><strong>Aucune photo pour l’instant.</strong><p>Ajoutez une première photo quand vous le souhaitez.</p></div>
+            </div>
+          ) : (
+            <div className="u3-transform-locked">
+              <span><Icon name="lock" size={18} /></span>
+              <div><strong>Vos photos restent privées.</strong><p>Elles n’apparaissent qu’après votre accord.</p></div>
+            </div>
+          )}
+          <button type="button" className="u3-btn is-secondary" onClick={() => { if (photosDeleted) setPhotosDeleted(false); setPhotosOpen(true) }}>
+            {photosDeleted ? 'Importer de nouvelles photos' : 'Gérer mes photos'} <U3Arrow />
+          </button>
+        </section>
+
+        {voiceOpen && (
+          <VoiceNoteSheet
+            onClose={() => setVoiceOpen(false)}
+            onAdd={entry => {
+              const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+              onAdd({
+                id: `voice-${Date.now()}`,
+                date: 'Aujourd’hui',
+                time,
+                kind: 'Note',
+                domain: entry.domain,
+                value: entry.value,
+                title: `${entry.domain} · ${entry.value}`,
+                note: 'Entrée structurée depuis une note vocale.',
+                source: 'eva-voice',
+                coach: entry.domain === 'Nutrition' ? 'Nora Benali' : entry.domain === 'Sommeil' || entry.domain === 'Humeur' ? 'Camille Renard' : '',
+                origin: 'Note vocale',
+              })
+              setVoiceOpen(false)
+            }}
+          />
+        )}
+
+        {photosOpen && (
+          <TransformationSheet
+            initialStage={photosUnlocked ? 'compare' : 'consent'}
+            onUnlock={() => setPhotosUnlocked(true)}
+            onDelete={() => { setPhotosDeleted(true); setPhotosUnlocked(false); setPhotosOpen(false); haptic('success') }}
+            onClose={() => setPhotosOpen(false)}
+          />
+        )}
       </main>
-
-      {detail && (
-        <JournalEntryDetail
-          entry={detail}
-          onClose={() => setDetail(null)}
-          onShare={() => { onShare(detail); setDetail(null) }}
-          onEdit={() => { setEditor({ entry: detail }); setDetail(null) }}
-          onDelete={() => { onDelete(detail.id); setDetail(null) }}
-          onExport={() => exportMonthPdf(filtered)}
-        />
-      )}
-
-      {editor && (
-        <JournalEntryEditor
-          entry={editor.entry}
-          onClose={() => setEditor(null)}
-          onSave={entry => {
-            if (editor.entry) onUpdate(entry)
-            else onAdd(entry)
-            setEditor(null)
-          }}
-        />
-      )}
     </div>
   )
 }
 
-function JournalEntryDetail({ entry, onClose, onShare, onEdit, onDelete, onExport }: {
-  entry: JournalEntry
-  onClose: () => void
-  onShare: () => void
-  onEdit: () => void
-  onDelete: () => void
-  onExport: () => void
-}) {
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  return (
-    <Sheet onClose={onClose} label="Entrée du carnet">
-      <SheetHead eyebrow="ENTRÉE DU CARNET" title={entry.value ?? entry.title} onClose={onClose} />
-      <div className="ev-detail-meta">
-        <span className={'ev-pill is-' + journalPill(entry.domain)}>{entry.domain ?? entry.kind}</span>
-        <span>{journalDayLabel(entry)} · {entry.time}</span>
-        <span className="ev-source" role="img" aria-label={`Source : ${journalSource(entry)}`} title={journalSource(entry)}>
-          <Icon name={sourceIcon(journalSource(entry))} size={12} />
-        </span>
-      </div>
-      {entry.photo && <img className="ev-detail-photo" src={entry.photo} alt="" />}
-      {entry.note && <p className="u3-sheet-sub">{entry.note}</p>}
-      <p className="u3-soft-note">{entry.title}</p>
-      <div className="ev-detail-actions">
-        <button type="button" onClick={onShare}><Icon name="share" size={15} /> Partager avec mon coach</button>
-        <button type="button" onClick={onEdit}><Icon name="edit" size={15} /> Modifier</button>
-        <button type="button" className="is-danger" onClick={() => confirmDelete ? onDelete() : setConfirmDelete(true)}>
-          <Icon name="trash" size={15} /> {confirmDelete ? 'Confirmer la suppression' : 'Supprimer'}
-        </button>
-      </div>
-      <button type="button" className="u3-quiet-link" onClick={onExport}>
-        <Icon name="file" size={13} /> Exporter le mois en PDF
-      </button>
-    </Sheet>
-  )
-}
-
-function JournalEntryEditor({ entry, onClose, onSave }: {
-  entry?: JournalEntry
-  onClose: () => void
-  onSave: (entry: JournalEntry) => void
-}) {
-  const now = new Date()
-  const [date, setDate] = useState(entry && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? entry.date : localIsoDate())
-  const [time, setTime] = useState(entry?.time ?? now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))
-  const [domain, setDomain] = useState(entry?.domain ?? 'Nutrition')
-  const [title, setTitle] = useState(entry?.title ?? '')
-  const [value, setValue] = useState(entry?.value ?? '')
-  const [source, setSource] = useState<JournalSource>(entry ? journalSource(entry) : 'Manuelle')
-  const [photo, setPhoto] = useState<string | null>(entry?.photo ?? null)
-  const fileRef = useRef<HTMLInputElement>(null)
-
-  const save = () => {
-    const label = value.trim() || title.trim()
-    if (!label) return
-    haptic('success')
-    onSave({
-      id: entry?.id ?? `j-${Date.now()}`,
-      date,
-      time,
-      kind: entry?.kind ?? 'Note',
-      domain,
-      title: title.trim() || label,
-      value: label,
-      note: entry?.note,
-      photo: photo ?? undefined,
-      origin: source,
-    })
-  }
-
-  return (
-    <Sheet onClose={onClose} label={entry ? 'Modifier l’entrée' : 'Nouvelle entrée'}>
-      <SheetHead eyebrow="CARNET" title={entry ? 'Modifier l’entrée' : 'Nouvelle entrée'} onClose={onClose} />
-      <div className="ev-editor-fields">
-        <label><span>Date</span><input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
-        <label><span>Heure</span><input type="time" value={time} onChange={e => setTime(e.target.value)} /></label>
-        <label><span>Domaine</span>
-          <select value={domain} onChange={e => setDomain(e.target.value)}>
-            {JOURNAL_DOMAINS.map(item => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </label>
-        <label><span>Source</span>
-          <select value={source} onChange={e => setSource(e.target.value as JournalSource)}>
-            {(['Manuelle', 'EVA', 'Coach', 'Montre'] as JournalSource[]).map(item => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </label>
-        <label><span>Titre</span><input value={title} onChange={e => setTitle(e.target.value)} placeholder="Séance, repas, poids…" /></label>
-        <label><span>Valeur courte</span><input value={value} onChange={e => setValue(e.target.value)} placeholder="45 min · 72,4 kg · 7 h 12" /></label>
-      </div>
-      <button type="button" className="ev-editor-photo" onClick={() => fileRef.current?.click()}>
-        <Icon name="camera" size={15} /> {photo ? 'Changer la photo' : 'Ajouter une photo'}
-      </button>
-      {photo && <img className="ev-editor-preview" src={photo} alt="" />}
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={event => { const file = event.target.files?.[0]; if (file) setPhoto(URL.createObjectURL(file)); event.target.value = '' }}
-      />
-      <button type="button" className="u3-btn u3-sheet-btn" disabled={!title.trim() && !value.trim()} onClick={save}>
-        Enregistrer
-      </button>
-    </Sheet>
-  )
-}
-
-function MessagesScreen({ booking, coaches, sent, unreadCount, onSend, onExplore, onClearUnread }: {
+function MessagesScreen({ booking, coach, sent, onSend, onExplore }: {
   booking: CoacheeBooking | null
-  coaches: U3Coach[]
-  sent: Record<string, { id: string; text: string; time: string }[]>
-  unreadCount: number
-  onSend: (coachId: string, text: string) => void
+  coach: U3Coach | null
+  sent: { id: string; text: string; time: string }[]
+  onSend: (text: string) => void
   onExplore: () => void
-  onClearUnread: () => void
 }) {
   const scroll = useTabScroll('messages')
-  const [query, setQuery] = useState('')
-  const [activeId, setActiveId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
-
-  const conversations = coaches.map(c => {
-    const isBooked = booking?.coachId === c.id
-    const mine = sent[c.id] ?? []
-    const last = mine[mine.length - 1]
-    return {
-      coach: c,
-      isBooked,
-      last: last?.text ?? (isBooked && booking ? `Séance prévue le ${dateLabel(booking.date)} à ${booking.time}.` : 'Votre suivi commence ici.'),
-      time: last?.time ?? (isBooked && booking ? booking.time : ''),
-      unread: unreadCount > 0 && isBooked,
-    }
-  }).sort((a, b) => Number(b.unread) - Number(a.unread) || a.coach.name.localeCompare(b.coach.name))
-
-  const q = query.trim().toLowerCase()
-  const visible = conversations.filter(item => !q || `${item.coach.name} ${item.last}`.toLowerCase().includes(q))
-  const active = conversations.find(item => item.coach.id === activeId) ?? null
-
+  const [openThread, setOpenThread] = useState(false)
   const start = () => {
     const text = draft.trim()
-    if (!text || !active) return
+    if (!text) return
     haptic('light')
-    onSend(active.coach.id, text)
+    onSend(text)
     setDraft('')
-  }
-
-  const openConversation = (id: string) => {
-    haptic('select')
-    setActiveId(id)
-    onClearUnread()
   }
 
   return (
     <div className="u3-screen u3-messages">
       <span className="u3-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll">
-        {active ? (
-          <>
-            <header className="u3-topbar u3-msg-topbar">
-              <button type="button" className="u3-icon-btn" onClick={() => { haptic('light'); setActiveId(null) }} aria-label="Retour aux conversations">
-                <Icon name="chevron-left" size={18} />
-              </button>
-              <span className="u3-topbar-title">{active.coach.name}</span>
-              <span className="u3-icon-btn is-empty" aria-hidden />
-            </header>
+        <header className="u3-page-head">
+          <div>
+            <span className="u3-eyebrow">VOS ÉCHANGES</span>
+            <h1>Messages.</h1>
+          </div>
+          {booking && coach && openThread && (
+            <button type="button" className="u3-icon-btn" onClick={() => setOpenThread(false)} aria-label="Retour à la boîte de réception">
+              <Icon name="chevron-left" size={18} />
+            </button>
+          )}
+        </header>
 
+        {booking && coach ? openThread ? (
+          <>
             <section className="u3-msg-head">
-              <img src={active.coach.photo} alt="" />
-              <span><strong>{active.coach.name}</strong><em>{active.isBooked && booking ? `Votre coach · ${dateLabel(booking.date)} à ${booking.time}` : 'Coach suivi'}</em></span>
+              <img src={coach.photo} alt="" />
+              <span><strong>{coach.name}</strong><em>Votre coach · {dateLabel(booking.date)} à {booking.time}</em></span>
               <span className="u3-status-dot is-on" aria-label="En ligne" />
             </section>
 
-            <section className="u3-msg-thread" aria-label={`Conversation avec ${active.coach.name}`}>
-              {active.isBooked && booking && (
-                <div className="u3-msg-bubble is-coach">
-                  <p>Bonjour, votre séance est bien confirmée. À très vite pour avancer ensemble.</p>
-                  <em>{booking.time} · {firstName(active.coach.name)}</em>
-                </div>
-              )}
-              {(sent[active.coach.id] ?? []).map(m => (
+            <section className="u3-msg-thread" aria-label={`Conversation avec ${coach.name}`}>
+              <div className="u3-msg-bubble is-coach">
+                <p>Bonjour, votre séance est bien confirmée. À très vite pour avancer ensemble.</p>
+                <em>{booking.time} · {firstName(coach.name)}</em>
+              </div>
+              {sent.map(m => (
                 <div className="u3-msg-bubble is-me" key={m.id}>
                   <p>{m.text}</p>
                   <em>{m.time} · Vous</em>
                 </div>
               ))}
-              {!active.isBooked && (sent[active.coach.id] ?? []).length === 0 && (
-                <p className="u3-soft-note">Vous pouvez écrire à {firstName(active.coach.name)} avant votre première séance.</p>
-              )}
             </section>
 
             <form className="u3-msg-form" onSubmit={e => { e.preventDefault(); start() }}>
-              <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Écrire un message…" aria-label="Votre message" />
+              <input
+                value={draft}
+                onChange={e => setDraft(e.target.value)}
+                placeholder="Écrire un message…"
+                aria-label="Votre message"
+              />
               <button type="submit" className="u3-icon-btn" disabled={!draft.trim()} aria-label="Envoyer le message">
                 <Icon name="send" size={16} />
               </button>
@@ -2361,53 +2047,24 @@ function MessagesScreen({ booking, coaches, sent, unreadCount, onSend, onExplore
             <p className="u3-soft-note">Vos messages restent privés. Vous pouvez écrire avant ou après la séance.</p>
           </>
         ) : (
-          <>
-            <header className="u3-page-head">
-              <div>
-                <h1>Messages</h1>
-                <p className="u3-page-sub">Vos échanges avec vos coachs, au même endroit.</p>
-              </div>
-            </header>
-
-            {conversations.length > 0 ? (
-              <>
-                <label className="u3-convo-search">
-                  <Icon name="search" size={15} />
-                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher une conversation" aria-label="Rechercher une conversation" type="search" />
-                  {query && <button type="button" onClick={() => setQuery('')} aria-label="Effacer la recherche"><Icon name="close" size={11} /></button>}
-                </label>
-
-                {visible.length > 0 ? (
-                  <GlassGroup className="u3-convo-list">
-                    {visible.map(item => (
-                      <button key={item.coach.id} type="button" className={'u3-convo-row' + (item.unread ? ' is-unread' : '')} onClick={() => openConversation(item.coach.id)}>
-                        <img src={item.coach.photo} alt="" />
-                        <span className="u3-convo-copy">
-                          <span className="u3-convo-line"><strong>{item.coach.name}</strong><em>{item.time}</em></span>
-                          <span className="u3-convo-preview">{item.last}</span>
-                        </span>
-                        {item.unread && <span className="u3-convo-badge" aria-label={`${unreadCount} non lu${unreadCount > 1 ? 's' : ''}`}>{unreadCount}</span>}
-                      </button>
-                    ))}
-                  </GlassGroup>
-                ) : (
-                  <section className="u3-empty u3-msg-empty">
-                    <span className="u3-msg-empty-ico"><Icon name="search" size={22} /></span>
-                    <strong>Aucune conversation trouvée.</strong>
-                    <p>Essayez un autre nom ou un autre mot.</p>
-                    <button type="button" className="u3-btn is-secondary" onClick={() => setQuery('')}>Effacer la recherche</button>
-                  </section>
-                )}
-              </>
-            ) : (
-              <section className="u3-empty u3-msg-empty">
-                <span className="u3-msg-empty-ico"><Icon name="chat" size={22} /></span>
-                <strong>Aucune conversation pour le moment.</strong>
-                <p>Réservez une séance ou suivez un coach : votre conversation apparaîtra ici, sans jamais s’ouvrir toute seule.</p>
-                <button type="button" className="u3-btn is-secondary" onClick={onExplore}>Explorer les coachs <U3Arrow /></button>
-              </section>
-            )}
-          </>
+          <section className="u3-msg-inbox" aria-label="Boîte de réception">
+            <button type="button" className="u3-msg-head is-row" onClick={() => { haptic('light'); setOpenThread(true) }}>
+              <img src={coach.photo} alt="" />
+              <span>
+                <strong>{coach.name}</strong>
+                <em>Votre coach · séance du {dateLabel(booking.date)}</em>
+              </span>
+              <U3Arrow size={13} />
+            </button>
+            <p className="u3-soft-note">Une seule conversation, toujours privée.</p>
+          </section>
+        ) : (
+          <section className="u3-empty u3-msg-empty">
+            <span className="u3-msg-empty-ico"><Icon name="chat" size={22} /></span>
+            <strong>Aucun message pour le moment.</strong>
+            <p>Dès qu’une conversation commence avec un coach, elle apparaît ici. L’onglet reste à portée de main.</p>
+            <button type="button" className="u3-btn is-secondary" onClick={onExplore}>Explorer les coachs <U3Arrow /></button>
+          </section>
         )}
       </main>
     </div>
@@ -2415,148 +2072,156 @@ function MessagesScreen({ booking, coaches, sent, unreadCount, onSend, onExplore
 }
 
 function Profile({
-  name, email, avatar, domains, health, theme, sharedCount, onAvatar, onToggleDomain, onToggleHealth, onOpenWeight, onOpenSharing, onExit, onTheme, onExportData, onDeleteAccount,
+  name, memberSince, goal, domains, health, theme, onName, onGoal, onToggleDomain, onToggleHealth, onOpenWeight, onExit,   onOpenSettings, onTheme, onExportData, onDeleteAccount,
 }: {
   name: string
-  email: string
-  avatar: string | null
+  memberSince: number
+  goal: string
   domains: V3Domain[]
   health: boolean
   theme: 'dark' | 'light'
-  sharedCount: number
-  onAvatar: (url: string | null) => void
+  onName: (v: string) => void
+  onGoal: (v: string) => void
   onToggleDomain: (d: V3Domain) => void
   onToggleHealth: () => void
   onOpenWeight: () => void
-  onOpenSharing: () => void
   onExit: () => void
+  onOpenSettings: () => void
   onTheme: (t: 'dark' | 'light') => void
   onExportData: () => void
   onDeleteAccount: () => void
 }) {
+  const [editing, setEditing] = useState(false)
   const [notif, setNotif] = useState(true)
   const [units, setUnits] = useState<'Métrique' | 'Impérial'>('Métrique')
   const [language, setLanguage] = useState<'Français' | 'English'>('Français')
   const [healthOpen, setHealthOpen] = useState(false)
-  const [domainsOpen, setDomainsOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const avatarRef = useRef<HTMLInputElement>(null)
   const scroll = useTabScroll('profile')
-  const initials = name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'EV'
 
   return (
     <div className="u3-screen u3-profile">
       <span className="u3-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll">
-        <header className="u3-profile-head">
-          <h1 className="u3-profile-title">Profil</h1>
-          <span className="u3-profile-avatar">
-            {avatar
-              ? <img src={avatar} alt={`Photo de ${name}`} />
-              : <span className="u3-avatar-grad" aria-hidden>{initials}</span>}
-            <button type="button" className="u3-avatar-cam" onClick={() => avatarRef.current?.click()} aria-label="Changer la photo de profil">
-              <Icon name="camera" size={13} />
-            </button>
-          </span>
-          <div className="u3-profile-identity">
-            <p className="u3-profile-name">{name || 'Votre prénom'}</p>
-            <p>{email}</p>
+        <header className="u3-page-head">
+          <div>
+            <span className="u3-eyebrow">VOTRE ESPACE</span>
+            <h1>Profil.</h1>
           </div>
+          <button
+            type="button"
+            className={'u3-chip ev-edit-toggle' + (editing ? ' is-on' : '')}
+            onClick={() => setEditing(v => !v)}
+            aria-pressed={editing}
+          >
+            <Icon name={editing ? 'check' : 'edit'} size={13} /> {editing ? 'Terminer' : 'Modifier'}
+          </button>
         </header>
-        <input
-          ref={avatarRef}
-          className="u3-file-input"
-          type="file"
-          accept="image/*"
-          onChange={event => {
-            const file = event.target.files?.[0]
-            if (file) onAvatar(URL.createObjectURL(file))
-            event.target.value = ''
-          }}
-          aria-label="Choisir une photo de profil"
-        />
 
-        <section className="u3-settings-card u3-profile-group" aria-label="Mon suivi">
-          <span className="u3-group-label">Mon suivi</span>
-          <button type="button" className="u3-setting-row" onClick={() => setDomainsOpen(true)}>
-            <span>Domaines</span>
-            <em>{domains.length > 0 ? `${domains.length} choisi${domains.length > 1 ? 's' : ''}` : 'Aucun'} <Icon name="chevron-right" size={13} /></em>
+        <section className="u3-profile-card">
+          <img className="u3-profile-photo" src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=300&q=80&auto=format&fit=crop" alt="Votre photo de profil" />
+          {editing ? (
+            <div className="u3-profile-edit">
+              <label>Prénom<input value={name} onChange={e => onName(e.target.value)} /></label>
+            </div>
+          ) : (
+            <div className="u3-profile-id">
+              <h2>{name || 'Votre prénom'}</h2>
+              <p>Membre depuis {memberSince} · {goal ? `Objectif : ${goal.toLowerCase()}` : 'Objectif à définir'}</p>
+            </div>
+          )}
+        </section>
+
+        <section className="ev-profile-stats" aria-label="Votre activité">
+          <span className="ev-profile-stat"><strong>28</strong><em>séances</em></span>
+          <span className="ev-profile-stat"><strong>3</strong><em>coachs</em></span>
+          <span className="ev-profile-stat"><strong>16</strong><em>jours actifs</em></span>
+        </section>
+
+        <span className="u3-field-label ev-section-label">Compte</span>
+        <section className="u3-settings-card ev-section-card">
+          <span className="u3-eyebrow">OBJECTIF PRINCIPAL</span>
+          <label className="v4-goal-select">
+            <select value={goal} onChange={e => onGoal(e.target.value)} aria-label="Changer mon objectif principal">
+              <option value="">Choisir un objectif</option>
+              {GOALS.map(item => <option key={item.title} value={item.title}>{item.title}</option>)}
+            </select>
+            <Icon name="chevron-right" size={15} />
+          </label>
+          <p className="u3-soft-note ev-goal-hint">Choisissez un objectif pour adapter votre accueil.</p>
+
+          <div className="ev-profile-domains">
+            <span className="u3-eyebrow">DOMAINES SUIVIS</span>
+            <div className="u3-chip-row">
+              {DOMAINS.map(d => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={'u3-chip' + (domains.includes(d.id) ? ' is-on' : '')}
+                  onClick={() => editing && onToggleDomain(d.id)}
+                  aria-pressed={domains.includes(d.id)}
+                  disabled={!editing}
+                >
+                  <Icon name={d.icon} size={12} /> {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button type="button" className="u3-setting-row" onClick={() => setHealthOpen(true)} aria-pressed={health}>
+            <span><Icon name="activity" size={15} /> Appareils et montres connectées</span>
+            <em>{health ? 'Apple Watch · connectée' : 'Aucun appareil'}</em>
           </button>
           <button type="button" className="u3-setting-row" onClick={onOpenWeight}>
-            <span>Poids & corps</span>
-            <em>À renseigner <Icon name="chevron-right" size={13} /></em>
+            <span><Icon name="scale" size={15} /> Poids & corps</span>
+            <em>À renseigner <Icon name="chevron-right" size={11} /></em>
           </button>
         </section>
 
-        <section className="u3-settings-card u3-profile-group" aria-label="Préférences">
-          <span className="u3-group-label">Préférences</span>
+        <span className="u3-field-label ev-section-label">Préférences</span>
+        <section className="u3-settings-card ev-section-card">
           <button type="button" className="u3-setting-row" onClick={() => setNotif(v => !v)} aria-pressed={notif}>
-            <span>Notifications</span>
-            <span className={'u3-switch' + (notif ? ' is-on' : '')} aria-hidden><i /></span>
+            <span><Icon name="bell" size={15} /> Notifications</span>
+            <span className={'u3-switch' + (notif ? ' is-on' : '')}><i /></span>
           </button>
           <button type="button" className="u3-setting-row" onClick={() => setUnits(units === 'Métrique' ? 'Impérial' : 'Métrique')}>
-            <span>Unités</span><em>{units} <Icon name="chevron-right" size={13} /></em>
+            <span><Icon name="scale" size={15} /> Unités et mesures</span><em>{units}</em>
           </button>
           <button type="button" className="u3-setting-row" onClick={() => setLanguage(language === 'Français' ? 'English' : 'Français')}>
-            <span>Langue</span><em>{language} <Icon name="chevron-right" size={13} /></em>
+            <span><Icon name="grid" size={15} /> Langue</span><em>{language}</em>
           </button>
           <button type="button" className="u3-setting-row" onClick={() => onTheme(theme === 'dark' ? 'light' : 'dark')}>
-            <span>Apparence</span><em>{theme === 'dark' ? 'Sombre' : 'Clair'} <Icon name="chevron-right" size={13} /></em>
+            <span><Icon name={theme === 'dark' ? 'moon' : 'sun'} size={15} /> Apparence</span><em>{theme === 'dark' ? 'Sombre' : 'Clair'}</em>
           </button>
         </section>
 
-        <section className="u3-settings-card u3-profile-group" aria-label="Confidentialité et données">
-          <span className="u3-group-label">Confidentialité et données</span>
-          <button type="button" className="u3-setting-row" onClick={onOpenSharing}>
-            <span>Partager avec mes coachs</span>
-            <em>{sharedCount > 0 ? `${sharedCount} domaine${sharedCount > 1 ? 's' : ''}` : 'Privé'} <Icon name="chevron-right" size={13} /></em>
+        <span className="u3-field-label ev-section-label">Confidentialité et données</span>
+        <section className="u3-settings-card ev-section-card">
+          <button type="button" className="u3-setting-row" onClick={onOpenSettings}>
+            <span><Icon name="lock" size={15} /> Données partagées avec les coachs</span>
+            <em>Privé <Icon name="chevron-right" size={11} /></em>
           </button>
-          <button type="button" className="u3-setting-row" onClick={() => setHealthOpen(true)}>
-            <span>Données de santé</span>
-            <em>{health ? 'Connectées' : 'Non connectées'} <Icon name="chevron-right" size={13} /></em>
+          <button type="button" className="u3-setting-row" onClick={() => setHealthOpen(true)} aria-pressed={health}>
+            <span><Icon name="heart" size={15} /> Gérer mes données de santé</span>
+            <em>{health ? 'Connectées' : 'Non connectées'}</em>
           </button>
           <button type="button" className="u3-setting-row" onClick={onExportData}>
-            <span>Exporter mes données</span>
-            <em><Icon name="chevron-right" size={13} /></em>
+            <span><Icon name="share" size={15} /> Exporter mes données</span>
+            <em>JSON <Icon name="chevron-right" size={11} /></em>
           </button>
         </section>
 
-        <section className="u3-settings-card u3-profile-group" aria-label="Compte">
-          <span className="u3-group-label">Compte</span>
+        <span className="u3-field-label ev-section-label">Compte et sécurité</span>
+        <section className="u3-settings-card ev-section-card">
           <button type="button" className="u3-setting-row" onClick={onExit}>
-            <span>Se déconnecter</span>
-            <em><Icon name="chevron-right" size={13} /></em>
+            <span><Icon name="chevron-left" size={15} /> Revenir à l’entrée</span>
+          </button>
+          <button type="button" className="u3-setting-row is-danger" onClick={() => setDeleteOpen(true)}>
+            <span><Icon name="trash" size={15} /> Supprimer mon compte</span>
+            <Icon name="chevron-right" size={11} />
           </button>
         </section>
-
-        <button type="button" className="u3-danger-row" onClick={() => setDeleteOpen(true)}>
-          Supprimer mon compte
-        </button>
       </main>
-
-      {domainsOpen && (
-        <Sheet onClose={() => setDomainsOpen(false)} label="Mes domaines">
-          <SheetHead eyebrow="MON SUIVI" title="Mes domaines" onClose={() => setDomainsOpen(false)} />
-          <div className="u3-setting-section">
-            {DOMAINS.map(domain => {
-              const on = domains.includes(domain.id)
-              return (
-                <button
-                  key={domain.id}
-                  type="button"
-                  className="u3-setting-row"
-                  onClick={() => onToggleDomain(domain.id)}
-                  role="switch"
-                  aria-checked={on}
-                >
-                  <span>{domain.label}</span>
-                  <span className={'u3-switch' + (on ? ' is-on' : '')} aria-hidden><i /></span>
-                </button>
-              )
-            })}
-          </div>
-        </Sheet>
-      )}
 
       {healthOpen && (
         <Sheet onClose={() => setHealthOpen(false)} label="Données de santé">
@@ -2579,131 +2244,6 @@ function Profile({
           onClose={() => setDeleteOpen(false)}
           onDelete={() => { setDeleteOpen(false); onDeleteAccount() }}
         />
-      )}
-    </div>
-  )
-}
-
-const SHARE_SCOPES: Record<string, string> = {
-  Sommeil: 'Durée, régularité, qualité',
-  Nutrition: 'Repas, protéines, calories',
-  Mouvement: 'Séances, pas, activité',
-  Calme: 'Humeur, stress',
-  Énergie: 'VFC, énergie',
-  Régularité: 'Jours actifs, habitudes',
-}
-
-function SharingScreen({ coaches, shares, onToggle, onBack, onExplore }: {
-  coaches: Coach[]
-  shares: Record<string, string[]>
-  onToggle: (domain: string, coachId: string) => void
-  onBack: () => void
-  onExplore: () => void
-}) {
-  const scroll = useTabScroll('sharing')
-  const total = Object.values(shares).reduce((sum, ids) => sum + ids.length, 0)
-  const [openCoachId, setOpenCoachId] = useState<string | null>(null)
-  const openCoach = coaches.find(c => c.id === openCoachId) ?? null
-  const sharedDomains = (coachId: string) => EV_DIAGNOSTICS
-    .filter(item => (shares[item.label] ?? []).includes(coachId))
-    .map(item => item.label)
-
-  return (
-    <div className="u3-screen u3-carnet ev-sharing">
-      <span className="u3-halo" aria-hidden />
-      <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page ev-sharing-scroll">
-        <button type="button" className="u3-quiet-link ev-journal-back" onClick={onBack}>
-          <Icon name="chevron-left" size={15} /> Retour
-        </button>
-
-        <div className="u3-page-head ev-journal-title">
-          <div>
-            <span className="u3-eyebrow">PARTAGE</span>
-            <h1>Partager avec mes coachs</h1>
-          </div>
-          <span className="ev-journal-count">{total}</span>
-        </div>
-
-        <p className="ev-sharing-lead">
-          Désactivé par défaut. Vous choisissez domaine par domaine, coach par coach.
-        </p>
-
-        {coaches.length === 0 ? (
-          <div className="u3-empty ev-journal-empty">
-            <Icon name="user" size={18} />
-            <p>Aucun coach suivi pour l’instant.</p>
-            <button type="button" className="u3-btn is-secondary" onClick={onExplore}>Trouver un coach <U3Arrow /></button>
-          </div>
-        ) : (
-          <>
-            <div className="ev-share-coaches">
-              {coaches.map(coach => {
-                const count = sharedDomains(coach.id).length
-                return (
-                  <button
-                    type="button"
-                    className="ev-share-coach"
-                    key={coach.id}
-                    onClick={() => { haptic('select'); setOpenCoachId(coach.id) }}
-                    aria-label={`Gérer le partage avec ${coach.name}, ${count > 0 ? `${count} domaine${count > 1 ? 's' : ''} partagé${count > 1 ? 's' : ''}` : 'aucun domaine partagé'}`}
-                  >
-                    <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={38} />
-                    <span className="ev-share-coach-id">
-                      <strong>{coach.name}</strong>
-                      <em>{coach.role}</em>
-                    </span>
-                    <span className={'ev-share-coach-state' + (count > 0 ? ' is-on' : '')}>
-                      {count > 0 ? `${count} domaine${count > 1 ? 's' : ''} partagé${count > 1 ? 's' : ''}` : 'Aucun domaine partagé'}
-                      <Icon name="chevron-right" size={12} />
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            <p className="u3-privacy"><Icon name="lock" size={12} /> Un binôme voit chacun sa part, sans doublon.</p>
-          </>
-        )}
-      </main>
-
-      {openCoach && (
-        <Sheet onClose={() => setOpenCoachId(null)} label={`Partage avec ${openCoach.name}`}>
-          <SheetHead eyebrow="PARTAGE" title={openCoach.name} onClose={() => setOpenCoachId(null)} />
-          <p className="u3-sheet-sub">{openCoach.role} · {sharedDomains(openCoach.id).length > 0 ? `${sharedDomains(openCoach.id).length} domaine${sharedDomains(openCoach.id).length > 1 ? 's' : ''} partagé${sharedDomains(openCoach.id).length > 1 ? 's' : ''}` : 'aucun domaine partagé'}.</p>
-          <div className="u3-setting-section">
-            {EV_DIAGNOSTICS.map(item => {
-              const on = (shares[item.label] ?? []).includes(openCoach.id)
-              return (
-                <div className="ev-share-domain-row" key={item.label}>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={`Partager ${item.label} avec ${openCoach.name}`}
-                    className="u3-setting-row"
-                    onClick={() => onToggle(item.label, openCoach.id)}
-                  >
-                    <span>
-                      {item.label}
-                      <em>{SHARE_SCOPES[item.label]}</em>
-                    </span>
-                    <span className={'u3-switch' + (on ? ' is-on' : '')} aria-hidden><i /></span>
-                  </button>
-                  {item.label === 'Nutrition' && (
-                    <p className="ev-share-note">Un coach sportif ne voit que les protéines et la régularité, jamais les autres domaines.</p>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-          <button
-            type="button"
-            className="u3-btn u3-sheet-btn is-secondary"
-            disabled={sharedDomains(openCoach.id).length === 0}
-            onClick={() => { haptic('light'); sharedDomains(openCoach.id).forEach(label => onToggle(label, openCoach.id)) }}
-          >
-            Tout arrêter
-          </button>
-        </Sheet>
       )}
     </div>
   )
@@ -2751,7 +2291,7 @@ const VOICE_VALUES: Record<string, string[]> = {
   Humeur: ['Calme', 'Énergique', 'Fatigué'],
 }
 
-export function VoiceNoteSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (entry: VoiceDraft) => void }) {
+function VoiceNoteSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (entry: VoiceDraft) => void }) {
   const [phase, setPhase] = useState<'idle' | 'recording' | 'structuring' | 'ready' | 'correcting'>('idle')
   const [draft, setDraft] = useState<VoiceDraft>({ domain: 'Sommeil', value: '7 h 30' })
 
@@ -2862,7 +2402,7 @@ export function VoiceNoteSheet({ onClose, onAdd }: { onClose: () => void; onAdd:
   )
 }
 
-export function TransformationSheet({ onClose, onUnlock, onDelete, initialStage = 'consent' }: {
+function TransformationSheet({ onClose, onUnlock, onDelete, initialStage = 'consent' }: {
   onClose: () => void
   onUnlock: () => void
   onDelete: () => void
@@ -3171,6 +2711,10 @@ function CaptureSheet({ photo, onClose, onChoosePhoto, onAnalyzeMeal, onFinish }
    3 · EXPLORER
    ============================================================ */
 
+function distanceLabel(km: number) {
+  return km < 10 ? `${km.toFixed(1).replace('.', ',')} km` : `${Math.round(km)} km`
+}
+
 function normalizeText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
@@ -3184,6 +2728,31 @@ function upcomingSlots(slots: U3Slot[]) {
 
 function upcomingSlot(slots: U3Slot[]) {
   return upcomingSlots(slots)[0]
+}
+
+function slotDateTimeLabel(slot: U3Slot) {
+  return `${shortDate(slot.date)} · ${slot.time}`
+}
+
+function trapFocus(event: ReactKeyboardEvent<HTMLElement>) {
+  if (event.key !== 'Tab') return
+  const container = event.currentTarget
+  const focusable = Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter(element => element.offsetParent !== null)
+  if (!focusable.length) return
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const active = document.activeElement
+  if (event.shiftKey && (active === first || active === container)) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault()
+    first.focus()
+  }
 }
 
 function Explorer({
@@ -3216,6 +2785,10 @@ function Explorer({
   const [mapReady, setMapReady] = useState(false)
   const [loaderGone, setLoaderGone] = useState(false)
   const listScroll = useTabScroll('explorer-list')
+  const previewRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const lastPreviewFocus = useRef<HTMLElement | null>(null)
+  const lastMenuFocus = useRef<HTMLElement | null>(null)
 
   const normalizedQuery = normalizeText(query.trim())
   const searched = normalizedQuery
@@ -3223,7 +2796,7 @@ function Explorer({
         normalizeText([c.name, c.role, c.xpCategory, c.city, c.tags.join(' ')].join(' ')).includes(normalizedQuery),
       )
     : coaches
-  const pinned = searched.filter(c => c.u3Formats.includes('presentiel'))
+  const selected = searched.find(c => c.id === pick) ?? null
 
   const countLabel = searched.length === 0
     ? 'Aucun coach autour de vous'
@@ -3245,6 +2818,33 @@ function Explorer({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [pick, filterMenu, onPick])
+
+  useEffect(() => {
+    if (selected) {
+      lastPreviewFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      const timer = window.setTimeout(() => previewRef.current?.focus(), 40)
+      return () => window.clearTimeout(timer)
+    }
+    const trigger = lastPreviewFocus.current
+    lastPreviewFocus.current = null
+    if (!trigger) return
+    const active = document.activeElement
+    if (!active || active === document.body || previewRef.current?.contains(active)) trigger.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.id])
+
+  useEffect(() => {
+    if (filterMenu) {
+      lastMenuFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      const timer = window.setTimeout(() => menuRef.current?.focus(), 40)
+      return () => window.clearTimeout(timer)
+    }
+    const trigger = lastMenuFocus.current
+    lastMenuFocus.current = null
+    if (!trigger) return
+    const active = document.activeElement
+    if (!active || active === document.body || menuRef.current?.contains(active)) trigger.focus()
+  }, [filterMenu])
 
   const changeView = (next: 'map' | 'list') => {
     setFilterMenu(null)
@@ -3269,11 +2869,10 @@ function Explorer({
     onCategory(value)
   }
 
-  const chooseFormat = (value: 'all' | Modality) => {
-    haptic('select')
+  const toggleFormat = (value: Modality) => {
     setFilterMenu(null)
     onPick(null)
-    onFormat(value)
+    onFormat(format === value ? 'all' : value)
   }
 
   const choosePrice = (value: number) => {
@@ -3290,183 +2889,11 @@ function Explorer({
 
   const chip = (on: boolean) => 'xp5-chip' + (on ? ' is-on' : '')
 
-  const renderCard = (c: U3Coach) => {
-    const presentiel = c.u3Formats.includes('presentiel')
-    return (
-      <article
-        key={c.id}
-        role="listitem"
-        className={'xp5-card' + (listActive === c.id || pick === c.id ? ' is-on' : '')}
-        onPointerDown={() => { setListActive(c.id); onPick(c.id) }}
-      >
-        <button
-          type="button"
-          className="xp5-card-open"
-          onClick={() => { haptic('select'); onOpenCoach(c) }}
-        >
-          <span className="xp5-card-top">
-            <span className="xp5-card-avatar">
-              <img
-                src={c.photo}
-                alt=""
-                onError={e => {
-                  const img = e.currentTarget
-                  if (img.dataset.fallback === '1') return
-                  img.dataset.fallback = '1'
-                  img.src = COACH_FALLBACK_PHOTO
-                }}
-              />
-            </span>
-            <span className="xp5-card-id">
-              <span className="xp5-card-line">
-                <strong>{firstName(c.name)}</strong>
-                <span className="xp5-card-price">{formatEuro(c.price)}</span>
-              </span>
-              <em>{c.role}</em>
-              <span className="xp5-card-meta-line">
-                <span>★ {formatRating(c.rating)}</span>
-                <span>{formatCity(c.city)}</span>
-                <span>{presentiel ? 'Présentiel ou à distance' : 'À distance'}</span>
-              </span>
-            </span>
-          </span>
-        </button>
-
-        <span className="xp5-card-foot">
-          <button
-            type="button"
-            className="xp5-card-reserve"
-            onClick={() => { haptic('select'); onOpenCoach(c) }}
-          >
-            Réserver
-          </button>
-        </span>
-      </article>
-    )
-  }
-
-  const renderControls = () => (
-    <div className="xp5-controls">
-      <label className="xp5-search">
-        <Icon name="search" size={15} />
-        <input
-          value={query}
-          onChange={e => {
-            setFilterMenu(null)
-            onPick(null)
-            onQuery(e.target.value)
-          }}
-          placeholder="Rechercher un coach"
-          aria-label="Rechercher un coach"
-          type="search"
-          autoComplete="off"
-          spellCheck={false}
-          enterKeyHint="search"
-        />
-        {query && (
-          <button type="button" className="xp5-search-clear" onClick={clearQuery} aria-label="Effacer la recherche">
-            <Icon name="close" size={11} />
-          </button>
-        )}
-      </label>
-
-      <div className="xp5-filters" role="group" aria-label="Filtres">
-        <button
-          type="button"
-          className={chip(category !== 'all')}
-          onClick={() => {
-            if (category !== 'all') chooseCategory('all')
-            else setFilterMenu(filterMenu === 'domain' ? null : 'domain')
-          }}
-          aria-pressed={category !== 'all'}
-          aria-expanded={filterMenu === 'domain'}
-          aria-label={category !== 'all' ? `Retirer le filtre ${category}` : 'Filtrer par domaine'}
-        >
-          <span>{category !== 'all' ? category : 'Domaine'}</span>
-          <Icon name="chevron-down" size={10} />
-        </button>
-
-        <button
-          type="button"
-          className={chip(availableOnly)}
-          onClick={toggleAvailable}
-          aria-pressed={availableOnly}
-          aria-label={availableOnly ? 'Retirer le filtre Aujourd’hui' : 'Afficher les coachs disponibles aujourd’hui'}
-        >
-          <span>Aujourd’hui</span>
-          <Icon name="chevron-down" size={10} />
-        </button>
-
-        <button
-          type="button"
-          className={chip(maxPrice < 999)}
-          onClick={() => {
-            if (maxPrice < 999) choosePrice(999)
-            else setFilterMenu(filterMenu === 'price' ? null : 'price')
-          }}
-          aria-pressed={maxPrice < 999}
-          aria-expanded={filterMenu === 'price'}
-          aria-label={maxPrice < 999 ? 'Retirer le filtre de prix' : 'Filtrer par prix'}
-        >
-          <span>{maxPrice < 999 ? `≤ ${maxPrice} €` : 'Tarif'}</span>
-          <Icon name="chevron-down" size={10} />
-        </button>
-      </div>
-
-      {filterMenu && (
-        <div
-          className="xp5-filter-menu xp5-filter-inline"
-          role="group"
-          aria-label={filterMenu === 'domain' ? 'Filtrer par domaine' : 'Filtrer par prix'}
-        >
-          <span className="xp5-filter-menu-title">{filterMenu === 'domain' ? 'Domaine' : 'Prix maximum'}</span>
-          <div className="xp5-filter-menu-options">
-            {filterMenu === 'domain' ? (
-              <>
-                <button type="button" className={chip(category === 'all')} onClick={() => chooseCategory('all')} aria-pressed={category === 'all'}>
-                  Tous
-                </button>
-                {domains.map(value => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={chip(category === value)}
-                    onClick={() => chooseCategory(value)}
-                    aria-pressed={category === value}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </>
-            ) : (
-              <>
-                <button type="button" className={chip(maxPrice === 999)} onClick={() => choosePrice(999)} aria-pressed={maxPrice === 999}>
-                  Tous les prix
-                </button>
-                {[45, 55, 70].map(value => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={chip(maxPrice === value)}
-                    onClick={() => choosePrice(value)}
-                    aria-pressed={maxPrice === value}
-                  >
-                    ≤ {value} €
-                  </button>
-                ))}
-              </>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-
   return (
     <div className={'u3-screen xp5 ' + (view === 'list' ? 'is-list' : 'is-map')}>
       <div className="xp5-map-layer" aria-hidden={view === 'list' ? true : undefined}>
         <CoachMap
-          coaches={pinned.map(c => ({
+          coaches={searched.map(c => ({
             id: c.id,
             name: c.name,
             photo: c.photo,
@@ -3488,28 +2915,176 @@ function Explorer({
       </div>
 
       <header className="xp5-top">
-        <div className="xp5-head">
-          <div className="xp5-head-copy">
-            <h1>Explorer</h1>
-            <p className="xp5-sub">Trouvez votre coach, près de chez vous ou en visio.</p>
+        <div className="xp5-search-row">
+          <div className="xp5-search">
+            <Icon name="search" size={16} />
+            <input
+              value={query}
+              onChange={e => {
+                setFilterMenu(null)
+                onPick(null)
+                onQuery(e.target.value)
+              }}
+              placeholder="Rechercher un coach"
+              aria-label="Rechercher un coach"
+              type="search"
+              autoComplete="off"
+              spellCheck={false}
+              enterKeyHint="search"
+            />
+            {query && (
+              <button type="button" className="xp5-search-clear" onClick={clearQuery} aria-label="Effacer la recherche">
+                <Icon name="close" size={11} />
+              </button>
+            )}
+          </div>
+          <div className="xp5-view" role="group" aria-label="Affichage">
+            <button
+              type="button"
+              className={view === 'map' ? 'is-on' : ''}
+              onClick={() => changeView('map')}
+              aria-pressed={view === 'map'}
+            >
+              <Icon name="location" size={14} />
+              <span>Carte</span>
+            </button>
+            <button
+              type="button"
+              className={view === 'list' ? 'is-on' : ''}
+              onClick={() => changeView('list')}
+              aria-pressed={view === 'list'}
+            >
+              <Icon name="grid" size={14} />
+              <span>Liste</span>
+            </button>
           </div>
         </div>
 
-        <div className="xp5-seg" role="group" aria-label="Format des séances">
-          {([['all', 'Tous'], ['presentiel', 'Présentiel'], ['visio', 'Distanciel']] as const).map(([value, label]) => (
+        <div className="xp5-filters" role="group" aria-label="Filtres">
+          <button
+            type="button"
+            className={chip(category !== 'all')}
+            onClick={() => {
+              if (category !== 'all') chooseCategory('all')
+              else setFilterMenu(filterMenu === 'domain' ? null : 'domain')
+            }}
+            aria-pressed={category !== 'all'}
+            aria-expanded={filterMenu === 'domain'}
+            aria-label={category !== 'all' ? `Retirer le filtre ${category}` : 'Filtrer par domaine'}
+          >
+            <span>{category !== 'all' ? category : 'Domaine'}</span>
+            <Icon name="chevron-down" size={10} />
+          </button>
+
+          {(['presentiel', 'visio', 'appel'] as Modality[]).map(value => (
             <button
               key={value}
               type="button"
-              className={format === value ? 'is-on' : ''}
-              onClick={() => chooseFormat(value)}
+              className={chip(format === value)}
+              onClick={() => toggleFormat(value)}
               aria-pressed={format === value}
+              aria-label={format === value ? `Retirer le filtre ${MODALITY_LABEL[value]}` : `Filtrer en ${MODALITY_LABEL[value].toLowerCase()}`}
             >
-              {label}
+              <span>{MODALITY_LABEL[value]}</span>
             </button>
           ))}
-        </div>
 
+          <button
+            type="button"
+            className={chip(maxPrice < 999)}
+            onClick={() => {
+              if (maxPrice < 999) choosePrice(999)
+              else setFilterMenu(filterMenu === 'price' ? null : 'price')
+            }}
+            aria-pressed={maxPrice < 999}
+            aria-expanded={filterMenu === 'price'}
+            aria-label={maxPrice < 999 ? 'Retirer le filtre de prix' : 'Filtrer par prix'}
+          >
+            <span>{maxPrice < 999 ? `≤ ${maxPrice} €` : 'Prix'}</span>
+            <Icon name="chevron-down" size={10} />
+          </button>
+
+          <button
+            type="button"
+            className={chip(availableOnly)}
+            onClick={toggleAvailable}
+            aria-pressed={availableOnly}
+            aria-label={availableOnly ? 'Retirer le filtre disponibilité' : 'Afficher seulement les coachs disponibles'}
+          >
+            <span>Dispo</span>
+            <Icon name="chevron-down" size={10} />
+          </button>
+        </div>
       </header>
+
+      {filterMenu && (
+        <>
+          <button
+            type="button"
+            className="xp5-scrim"
+            aria-label="Fermer les filtres"
+            onClick={() => setFilterMenu(null)}
+          />
+          <div
+            ref={menuRef}
+            className="xp5-filter-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label={filterMenu === 'domain' ? 'Filtrer par domaine' : 'Filtrer par prix'}
+            tabIndex={-1}
+            onKeyDown={trapFocus}
+          >
+            <span className="xp5-filter-menu-title">{filterMenu === 'domain' ? 'Domaine' : 'Prix maximum'}</span>
+            <div className="xp5-filter-menu-options">
+              {filterMenu === 'domain' ? (
+                <>
+                  <button
+                    type="button"
+                    className={chip(category === 'all')}
+                    onClick={() => chooseCategory('all')}
+                    aria-pressed={category === 'all'}
+                  >
+                    Tous
+                  </button>
+                  {domains.map(value => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={chip(category === value)}
+                      onClick={() => chooseCategory(value)}
+                      aria-pressed={category === value}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={chip(maxPrice === 999)}
+                    onClick={() => choosePrice(999)}
+                    aria-pressed={maxPrice === 999}
+                  >
+                    Tous les prix
+                  </button>
+                  {[45, 55, 70].map(value => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={chip(maxPrice === value)}
+                      onClick={() => choosePrice(value)}
+                      aria-pressed={maxPrice === value}
+                    >
+                      ≤ {value} €
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {view === 'map' && !loaderGone && (
         <div
@@ -3524,6 +3099,8 @@ function Explorer({
 
       {view === 'map' && (
         <>
+          <span className="xp5-map-count" aria-live="polite">{countLabel}</span>
+
           {searched.length === 0 && loaderGone && (
             <div className="xp5-map-empty">
               <strong>Aucun coach ne correspond.</strong>
@@ -3532,21 +3109,47 @@ function Explorer({
             </div>
           )}
 
-          <section className="xp5-sheet" aria-label="Autour de vous">
-            <div className="xp5-sheet-head">
-              <div>
-                <h2>Autour de vous</h2>
-                <p>{searched.length} coach{searched.length === 1 ? '' : 's'} · {pinned.length} sur la carte</p>
+          {selected && (
+            <div
+              ref={previewRef}
+              className="xp5-preview"
+              role="dialog"
+              aria-label={`Aperçu de ${selected.name}`}
+              tabIndex={-1}
+            >
+              <button
+                type="button"
+                className="xp5-preview-close"
+                onClick={() => onPick(null)}
+                aria-label="Fermer l’aperçu"
+              >
+                <Icon name="close" size={13} />
+              </button>
+              <div className="xp5-preview-body">
+                <img src={selected.photo} alt="" />
+                <div className="xp5-preview-id">
+                  <strong>{firstName(selected.name)}</strong>
+                  <em>{selected.role}</em>
+                  <span className="xp5-preview-meta">
+                    <span className="xp5-preview-price">{selected.price} €</span>
+                    <span className="xp5-preview-sep" aria-hidden>·</span>
+                    <span className="xp5-preview-rating">
+                      <Icon name="star" size={10} filled />
+                      {selected.rating}
+                    </span>
+                    {!selected.available && <span className="xp5-preview-off">Indisponible</span>}
+                  </span>
+                </div>
               </div>
-              <button type="button" onClick={() => changeView('list')}>Déployer</button>
+              <button
+                type="button"
+                className="xp5-preview-cta"
+                onClick={() => { haptic('select'); onOpenCoach(selected) }}
+              >
+                Voir le profil
+              </button>
             </div>
-            {renderControls()}
-            {searched.length > 0 && (
-              <div className="xp5-cards" role="list" aria-label="Coachs autour de vous">
-                {searched.map(renderCard)}
-              </div>
-            )}
-          </section>
+          )}
         </>
       )}
 
@@ -3576,12 +3179,7 @@ function Explorer({
                 </button>
               ))}
             </div>
-            <button type="button" className="xp5-list-map" onClick={() => changeView('map')}>
-              <Icon name="location" size={13} /> Carte
-            </button>
           </div>
-
-          {renderControls()}
 
           {searched.length === 0 ? (
             <div className="xp5-empty">
@@ -3592,7 +3190,71 @@ function Explorer({
             </div>
           ) : (
             <div className="xp5-cards" role="list" aria-label="Coachs à la une">
-              {searched.map(renderCard)}
+              {searched.map(c => {
+                const next = upcomingSlot(c.u3Slots)
+                const presentiel = c.u3Formats.includes('presentiel')
+                return (
+                  <article
+                    key={c.id}
+                    role="listitem"
+                    className={'xp5-card' + (listActive === c.id ? ' is-on' : '')}
+                    onPointerDown={() => setListActive(c.id)}
+                  >
+                    <button
+                      type="button"
+                      className="xp5-card-open"
+                      onClick={() => { haptic('select'); onOpenCoach(c) }}
+                    >
+                      <span className="xp5-card-top">
+                        <span className="xp5-card-avatar">
+                          <img
+                            src={c.photo}
+                            alt=""
+                            onError={e => {
+                              const img = e.currentTarget
+                              if (img.dataset.fallback === '1') return
+                              img.dataset.fallback = '1'
+                              img.src = COACH_FALLBACK_PHOTO
+                            }}
+                          />
+                        </span>
+                        <span className="xp5-card-id">
+                          <strong>{firstName(c.name)}</strong>
+                          <em>{c.role}</em>
+                        </span>
+                        {presentiel && <span className="xp5-card-mode">Présentiel</span>}
+                      </span>
+
+                      <span className="xp5-card-facts">
+                        <span>★ {c.rating}</span>
+                        <span>{distanceLabel(c.xpDistance)}</span>
+                        {c.xpDistance <= 2 && <span>Près de vous</span>}
+                        <span className={'xp5-card-state' + (c.available ? ' is-free' : '')}>
+                          {c.available ? 'Dispo' : 'Complet'}
+                        </span>
+                      </span>
+
+                      {next && (
+                        <span className="xp5-card-next">
+                          <Icon name="calendar" size={11} />
+                          Prochain créneau {slotDateTimeLabel(next)}
+                        </span>
+                      )}
+                    </button>
+
+                    <span className="xp5-card-foot">
+                      <span className="xp5-card-price">{c.price} € <em>/ séance</em></span>
+                      <button
+                        type="button"
+                        className="xp5-card-reserve"
+                        onClick={() => { haptic('select'); onOpenCoach(c) }}
+                      >
+                        Réserver
+                      </button>
+                    </span>
+                  </article>
+                )
+              })}
             </div>
           )}
         </main>
@@ -3667,42 +3329,30 @@ function shortMonthLabel(iso: string) {
 }
 
 function CoachProfile({
-  coach, picked, onPick, onBack, onReserve, onClaimFreebie,
+  coach, picked, onPick, onBack, onReserve,
 }: {
   coach: U3Coach
   picked: U3Slot | null
   onPick: (s: U3Slot) => void
   onBack: () => void
-  onReserve: (slot?: U3Slot) => void
-  onClaimFreebie: (title: string) => void
+  onReserve: () => void
 }) {
   const allSlots = [...upcomingSlots(coach.u3Slots), ...extraSlots(coach)]
-  const reviews = coachReviews(coach.xpCategory, coach.testimonial)
   const programs = coachPrograms(coach.xpCategory, coach.price)
   const freebie = coachFreebie(coach.xpCategory, coach.price)
-  const freeLevels = [freebie.content, freebie.plan, freebie.session]
-  const freeCopy = [
-    { eyebrow: 'CONTENU OFFERT', what: 'Un extrait guidé pour découvrir la méthode du coach, sans engagement.', receive: 'L’audio, sa transcription et les consignes de sécurité.', action: 'Obtenir' },
-    { eyebrow: 'PLAN OFFERT', what: 'Un mini-plan de sept jours adapté à votre point de départ.', receive: 'Le plan jour par jour et un bilan de quinze minutes.', action: 'Obtenir' },
-    { eyebrow: 'PREMIÈRE SÉANCE', what: 'Une première séance pour exécuter le plan et l’ajuster avec le coach.', receive: 'Une séance de 1 heure et un compte rendu écrit.', action: 'Réserver' },
-  ]
-  const [sheet, setSheet] = useState<{ type: 'free'; index: number } | { type: 'program'; index: number } | null>(null)
-  const [claimed, setClaimed] = useState<number[]>([])
-  const [allPrograms, setAllPrograms] = useState(false)
-  const [photoLoaded, setPhotoLoaded] = useState(false)
+  const reviews = coachReviews(coach.xpCategory, coach.testimonial)
   const heroPhoto = coach.photo.replace(/w=\d+&h=\d+/, 'w=900&h=900')
-  const coachInitials = coach.name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'EV'
+  const poster = coach.photo.replace(/w=\d+&h=\d+/, 'w=1200&h=675')
   const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
+  const studentsCount = coach.students > 0 ? coach.students : 320
   const showFooter = coach.available && allSlots.length > 0 && Boolean(picked && picked.coachId === coach.id)
-  const activeFree = sheet?.type === 'free' ? freeLevels[sheet.index] : null
-  const activeFreeCopy = sheet?.type === 'free' ? freeCopy[sheet.index] : null
-  const activeProgram = sheet?.type === 'program' ? programs[sheet.index] : null
 
   const [moreSlots, setMoreSlots] = useState(false)
   const [dateFilter, setDateFilter] = useState<string | null>(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [calendarMonth, setCalendarMonth] = useState('')
-  const [visibleReviews, setVisibleReviews] = useState(3)
+  const [programsOpen, setProgramsOpen] = useState(false)
+  const [reviewsOpen, setReviewsOpen] = useState(false)
   const slotsRef = useRef<HTMLElement | null>(null)
   const calendarRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLElement | null>(null)
@@ -3768,105 +3418,107 @@ function CoachProfile({
 
   return (
     <div className={'u3-screen xp6-profile' + (showFooter ? ' has-footer' : '')}>
-      <header className="xp6-topbar">
-        <button type="button" className="xp6-back" onClick={onBack} aria-label="Retour à l’explorateur">
-          <Icon name="chevron-left" size={18} />
-        </button>
-      </header>
+      <button type="button" className="xp6-back" onClick={onBack} aria-label="Retour à l’explorateur">
+        <Icon name="chevron-left" size={18} />
+      </button>
 
       <main className="u3-scroll xp6-scroll" ref={scrollRef}>
         <header className="xp6-hero">
           <span className="xp6-aura" aria-hidden />
-          {!photoLoaded && <div className="xp6-photo xp6-photo-fallback" aria-hidden="true">{coachInitials}</div>}
-          {heroPhoto && <img className="xp6-photo xp6-photo-img" src={heroPhoto} alt={`Portrait de ${coach.name}`} onLoad={() => setPhotoLoaded(true)} onError={event => { event.currentTarget.style.display = 'none' }} />}
+          <img className="xp6-photo" src={heroPhoto} alt={`Portrait de ${coach.name}`} />
           <span className="xp6-veil" aria-hidden />
           <span className="xp6-verified"><Icon name="shield" size={11} /> Vérifié</span>
         </header>
 
         <div className="xp6-content">
           <div className="xp6-id">
-            <div className="xp6-id-row">
-              <h1 className="xp6-name">{firstName(coach.name)}</h1>
-              <p className="xp6-price">À partir de {formatEuro(coach.price)}</p>
-            </div>
-            <p className="xp6-sub">{coach.role}</p>
+            <h1 className="xp6-name">{firstName(coach.name)}</h1>
+            <p className="xp6-sub">{coach.role} · {coach.city}</p>
             <p className="xp6-facts">
-              <span className="xp6-rating"><Icon name="star" size={11} filled />{formatRating(coach.rating)}</span>
+              <span className="xp6-rating"><Icon name="star" size={11} filled />{coach.rating}</span>
               <i aria-hidden>·</i>
-              <span>{formatCity(coach.city)}</span>
+              <span>{coach.reviews} avis</span>
               <i aria-hidden>·</i>
-              <span>{coach.u3Formats.includes('presentiel') ? 'Présentiel ou à distance' : 'À distance'}</span>
+              <span>{studentsCount} élèves</span>
             </p>
+            <ul className="xp6-tags">
+              {coach.tags.slice(0, 3).map(tag => <li key={tag}>{tag}</li>)}
+            </ul>
           </div>
-          <section className="xp6-presentation" aria-label="Présentation">
-            <span className="xp6-presentation-label">Présentation</span>
-            <p>{shortBio}</p>
-          </section>
+          <p className="xp6-bio">{shortBio}</p>
 
-          <GlassGroup as="section" className="xp6-offers" label="Découvrir et programmes">
-            <span className="xp6-offers-title">Découvrir</span>
-            {freeLevels.map((level, index) => (
-              <button key={level.step} type="button" className="xp6-offer" onClick={() => { haptic('light'); setSheet({ type: 'free', index }) }}>
-                <span className="xp6-offer-step">{level.step}</span>
-                <span className="xp6-offer-copy">
+          <figure className="xp6-video" aria-label={`Présentation de ${firstName(coach.name)}, 30 secondes`}>
+            <img src={poster} alt="" loading="lazy" />
+            <span className="xp6-play" aria-hidden><Icon name="play" size={14} /></span>
+            <figcaption>Présentation · 30 s</figcaption>
+          </figure>
+
+          <section className="xp6-freebie" aria-label="Découvrir sans payer">
+            <div className="xp6-freebie-head">
+              <h2>Découvrir</h2>
+              <span>{freebie.limit}</span>
+            </div>
+            {[freebie.content, freebie.plan, freebie.session].map(level => (
+              <div className="xp6-level" key={level.step}>
+                <span className="xp6-level-step">{level.step}</span>
+                <span className="xp6-level-copy">
                   <strong>{level.title}</strong>
                   <em>{level.meta}</em>
                 </span>
-                <span className="xp6-offer-tag">{level.tag}</span>
-                <Icon name="chevron-right" size={13} />
-              </button>
+                <span className={'xp6-level-tag' + (level.tag === 'Offert' ? ' is-free' : '')}>{level.tag}</span>
+              </div>
             ))}
+          </section>
 
-            <span className="xp6-offers-title xp6-programs-title">Programmes</span>
-            {(allPrograms ? programs : programs.slice(0, 1)).map((item, index) => (
-              <button key={item.id} type="button" className="xp6-offer" onClick={() => { haptic('light'); setSheet({ type: 'program', index }) }}>
-                <span className="xp6-offer-copy">
-                  <strong>{item.name}</strong>
-                  <em>{item.duration} · suivi personnalisé</em>
-                </span>
-                <span className="xp6-offer-tag">{formatEuro(item.price)}</span>
-                <Icon name="chevron-right" size={13} />
+          <section className="xp6-section xp6-programs-section">
+            <div className="xp6-head">
+              <h2>Programmes</h2>
+              <button
+                type="button"
+                className="xp6-link"
+                aria-expanded={programsOpen}
+                onClick={() => { haptic('light'); setProgramsOpen(open => !open) }}
+              >
+                {programsOpen ? 'Réduire' : 'Voir tous les programmes'}
               </button>
-            ))}
-            <button type="button" className="xp6-all-programs" onClick={() => { haptic('light'); setAllPrograms(value => !value) }}>
-              {allPrograms ? 'Réduire les programmes' : `Voir tous les programmes (${programs.length})`}
-            </button>
-          </GlassGroup>
+            </div>
+            <div className={'xp6-programs' + (programsOpen ? ' is-open' : '')}>
+              {programs.map(program => (
+                <article key={program.id} className="xp6-program">
+                  <strong>{program.name}</strong>
+                  <em>{program.duration}</em>
+                  <span>{program.price} €</span>
+                </article>
+              ))}
+            </div>
+          </section>
 
           <section className="xp6-section xp6-reviews-section">
             <div className="xp6-head">
               <h2>Avis</h2>
-              <span className="xp6-count">★ {formatRating(coach.rating)} · {reviews.length} avis</span>
-            </div>
-            <GlassGroup className="xp6-reviews">
-              {reviews.slice(0, visibleReviews).map(review => (
-                <GlassLine as="article" key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
-                  <div className="xp6-review-top">
-                    <img src={review.photo} alt="" loading="lazy" />
-                    <div>
-                      <p className="xp6-review-name">
-                        <strong>{review.name}</strong>
-                        {review.age ? ` · ${review.age} ans` : ''}
-                      </p>
-                      <span className="xp6-review-stars" aria-label={`${review.rating} sur 5`}>
-                        {[1, 2, 3, 4, 5].map(star => <Icon key={star} name="star" size={10} filled={star <= review.rating} />)}
-                      </span>
-                      <time className="xp6-review-date">{review.date}</time>
-                    </div>
-                  </div>
-                  <p className="xp6-review-text">{review.text}</p>
-                </GlassLine>
-              ))}
-            </GlassGroup>
-            {visibleReviews < reviews.length && (
               <button
                 type="button"
-                className="xp6-all-programs"
-                onClick={() => { haptic('light'); setVisibleReviews(count => count + 3) }}
+                className="xp6-link"
+                aria-expanded={reviewsOpen}
+                onClick={() => { haptic('light'); setReviewsOpen(open => !open) }}
               >
-                Afficher plus d’avis
+                {reviewsOpen ? 'Réduire' : 'Tous les avis'}
               </button>
-            )}
+            </div>
+            <div className="xp6-reviews">
+              {(reviewsOpen ? reviews : reviews.slice(0, 2)).map(review => (
+                <article key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
+                  <img src={review.photo} alt="" loading="lazy" />
+                  <div>
+                    <p className="xp6-review-name">
+                      <strong>{review.name}</strong>
+                      {review.age ? ` · ${review.age} ans` : ''}
+                    </p>
+                    <p className="xp6-review-text">{review.text}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
           </section>
 
           <section className="xp6-section xp6-slots-section" ref={slotsRef} aria-labelledby="xp6-slots">
@@ -3890,7 +3542,7 @@ function CoachProfile({
                   </div>
                 )}
 
-                <GlassGroup className="xp6-slots">
+                <div className="xp6-slots">
                   {shownSlots.map(slot => {
                     const on = selected?.id === slot.id
                     return (
@@ -3907,13 +3559,13 @@ function CoachProfile({
                         </span>
                         <span className="xp6-slot-main">
                           <strong>{weekdayLabel(slot.date)} · {slot.time}</strong>
-                          <em>{MODALITY_LABEL[slot.modality]} · {formatEuro(slot.price)}</em>
+                          <em>{MODALITY_LABEL[slot.modality]} · {slot.price} €</em>
                         </span>
                         <span className="xp6-slot-check" aria-hidden>{on ? <U3Check size={10} /> : null}</span>
                       </button>
                     )
                   })}
-                </GlassGroup>
+                </div>
 
                 {daySlots.length === 0 && (
                   <p className="xp6-empty-day">Aucun créneau ce jour.</p>
@@ -3979,74 +3631,118 @@ function CoachProfile({
 
       {showFooter && selected && (
         <footer className="u3-footer xp6-footer">
-          <span className="xp6-footer-price">
-            <strong>{formatEuro(selected.price)}</strong>
-            <em>{shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}</em>
-          </span>
-          <button type="button" className="xp6-cta" onClick={() => onReserve(selected)}>
-            Réserver
+          <button type="button" className="xp6-cta" onClick={onReserve}>
+            Réserver · {shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}
           </button>
         </footer>
-      )}
-
-      {sheet?.type === 'free' && activeFree && activeFreeCopy && (
-        <Sheet onClose={() => setSheet(null)} label={`Découvrir · ${activeFree.title}`}>
-          <SheetHead eyebrow={activeFreeCopy.eyebrow} title={activeFree.title} onClose={() => setSheet(null)} />
-          <p className="xp6-sheet-lead">{activeFreeCopy.what}</p>
-          <div className="xp6-sheet-facts">
-            <div><span>Ce que vous recevez</span><strong>{activeFreeCopy.receive}</strong></div>
-            <div><span>Durée</span><strong>{activeFree.meta}</strong></div>
-            <div><span>Prix</span><strong>{activeFree.tag}</strong></div>
-          </div>
-          <button
-            type="button"
-            className="u3-btn u3-sheet-btn"
-            onClick={() => {
-              haptic('success')
-              if (sheet.index === 2) {
-                setSheet(null)
-                onReserve()
-                window.setTimeout(revealSlots, 120)
-                return
-              }
-              if (claimed.includes(sheet.index)) return
-              onClaimFreebie(activeFree.title)
-              setClaimed(current => current.includes(sheet.index) ? current : [...current, sheet.index])
-            }}
-          >
-            {claimed.includes(sheet.index) ? 'Ajouté à votre carnet' : activeFreeCopy.action}
-            {!claimed.includes(sheet.index) && <U3Arrow size={14} />}
-          </button>
-          <p className="u3-soft-note">{freebie.limit}</p>
-        </Sheet>
-      )}
-
-      {sheet?.type === 'program' && activeProgram && (
-        <Sheet onClose={() => setSheet(null)} label={`Programme · ${activeProgram.name}`}>
-          <SheetHead eyebrow="PROGRAMME" title={activeProgram.name} onClose={() => setSheet(null)} />
-          <p className="xp6-sheet-lead">Un programme construit avec {firstName(coach.name)} pour avancer à votre rythme, avec un point de suivi à chaque étape.</p>
-          <div className="xp6-sheet-facts">
-            <div><span>Contenu</span><strong>Séances guidées, plan personnel et messages avec le coach.</strong></div>
-            <div><span>Durée</span><strong>{activeProgram.duration}</strong></div>
-            <div><span>Prix</span><strong>{formatEuro(activeProgram.price)}</strong></div>
-          </div>
-          <button
-            type="button"
-            className="u3-btn u3-sheet-btn"
-            onClick={() => {
-              setSheet(null)
-              onReserve()
-              window.setTimeout(revealSlots, 120)
-            }}
-          >
-            Réserver <U3Arrow size={14} />
-          </button>
-        </Sheet>
       )}
     </div>
   )
 }
 
+/* ============================================================
+   5 · PARTAGE & CONSENTEMENT
+   ============================================================ */
+
+function ShareConsent({
+  coach, goal, shareOn, shareKeys, mealAdded, onToggle, onToggleMetric, onBack, onContinue,
+}: {
+  coach: U3Coach
+  goal: string
+  shareOn: boolean
+  shareKeys: string[]
+  mealAdded: boolean
+  onToggle: () => void
+  onToggleMetric: (key: string) => void
+  onBack: () => void
+  onContinue: () => void
+}) {
+  const first = firstName(coach.name)
+  const rows = [
+    { key: 'sleep', label: 'Sommeil', value: '7 h 12', icon: 'moon' },
+    { key: 'nutrition', label: 'Nutrition', value: mealAdded ? '2 460 kcal' : '1 840 kcal', icon: 'utensils' },
+    { key: 'activity', label: 'Activité', value: '42 min', icon: 'dumbbell' },
+    { key: 'stress', label: 'Stress', value: 'Modéré', icon: 'activity' },
+  ]
+
+  return (
+    <div className="u3-screen u3-share">
+      <header className="u3-topbar">
+        <button type="button" className="u3-icon-btn" onClick={onBack} aria-label="Retour au profil">
+          <Icon name="chevron-left" size={18} />
+        </button>
+        <span className="u3-topbar-title">Avant de réserver</span>
+        <span className="u3-icon-btn is-empty" aria-hidden />
+      </header>
+
+      <main className="u3-scroll u3-page">
+        <span className="u3-eyebrow">PARTAGE CONTRÔLÉ</span>
+        <h1 className="u3-onb-title">Ce que {first} <span className="u3-grad-text">verra.</span></h1>
+        <p className="u3-lead">
+          Vous choisissez les données partagées. Sans partage, {first} voit uniquement votre prochaine séance et vos messages.
+        </p>
+
+        <button type="button" className="u3-share-toggle" onClick={onToggle} role="switch" aria-checked={shareOn}>
+          <span>
+            <strong>Partager mes métriques</strong>
+            <em>{shareOn ? 'Vous pouvez tout retirer à tout moment.' : 'Le coach n’aura accès à aucune métrique.'}</em>
+          </span>
+          <span className={'u3-switch' + (shareOn ? ' is-on' : '')} aria-hidden><i /></span>
+        </button>
+
+        {shareOn ? (
+          <div className="u3-share-list">
+            <button
+              type="button"
+              className={'u3-share-row is-goal' + (shareKeys.includes('goal') ? ' is-on' : '')}
+              onClick={() => onToggleMetric('goal')}
+              aria-pressed={shareKeys.includes('goal')}
+            >
+              <span className="u3-share-ico"><Icon name="target" size={16} /></span>
+              <span><strong>Objectif</strong><em>{goal}</em></span>
+              <span className={'u3-check' + (shareKeys.includes('goal') ? '' : ' is-off')}>{shareKeys.includes('goal') ? <U3Check size={11} /> : null}</span>
+            </button>
+            {rows.map(r => {
+              const on = shareKeys.includes(r.key)
+              return (
+                <button
+                  key={r.key}
+                  type="button"
+                  className={'u3-share-row' + (on ? ' is-on' : '')}
+                  onClick={() => onToggleMetric(r.key)}
+                  aria-pressed={on}
+                >
+                  <span className="u3-share-ico"><Icon name={r.icon} size={16} /></span>
+                  <span><strong>{r.label}</strong><em>{r.value}</em></span>
+                  <span className={'u3-check' + (on ? '' : ' is-off')}>{on ? <U3Check size={11} /> : null}</span>
+                </button>
+              )
+            })}
+            {shareKeys.length === 0 && (
+              <p className="u3-share-empty">Aucune métrique sélectionnée. Votre coach verra seulement la séance et les messages.</p>
+            )}
+          </div>
+        ) : (
+          <div className="u3-no-share">
+            <Icon name="shield" size={18} />
+            <p><strong>Aucune donnée partagée.</strong><br />Seules votre prochaine séance et vos messages seront visibles.</p>
+          </div>
+        )}
+
+        <p className="u3-privacy">
+          <Icon name="lock" size={12} /> Consentement explicite · révocable dans Réglages. EVOL ne partage jamais vos données à un autre coach.
+        </p>
+      </main>
+
+      <footer className="u3-footer">
+        <button type="button" className="u3-btn" onClick={onContinue}>
+          {shareOn && shareKeys.length > 0 ? 'Réserver avec ce partage' : 'Réserver sans partager'} <U3Arrow />
+        </button>
+        <p className="u3-small-note">{shareOn && shareKeys.length > 0 ? 'Vous pourrez retirer ce partage avant la séance.' : 'Aucune donnée ne sera transmise au coach.'}</p>
+      </footer>
+    </div>
+  )
+}
 
 /* ============================================================
    6 · RÉSERVATION
@@ -4079,7 +3775,7 @@ function Booking({
         <div className="u3-mini-coach">
           <img src={coach.photo} alt="" />
           <span><strong>{coach.name}</strong><em>{coach.role}</em></span>
-          <span className="u3-price">{formatEuro(coach.price)}</span>
+          <span className="u3-price">{coach.price} €</span>
         </div>
 
         <div className="u3-booking-reminder">
@@ -4107,7 +3803,7 @@ function Booking({
                   <em>{s.time} · {MODALITY_LABEL[s.modality]} · {FORMAT_LABEL[s.format]}</em>
                 </span>
                 <span className="u3-slot-side">
-                  <strong>{formatEuro(s.price)}</strong>
+                  <strong>{s.price} €</strong>
                   <span className={'u3-check' + (on ? '' : ' is-off')}>{on ? <U3Check size={11} /> : null}</span>
                 </span>
               </button>
@@ -4130,7 +3826,7 @@ function Booking({
 
       <footer className="u3-footer">
         <button type="button" className="u3-btn" onClick={onContinue} disabled={!selected}>
-          Continuer · {formatEuro(selected?.price ?? 0)} <U3Arrow />
+          Continuer · {selected?.price ?? 0} € <U3Arrow />
         </button>
       </footer>
     </div>
@@ -4142,34 +3838,51 @@ function Booking({
    ============================================================ */
 
 function Confirmation({
-  booking, coach, onHome,
+  booking, coach, share, onHome, onOpenCoach,
 }: {
   booking: CoacheeBooking
   coach: U3Coach
+  share: CoacheeShare | null
   onHome: () => void
+  onOpenCoach: () => void
 }) {
   return (
     <div className="u3-screen u3-confirm">
+      <span className="u3-halo" aria-hidden />
       <main className="u3-scroll u3-confirm-body">
         <span className="u3-confirm-icon"><U3Check size={24} /></span>
+        <span className="u3-eyebrow">RÉSERVATION CONFIRMÉE</span>
         <h1>C’est <span className="u3-grad-text">réservé.</span></h1>
+        <p className="u3-confirm-lead">Votre séance est ajoutée à votre agenda et à celui de {firstName(coach.name)}.</p>
 
         <div className="u3-confirm-card">
           <img src={coach.photo} alt="" />
           <span>
             <strong>{coach.name}</strong>
             <em>{dateLabel(booking.date)} · {booking.time}</em>
-            <em>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · 1 h · {formatEuro(booking.price)}</em>
-            {booking.modality === 'presentiel' && <em>{booking.address ?? 'Adresse à confirmer avec le coach'}</em>}
+            <em>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · {booking.price} €</em>
           </span>
         </div>
 
-        <p className="u3-confirm-note">Rappel 24 h avant</p>
-        <p className="u3-confirm-share-note">Vous pouvez partager vos données avec ce coach à tout moment.</p>
+        <div className="u3-share-state">
+          <Icon name={share ? 'eye' : 'lock'} size={15} />
+          <span>
+            {share
+              ? `${firstName(coach.name)} voit ${share.metrics.length} donnée${share.metrics.length > 1 ? 's' : ''} partagée${share.metrics.length > 1 ? 's' : ''}.`
+              : `Vous n’avez rien partagé. ${firstName(coach.name)} voit uniquement votre séance et vos messages.`}
+          </span>
+        </div>
+
+        <p className="u3-confirm-note">
+          <Icon name="calendar" size={12} /> Un rappel vous sera envoyé 24 h avant.
+        </p>
       </main>
 
       <footer className="u3-footer">
         <button type="button" className="u3-btn" onClick={onHome}>Retour à mon accueil</button>
+        <button type="button" className="u3-btn is-ghost" onClick={onOpenCoach}>
+          Voir côté coach <U3Arrow size={13} />
+        </button>
       </footer>
     </div>
   )
@@ -4181,13 +3894,10 @@ function Confirmation({
 
 function Sheet({ children, onClose, label }: { children: ReactNode; onClose: () => void; label: string }) {
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
-
   return (
     <div className="u3-sheet-backdrop" onClick={onClose}>
       <div className="u3-sheet" role="dialog" aria-modal="true" aria-label={label} onClick={e => e.stopPropagation()}>
@@ -4218,13 +3928,10 @@ function ImmersiveSheet({ image, alt, eyebrow, title, onClose, children, photoOv
   full?: boolean
 }) {
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
-
   return (
     <div className="v4-immersive-backdrop" onClick={onClose}>
       <div className={'v4-immersive' + (full ? ' is-full' : '')} role="dialog" aria-modal="true" aria-label={title} onClick={event => event.stopPropagation()}>
@@ -4876,19 +4583,38 @@ function BeforeAfter({ onAddPhoto }: { onAddPhoto: () => void }) {
   )
 }
 
-function MealSheet({ added, photo, autoAnalyze, onClose, onAdd }: {
+function MealSheet({ added, photo, autoAnalyze, onClose, onAdd, onSeeJournal }: {
   added: boolean
   photo: string
   autoAnalyze: boolean
   onClose: () => void
   onAdd: (kcal: number) => void
+  onSeeJournal: () => void
 }) {
   const [state, setState] = useState<'idle' | 'analyzing' | 'done'>(autoAnalyze ? 'analyzing' : added ? 'done' : 'idle')
   const [kcal, setKcal] = useState(620)
-  const [adjust, setAdjust] = useState(false)
   const title = state === 'done' ? 'Votre assiette analysée' : state === 'analyzing' ? 'EVA analyse votre plat' : 'Votre assiette, à portée de photo'
 
-  const photoOverlay = state === 'analyzing' ? <span className="eva-meal-scanline" aria-hidden="true" /> : null
+  const photoOverlay = state === 'analyzing'
+    ? <span className="eva-meal-scanline" aria-hidden="true" />
+    : state === 'done'
+      ? (
+        <div className="eva-meal-detect" aria-hidden="true">
+          <span className="eva-meal-ai-badge"><Icon name="sparkle" size={11} /> EVA · 4 aliments</span>
+          <svg className="eva-meal-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <line x1="23" y1="43" x2="49" y2="48" />
+            <line x1="76" y1="26" x2="67" y2="40" />
+            <line x1="26" y1="69" x2="37" y2="64" />
+            <circle cx="49" cy="48" r=".8" />
+            <circle cx="67" cy="40" r=".8" />
+            <circle cx="37" cy="64" r=".8" />
+          </svg>
+          <span className="eva-food-tag is-salmon"><i />Saumon<em>98 %</em></span>
+          <span className="eva-food-tag is-quinoa"><i />Quinoa<em>96 %</em></span>
+          <span className="eva-food-tag is-avocat"><i />Avocat<em>93 %</em></span>
+        </div>
+      )
+      : null
 
   return (
     <ImmersiveSheet
@@ -4899,14 +4625,14 @@ function MealSheet({ added, photo, autoAnalyze, onClose, onAdd }: {
       onClose={onClose}
       photoOverlay={photoOverlay}
     >
-      {state !== 'analyzing' && (
-        <div className="eva-meal-meta">
-          <span className="v4-photo-caption">
-            <Icon name={state === 'done' ? 'check' : 'camera'} size={12} />
-            {state === 'done' ? 'Analyse terminée' : 'Déjeuner · prêt à analyser'}
-          </span>
-        </div>
-      )}
+      <p className="eva-meal-legal"><Icon name="shield" size={11} /> EVA informe et organise. Elle ne prescrit pas et ne pose aucun diagnostic médical.</p>
+
+      <div className="eva-meal-meta">
+        <span className="v4-photo-caption">
+          <Icon name={state === 'done' ? 'check' : state === 'analyzing' ? 'sparkle' : 'camera'} size={12} />
+          {state === 'done' ? 'Analyse terminée · 4 aliments' : state === 'analyzing' ? 'EVA lit votre assiette…' : 'Déjeuner · prêt à analyser'}
+        </span>
+      </div>
 
       {state === 'idle' && (
         <>
@@ -4924,25 +4650,51 @@ function MealSheet({ added, photo, autoAnalyze, onClose, onAdd }: {
 
       {state === 'analyzing' && (
         <div className="eva-meal-analyzing">
-          <span className="eva-meal-ring" aria-hidden="true" />
-          <p>Analyse de votre plat en cours.</p>
+          <U3Orb size={54} />
+          <p>EVA lit votre assiette…</p>
+          <span>Reconnaissance des aliments · calcul des apports</span>
         </div>
       )}
 
       {state === 'done' && (
         <>
           <div className="eva-meal-summary">
-            <span className="eva-meal-source"><Icon name="sparkle" size={11} /> Estimé par EVA</span>
-            <div className="eva-meal-kcal">
-              <strong>{kcal}</strong><em>kcal</em>
-              <span>Déjeuner · portion 420 g</span>
+            <div className="eva-meal-summary-top">
+              <div className="eva-meal-summary-copy">
+                <span className="eva-meal-source"><Icon name="sparkle" size={11} /> Estimé par EVA</span>
+                <strong className="eva-meal-total">{kcal}<em>kcal</em></strong>
+                <span className="eva-meal-portion">Déjeuner · portion 420 g</span>
+              </div>
+              <div className="eva-meal-daily" aria-label="26 pour cent des apports du jour">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                  <circle className="eva-meal-ring-track" cx="32" cy="32" r="27" />
+                  <circle className="eva-meal-ring-value" cx="32" cy="32" r="27" pathLength="100" strokeDasharray="26 100" />
+                </svg>
+                <span><strong>26</strong><em>%</em></span>
+                <small>du jour</small>
+              </div>
             </div>
-            <p className="eva-meal-macro-line">
-              <span>Protéines <strong>38 g</strong></span>
-              <span>Glucides <strong>58 g</strong></span>
-              <span>Lipides <strong>24 g</strong></span>
-              <span>Fibres <strong>9 g</strong></span>
-            </p>
+
+            <div className="eva-meal-macros">
+              <div><span><i className="is-protein" />Protéines</span><strong>38<em>g</em></strong></div>
+              <div><span><i className="is-carb" />Glucides</span><strong>58<em>g</em></strong></div>
+              <div><span><i className="is-fat" />Lipides</span><strong>24<em>g</em></strong></div>
+            </div>
+
+            <div className="eva-meal-micros">
+              <span><i className="is-fiber" />Fibres<strong>9 g</strong></span>
+              <span><i className="is-calcium" />Calcium<strong>275 mg</strong></span>
+            </div>
+
+            <div className="eva-meal-found">
+              <span>4 aliments reconnus</span>
+              <div>
+                <b><i className="is-salmon" />Saumon</b>
+                <b><i className="is-quinoa" />Quinoa</b>
+                <b><i className="is-avocat" />Avocat</b>
+                <b><i className="is-tomato" />Tomate</b>
+              </div>
+            </div>
           </div>
 
           <div className="eva-meal-insight">
@@ -4950,26 +4702,16 @@ function MealSheet({ added, photo, autoAnalyze, onClose, onAdd }: {
             <div><strong>Le conseil EVA</strong><p>Bonne densité de protéines et de fibres. Un fruit frais suffit pour compléter les glucides.</p></div>
           </div>
 
-          <button type="button" className="eva-meal-adjust-link" onClick={() => setAdjust(value => !value)}>
-            Ajuster la portion
-          </button>
-          {adjust && (
-            <div className="eva-meal-portion">
-              <input
-                type="range"
-                min={320}
-                max={720}
-                step={20}
-                value={kcal}
-                onChange={event => setKcal(Number(event.target.value))}
-                aria-label="Ajuster la portion en kilocalories"
-              />
-              <span>{kcal} kcal</span>
+          <div className="v4-meal-adjust">
+            <span>Estimation modifiable · ± 15 %</span>
+            <div>
+              <button type="button" onClick={() => { haptic('light'); setKcal(value => Math.max(100, value - 20)) }} aria-label="Retirer vingt kilocalories">− 20</button>
+              <button type="button" onClick={() => { haptic('light'); setKcal(value => value + 20) }} aria-label="Ajouter vingt kilocalories">+ 20</button>
             </div>
-          )}
+          </div>
 
-          <button type="button" className="u3-btn u3-sheet-btn" onClick={() => onAdd(kcal)}>
-            Enregistrer
+          <button type="button" className="u3-btn u3-sheet-btn" onClick={() => added ? onSeeJournal() : onAdd(kcal)}>
+            {added ? 'Voir mon évolution' : 'Ajouter à mon suivi'}
           </button>
         </>
       )}
@@ -5033,7 +4775,7 @@ function RadarSheet({ axes, onClose, onRoutine }: { axes: RadarAxis[]; onClose: 
   )
 }
 
-export function SettingsSheet({
+function SettingsSheet({
   domains, theme, shares, tandems, onToggleDomain, onTheme, onRevoke, onToggleTandem, onClose, onExit,
 }: {
   domains: V3Domain[]
@@ -5192,7 +4934,7 @@ function SessionSheet({ booking, coach, onClose, onOpenCoach, onCancel, onJoinCa
     >
       <div className="v4-session-meta">
         <strong>{dateLabel(booking.date)} · {booking.time}</strong>
-        <span>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · 1 h · {formatEuro(booking.price)}</span>
+        <span>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · {booking.price} €</span>
       </div>
       <p className="u3-sheet-sub">La séance est confirmée. Un rappel vous sera envoyé 24 h avant. Vous pouvez retrouver {firstName(coach.name)} dans vos messages.</p>
       {booking.modality === 'presentiel' ? (
@@ -5228,20 +4970,6 @@ function PaymentSheet({ coach, slot, paying, onPay, onClose }: {
   onPay: () => void
   onClose: () => void
 }) {
-  const [cardOpen, setCardOpen] = useState(false)
-  const [cardNumber, setCardNumber] = useState('')
-  const [cardExpiry, setCardExpiry] = useState('')
-  const [cardSaved, setCardSaved] = useState(false)
-  const digits = cardNumber.replace(/\D/g, '')
-  const last4 = digits.slice(-4)
-
-  const saveCard = () => {
-    if (digits.length < 12 || !/^\d{2}\/\d{2}$/.test(cardExpiry)) return
-    haptic('success')
-    setCardSaved(true)
-    setCardOpen(false)
-  }
-
   return (
     <Sheet onClose={onClose} label="Paiement">
       <SheetHead eyebrow="PAIEMENT SÉCURISÉ" title="Confirmer la séance" onClose={onClose} />
@@ -5251,35 +4979,17 @@ function PaymentSheet({ coach, slot, paying, onPay, onClose }: {
         <span><strong>{coach.name}</strong><em>{slot.day} · {slot.time}</em><em>{MODALITY_LABEL[slot.modality]} · {FORMAT_LABEL[slot.format]}</em></span>
       </div>
 
-      {cardSaved ? (
-        <div className="u3-card-row">
-          <span className="u3-card-ico"><Icon name="card" size={18} /></span>
-          <span><strong>Carte ···· {last4}</strong><em>Enregistrée pour cette réservation</em></span>
-          <button type="button" className="u3-card-edit" onClick={() => setCardOpen(true)}>Modifier</button>
-        </div>
-      ) : (
-        <button type="button" className="u3-card-row is-add" onClick={() => setCardOpen(v => !v)} aria-expanded={cardOpen}>
-          <span className="u3-card-ico"><Icon name="card" size={18} /></span>
-          <span><strong>Ajouter une carte</strong><em>Visa ou Mastercard</em></span>
-          <Icon name="chevron-right" size={14} />
-        </button>
-      )}
-
-      {!cardSaved && cardOpen && (
-        <div className="u3-card-form">
-          <label><span>Numéro de carte</span><input value={cardNumber} onChange={e => setCardNumber(e.target.value)} inputMode="numeric" placeholder="1234 5678 9012 3456" autoComplete="cc-number" /></label>
-          <label><span>Expiration</span><input value={cardExpiry} onChange={e => setCardExpiry(e.target.value)} inputMode="numeric" placeholder="MM/AA" autoComplete="cc-exp" /></label>
-          <button type="button" className="u3-btn is-secondary" disabled={digits.length < 12 || !/^\d{2}\/\d{2}$/.test(cardExpiry)} onClick={saveCard}>Enregistrer la carte</button>
-        </div>
-      )}
-
-      <div className="u3-pay-lines">
-        <div className="is-total"><span>Total</span><strong>{formatEuro(slot.price)}</strong></div>
+      <div className="u3-card-row">
+        <span className="u3-card-ico"><Icon name="card" size={18} /></span>
+        <span><strong>Visa ···· 4242</strong><em>Carte enregistrée</em></span>
+        <span className="u3-card-edit">Modifier</span>
       </div>
-      <p className="u3-pay-note">Frais de service inclus. Rappel 24 h avant · annulation gratuite jusqu’à 24 h avant.</p>
+
+      <div className="u3-pay-total"><span>Total</span><strong>{slot.price} €</strong></div>
+      <p className="u3-pay-note">Dont {Math.round(slot.price * 0.18)} € de frais de service. Rappel 24 h avant · annulation gratuite jusqu’à 24 h avant.</p>
 
       <button type="button" className="u3-btn u3-sheet-btn" onClick={onPay} disabled={paying}>
-        {paying ? 'Paiement en cours…' : `Payer ${formatEuro(slot.price)}`} {!paying && <U3Arrow />}
+        {paying ? 'Paiement en cours…' : `Payer ${slot.price} €`} {!paying && <U3Arrow />}
       </button>
       <p className="u3-stripe"><Icon name="lock" size={11} /> Paiement sécurisé par Stripe Connect.</p>
     </Sheet>

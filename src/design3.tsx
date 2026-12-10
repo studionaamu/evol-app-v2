@@ -1,4 +1,4 @@
-import { useId, type SyntheticEvent } from 'react'
+import { useId } from 'react'
 
 /* ============================================================
    EVOL DESIGN SYSTEM — v3
@@ -34,26 +34,22 @@ export type RadarAxis = { label: string; value: number }
 export function U3Radar({
   axes,
   size = 248,
-  priority = -1,
+  priority = 0,
   previous,
   scale = false,
-  selected,
-  onSelect,
 }: {
   axes: RadarAxis[]
   size?: number
   priority?: number
   previous?: RadarAxis[]
   scale?: boolean
-  selected?: number | null
-  onSelect?: (index: number) => void
 }) {
   const uid = useId().replace(/:/g, '')
   const fill = `u3-radar-fill-${uid}`
   const stroke = `u3-radar-stroke-${uid}`
   const cx = 150
   const cy = 138
-  const R = 74
+  const R = 88
   const n = axes.length
   const pt = (i: number, r: number) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / n
@@ -76,9 +72,9 @@ export function U3Radar({
     >
       <defs>
         <linearGradient id={fill} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--u3-grad-a)" stopOpacity="0.12" />
-          <stop offset="52%" stopColor="var(--u3-grad-b)" stopOpacity="0.10" />
-          <stop offset="100%" stopColor="var(--u3-grad-c)" stopOpacity="0.08" />
+          <stop offset="0%" stopColor="var(--u3-grad-a)" stopOpacity="0.28" />
+          <stop offset="52%" stopColor="var(--u3-grad-b)" stopOpacity="0.20" />
+          <stop offset="100%" stopColor="var(--u3-grad-c)" stopOpacity="0.14" />
         </linearGradient>
         <linearGradient id={stroke} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="var(--u3-grad-a)" />
@@ -95,25 +91,9 @@ export function U3Radar({
         return <line key={axis.label} x1={cx} y1={cy} x2={x} y2={y} className="u3-radar-spoke" />
       })}
 
-      <polygon points={data} fill={`url(#${fill})`} stroke="none" />
       {ghost && <polygon points={ghost} className="u3-radar-ghost" />}
-      <polygon points={data} fill="none" stroke={`url(#${stroke})`} strokeWidth="1.5" strokeLinejoin="round" />
-
-      {onSelect && axes.map((axis, i) => {
-        const a1 = -Math.PI / 2 + (i * 2 * Math.PI) / n
-        const a2 = a1 + (2 * Math.PI) / n
-        const [x1, y1] = [cx + R * Math.cos(a1), cy + R * Math.sin(a1)]
-        const [x2, y2] = [cx + R * Math.cos(a2), cy + R * Math.sin(a2)]
-        return (
-          <path
-            key={`zone-${axis.label}`}
-            d={`M${cx} ${cy} L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z`}
-            className="u3-radar-zone"
-            onClick={event => { event.stopPropagation(); onSelect(i) }}
-            aria-hidden="true"
-          />
-        )
-      })}
+      <polygon points={data} fill={`url(#${fill})`} stroke="none" />
+      <polygon points={data} fill="none" stroke={`url(#${stroke})`} strokeWidth="1.6" strokeLinejoin="round" />
 
       {scale && [50, 100].map(value => (
         <text
@@ -129,26 +109,12 @@ export function U3Radar({
 
       {axes.map((axis, i) => {
         const [x, y] = pt(i, (Math.max(8, Math.min(100, axis.value)) / 100) * R)
-        const [lx, ly] = pt(i, R + 22)
-        const active = selected === i || (selected == null && i === priority)
-        const dim = selected != null && selected !== i
-        const select = onSelect
-          ? (event: SyntheticEvent) => { event.stopPropagation(); onSelect(i) }
-          : undefined
+        const [lx, ly] = pt(i, R + 28)
+        const active = i === priority
         return (
-          <g
-            key={axis.label}
-            className={'u3-radar-node' + (active ? ' is-active' : '') + (dim ? ' is-dim' : '') + (onSelect ? ' is-tap' : '')}
-            role={onSelect ? 'button' : undefined}
-            tabIndex={onSelect ? 0 : undefined}
-            aria-label={onSelect ? `${axis.label}, ${axis.value} sur 100. Sélectionner ce domaine.` : undefined}
-            aria-pressed={onSelect ? active : undefined}
-            onClick={select}
-            onKeyDown={onSelect ? event => {
-              if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(i) }
-            } : undefined}
-          >
-            {onSelect && <circle cx={x} cy={y} r="16" className="u3-radar-hit" />}
+          <g key={axis.label}>
+            {active && <circle cx={x} cy={y} r="10" className="u3-radar-halo" />}
+            <circle cx={x} cy={y} r={active ? 4.8 : 3.1} className={'u3-radar-dot' + (active ? ' is-priority' : '')} />
             <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" className={'u3-radar-label' + (active ? ' is-priority' : '')}>
               {axis.label}
             </text>

@@ -31,14 +31,10 @@ export type XPStudentReview = {
   age: number | null
   text: string
   photo: string
-  rating: number
-  date: string
 }
 
 const portrait = (id: string) =>
   `https://images.unsplash.com/${id}?w=160&h=160&crop=faces&fit=crop&q=75&auto=format`
-
-const REVIEW_DATES = ['12 novembre', '28 octobre', '9 octobre', '21 septembre', '3 septembre', '17 août']
 
 /* Douze visages d'élèves, réutilisés d'un coach à l'autre. */
 const STUDENTS = [
@@ -203,15 +199,11 @@ export function coachReviews(category: XPCategory, seed: XPReview[]): XPStudentR
       ...parsed,
       text: review.text,
       photo: portrait(STUDENTS[(base + 2 + index) % STUDENTS.length]),
-      rating: index % 3 === 1 ? 4 : 5,
-      date: REVIEW_DATES[(base + index) % REVIEW_DATES.length],
     }
   })
   const extra = EXTRA_REVIEWS[category].map((review, index) => ({
     ...review,
     photo: portrait(STUDENTS[(base + index) % STUDENTS.length]),
-    rating: index % 3 === 1 ? 4 : 5,
-    date: REVIEW_DATES[(base + authored.length + index) % REVIEW_DATES.length],
   }))
   return [...authored, ...extra]
 }
