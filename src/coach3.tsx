@@ -3974,8 +3974,8 @@ function CoachProfile({
               haptic('success')
               if (sheet.index === 2) {
                 setSheet(null)
-                if (allSlots[0]) onReserve(allSlots[0])
-                else revealSlots()
+                onReserve()
+                window.setTimeout(revealSlots, 120)
                 return
               }
               if (claimed.includes(sheet.index)) return
@@ -4004,8 +4004,8 @@ function CoachProfile({
             className="u3-btn u3-sheet-btn"
             onClick={() => {
               setSheet(null)
-              if (allSlots[0]) onReserve(allSlots[0])
-              else revealSlots()
+              onReserve()
+              window.setTimeout(revealSlots, 120)
             }}
           >
             Réserver <U3Arrow size={14} />
@@ -4185,6 +4185,14 @@ function ImmersiveSheet({ image, alt, eyebrow, title, onClose, children, photoOv
   photoOverlay?: ReactNode
   full?: boolean
 }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   return (
     <div className="v4-immersive-backdrop" onClick={onClose}>
       <div className={'v4-immersive' + (full ? ' is-full' : '')} role="dialog" aria-modal="true" aria-label={title} onClick={event => event.stopPropagation()}>

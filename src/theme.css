@@ -3854,3 +3854,15 @@ html.dark {
   --xp5-ink: var(--ev-ink);
   --xp5-muted: var(--ev-muted);
 }
+
+/* ---------- Fond de page solide ----------
+   La page sert aussi de couleur de texte et d'arrêt de dégradé.
+   Un dégradé à cet endroit rendait 18 déclarations invalides. */
+
+:root {
+  --ev-page: #F4F4F7;
+}
+
+html.dark {
+  --ev-page: #0B0B10;
+}
