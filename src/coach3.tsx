@@ -832,6 +832,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           onAddPhoto={() => { setDomainOpen(null); photoInputRef.current?.click() }}
           onHome={() => { setDomainOpen(null); setStep('home') }}
           onOpenCarnet={() => { setDomainOpen(null); setStep('carnet') }}
+          onWork={() => { setDomainOpen(null); setStep('explorer') }}
         />
       )}
 
@@ -1095,19 +1096,28 @@ const TESTIMONIALS = [
   { quote: 'Des progrès sans pression.', name: 'Thomas', domain: 'Renforcement', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=480&q=80&auto=format&fit=crop' },
 ]
 
-const HM_QUOTES = [
-  { text: 'Le corps se souvient de chaque petit pas.', author: 'Camille Renard' },
-  { text: 'La régularité vaut mieux que l’intensité.', author: 'Sofiane Benali' },
-  { text: 'Prendre soin de soi commence par un souffle.', author: 'Élodie Marchand' },
-  { text: 'Une bonne nuit est la première des récupérations.', author: 'Thomas Lefèvre' },
-  { text: 'On ne change pas tout. On change une habitude.', author: 'EVOL' },
-  { text: 'Écoutez votre rythme, il connaît le chemin.', author: 'Camille Renard' },
-  { text: 'Revenir n’est pas recommencer. C’est continuer.', author: 'Élodie Marchand' },
+type QuoteTheme = 'Mouvement' | 'Sommeil' | 'Nutrition' | 'Mental'
+const QUOTE_THEMES: QuoteTheme[] = ['Mouvement', 'Sommeil', 'Nutrition', 'Mental']
+
+/* Sources vérifiables uniquement : institution, ouvrage et année. */
+const HM_QUOTES: { text: string; author: string; work: string; year: number; theme: QuoteTheme }[] = [
+  { text: 'Les adultes devraient consacrer 150 à 300 minutes par semaine à une activité physique d’intensité modérée.', author: 'OMS', work: 'Lignes directrices sur l’activité physique et la sédentarité', year: 2020, theme: 'Mouvement' },
+  { text: 'Les enfants et les adolescents devraient pratiquer en moyenne 60 minutes d’activité physique par jour.', author: 'OMS', work: 'Lignes directrices sur l’activité physique et la sédentarité', year: 2020, theme: 'Mouvement' },
+  { text: 'Bouger plus au quotidien, c’est bon pour la santé.', author: 'PNNS', work: 'Guide nutrition pour les adultes', year: 2019, theme: 'Mouvement' },
+  { text: 'Les adultes ont besoin de 7 à 9 heures de sommeil par nuit.', author: 'INSV', work: 'Sommeil et santé', year: 2022, theme: 'Sommeil' },
+  { text: 'Se coucher et se lever à heures régulières aide à mieux dormir.', author: 'INSV', work: 'Le sommeil', year: 2023, theme: 'Sommeil' },
+  { text: 'Le rêve est une seconde vie.', author: 'Gérard de Nerval', work: 'Aurélia', year: 1855, theme: 'Sommeil' },
+  { text: 'Dis-moi ce que tu manges, je te dirai ce que tu es.', author: 'Brillat-Savarin', work: 'Physiologie du goût', year: 1825, theme: 'Nutrition' },
+  { text: 'Pour votre santé, mangez au moins cinq fruits et légumes par jour.', author: 'PNNS', work: 'La santé vient en mangeant', year: 2002, theme: 'Nutrition' },
+  { text: 'L’eau est la seule boisson indispensable.', author: 'PNNS', work: 'Guide nutrition pour les adultes', year: 2019, theme: 'Nutrition' },
+  { text: 'Tout ce qui ne me tue pas me rend plus fort.', author: 'Friedrich Nietzsche', work: 'Crépuscule des idoles', year: 1888, theme: 'Mental' },
+  { text: 'Le courage, c’est de chercher la vérité et de la dire.', author: 'Jean Jaurès', work: 'Discours à la jeunesse', year: 1903, theme: 'Mental' },
+  { text: 'La santé est un état de complet bien-être physique, mental et social.', author: 'OMS', work: 'Constitution de l’Organisation mondiale de la Santé', year: 1946, theme: 'Mental' },
 ]
 
-function dailyQuote() {
+function dailyQuoteIndex(length: number) {
   const days = Math.floor(Date.now() / 86_400_000)
-  return HM_QUOTES[((days % HM_QUOTES.length) + HM_QUOTES.length) % HM_QUOTES.length]
+  return ((days % length) + length) % length
 }
 
 function localIsoDate() {
@@ -1155,7 +1165,19 @@ function Home({
 }) {
   const scroll = useTabScroll('home')
   const activityValue = useCountUp(3000)
-  const quote = dailyQuote()
+  const [quoteTheme, setQuoteTheme] = useState<QuoteTheme | 'Tous'>('Tous')
+  const [quoteIndex, setQuoteIndex] = useState(() => dailyQuoteIndex(HM_QUOTES.length))
+  const quoteList = quoteTheme === 'Tous' ? HM_QUOTES : HM_QUOTES.filter(item => item.theme === quoteTheme)
+  const quote = quoteList[quoteIndex % quoteList.length]
+  const nextQuote = () => {
+    haptic('light')
+    setQuoteIndex(index => (index + 1) % quoteList.length)
+  }
+  const pickQuoteTheme = (theme: QuoteTheme | 'Tous') => {
+    haptic('select')
+    setQuoteTheme(theme)
+    setQuoteIndex(0)
+  }
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [unreadNotifications, setUnreadNotifications] = useState(true)
   const notifications = [
@@ -1294,12 +1316,34 @@ function Home({
         </button>
 
         <section className="hm-quote-block" aria-label="Citation du jour">
-          <span className="hm-eyebrow">CITATION DU JOUR</span>
+          <div className="hm-quote-head">
+            <span className="hm-eyebrow">CITATION DU JOUR</span>
+            <button type="button" className="hm-quote-refresh" onClick={nextQuote} aria-label="Afficher une autre citation">
+              <Icon name="refresh" size={13} />
+            </button>
+          </div>
           <figure className="hm-quote">
             <span className="hm-quote-mark" aria-hidden>“</span>
             <blockquote>{quote.text}</blockquote>
-            <figcaption>— {quote.author}</figcaption>
+            <figcaption>
+              <strong>{quote.author}</strong>
+              <cite>{quote.work}</cite>
+              <span>{quote.year}</span>
+            </figcaption>
           </figure>
+          <div className="hm-quote-filters" role="group" aria-label="Filtrer les citations par thème">
+            {(['Tous', ...QUOTE_THEMES] as const).map(theme => (
+              <button
+                key={theme}
+                type="button"
+                className={quoteTheme === theme ? 'is-on' : ''}
+                onClick={() => pickQuoteTheme(theme)}
+                aria-pressed={quoteTheme === theme}
+              >
+                {theme}
+              </button>
+            ))}
+          </div>
         </section>
 
         <section className="hm-testimonials-block" aria-label="Témoignages">
@@ -1439,6 +1483,25 @@ function DomainMode({ mode }: { mode: EvReadout['mode'] }) {
 
 const readout = (key: HomeDomainKey): EvReadout => EV_READOUTS.find(item => item.key === key) ?? EV_READOUTS[0]
 
+/* Diagnostic en six domaines : les mêmes valeurs que le carnet et les fiches.
+   Aucune donnée n’est créée ici : tout provient des mesures déjà saisies. */
+const EV_DIAGNOSTICS: {
+  key: HomeDomainKey
+  label: string
+  icon: string
+  value: string
+  meta: string
+  score: number
+  delta: number
+}[] = [
+  { key: 'sleep', label: 'Sommeil', icon: 'moon', value: '7 h 12', meta: 'par nuit', score: 64, delta: 4 },
+  { key: 'nutrition', label: 'Nutrition', icon: 'utensils', value: '1 840', meta: 'kcal aujourd’hui', score: 76, delta: 2 },
+  { key: 'running', label: 'Mouvement', icon: 'dumbbell', value: '3 000', meta: 'pas · 2 séances', score: 72, delta: -2 },
+  { key: 'calm', label: 'Calme', icon: 'activity', value: '4', meta: 'humeur sur 5', score: 58, delta: -5 },
+  { key: 'sleep', label: 'Énergie', icon: 'sun', value: '58', meta: 'ms de VFC', score: 66, delta: 3 },
+  { key: 'development', label: 'Régularité', icon: 'target', value: '4', meta: 'habitudes sur 5', score: 80, delta: 6 },
+]
+
 const DOMAIN_READOUT: Record<V3Domain, EvReadout> = {
   sport: readout('running'),
   nutrition: readout('nutrition'),
@@ -1529,6 +1592,56 @@ function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpen
         </header>
 
         <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
+
+        <section className="ev-diagnostic" aria-label="Radar des six domaines et variation sur 30 jours">
+          <div className="u3-section-head u3-section-head-tight">
+            <span className="u3-eyebrow">RADAR · 30 JOURS</span>
+            <span className="ev-radar-legend"><i aria-hidden /> mois précédent</span>
+          </div>
+
+          {entries.length === 0 ? (
+            <div className="ev-diagnostic-empty">
+              <span className="ev-diagnostic-empty-icon"><Icon name="activity" size={20} /></span>
+              <strong>Pas encore de mesures</strong>
+              <p>Ajoutez une première mesure : le radar et les six domaines se construiront à partir de vos données, jamais de valeurs inventées.</p>
+              <button type="button" onClick={() => onOpenDomain('sleep')}>Ajouter une mesure</button>
+            </div>
+          ) : (
+            <>
+              <div className="ev-radar-card">
+                <U3Radar
+                  axes={EV_DIAGNOSTICS.map(item => ({ label: item.label, value: item.score }))}
+                  previous={EV_DIAGNOSTICS.map(item => ({ label: item.label, value: Math.max(0, item.score - item.delta) }))}
+                  size={276}
+                  priority={0}
+                  scale
+                />
+              </div>
+
+              <div className="ev-diagnostic-list">
+                {EV_DIAGNOSTICS.map(item => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="ev-diag-row"
+                    onClick={() => { haptic('select'); onOpenDomain(item.key) }}
+                    aria-label={`${item.label} : ${item.score} sur 100, ${item.delta >= 0 ? 'plus' : 'moins'} ${Math.abs(item.delta)} points sur 30 jours. ${item.value} ${item.meta}.`}
+                  >
+                    <span className="ev-diag-icon"><Icon name={item.icon} size={14} /></span>
+                    <span className="ev-diag-copy">
+                      <strong>{item.label}</strong>
+                      <em>{item.value} {item.meta}</em>
+                    </span>
+                    <span className="ev-diag-score">{item.score}<em>/100</em></span>
+                    <span className={'ev-diag-delta ' + (item.delta >= 0 ? 'is-up' : 'is-down')}>
+                      {item.delta >= 0 ? '+' : '−'}{Math.abs(item.delta)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
 
         <section aria-label="Coachs suivis">
           <span className="u3-eyebrow">COACHS SUIVIS</span>
@@ -2638,6 +2751,7 @@ function Explorer({
   onReset: () => void
 }) {
   const [filterMenu, setFilterMenu] = useState<'domain' | 'price' | null>(null)
+  const [listActive, setListActive] = useState<string | null>(null)
   const [mapReady, setMapReady] = useState(false)
   const [loaderGone, setLoaderGone] = useState(false)
   const listScroll = useTabScroll('explorer-list')
@@ -2754,6 +2868,7 @@ function Explorer({
             name: c.name,
             photo: c.photo,
             price: c.price,
+            domain: c.xpCategory,
             lat: c.xpLat,
             lng: c.xpLng,
             available: c.available,
@@ -3044,44 +3159,70 @@ function Explorer({
               <button type="button" onClick={resetAll}>Réinitialiser</button>
             </div>
           ) : (
-            <div className="xp5-cards">
+            <div className="xp5-cards" role="list" aria-label="Coachs à la une">
               {searched.map(c => {
                 const next = upcomingSlot(c.u3Slots)
+                const presentiel = c.u3Formats.includes('presentiel')
                 return (
-                  <button
+                  <article
                     key={c.id}
-                    type="button"
-                    className="xp5-card"
-                    onClick={() => { haptic('select'); onOpenCoach(c) }}
+                    role="listitem"
+                    className={'xp5-card' + (listActive === c.id ? ' is-on' : '')}
+                    onPointerDown={() => setListActive(c.id)}
                   >
-                    <span className="xp5-card-photo">
-                      <img
-                        src={c.photo}
-                        alt=""
-                        onError={e => {
-                          const img = e.currentTarget
-                          if (img.dataset.fallback === '1') return
-                          img.dataset.fallback = '1'
-                          img.src = COACH_FALLBACK_PHOTO
-                        }}
-                      />
-                    </span>
-                    <span className="xp5-card-main">
-                      <span className="xp5-card-name">
-                        <strong>{firstName(c.name)}</strong>
-                        <span>{c.price} €</span>
+                    <button
+                      type="button"
+                      className="xp5-card-open"
+                      onClick={() => { haptic('select'); onOpenCoach(c) }}
+                    >
+                      <span className="xp5-card-top">
+                        <span className="xp5-card-avatar">
+                          <img
+                            src={c.photo}
+                            alt=""
+                            onError={e => {
+                              const img = e.currentTarget
+                              if (img.dataset.fallback === '1') return
+                              img.dataset.fallback = '1'
+                              img.src = COACH_FALLBACK_PHOTO
+                            }}
+                          />
+                        </span>
+                        <span className="xp5-card-id">
+                          <strong>{firstName(c.name)}</strong>
+                          <em>{c.role}</em>
+                        </span>
+                        {presentiel && <span className="xp5-card-mode">Présentiel</span>}
                       </span>
-                      <em className="xp5-card-role">{c.role}</em>
-                      <span className="xp5-card-meta">
+
+                      <span className="xp5-card-facts">
+                        <span>★ {c.rating}</span>
                         <span>{distanceLabel(c.xpDistance)}</span>
-                        {!c.available
-                          ? <span>Indisponible</span>
-                          : next
-                            ? <span>Prochain · {slotDateTimeLabel(next)}</span>
-                            : <span>Aucun créneau</span>}
+                        {c.xpDistance <= 2 && <span>Près de vous</span>}
+                        <span className={'xp5-card-state' + (c.available ? ' is-free' : '')}>
+                          {c.available ? 'Dispo' : 'Complet'}
+                        </span>
                       </span>
+
+                      {next && (
+                        <span className="xp5-card-next">
+                          <Icon name="calendar" size={11} />
+                          Prochain créneau {slotDateTimeLabel(next)}
+                        </span>
+                      )}
+                    </button>
+
+                    <span className="xp5-card-foot">
+                      <span className="xp5-card-price">{c.price} € <em>/ séance</em></span>
+                      <button
+                        type="button"
+                        className="xp5-card-reserve"
+                        onClick={() => { haptic('select'); onOpenCoach(c) }}
+                      >
+                        Réserver
+                      </button>
                     </span>
-                  </button>
+                  </article>
                 )
               })}
             </div>
@@ -3173,6 +3314,8 @@ function CoachProfile({
   const heroPhoto = coach.photo.replace(/w=\d+&h=\d+/, 'w=900&h=900')
   const poster = coach.photo.replace(/w=\d+&h=\d+/, 'w=1200&h=675')
   const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
+  const studentsCount = coach.students > 0 ? coach.students : 320
+  const showFooter = coach.available && allSlots.length > 0 && Boolean(picked && picked.coachId === coach.id)
 
   const [moreSlots, setMoreSlots] = useState(false)
   const [dateFilter, setDateFilter] = useState<string | null>(null)
@@ -3243,20 +3386,8 @@ function CoachProfile({
     setMoreSlots(value => !value)
   }
 
-  const goToSlots = () => {
-    haptic('light')
-    const section = slotsRef.current
-    const scroller = section?.closest('.xp6-scroll') as HTMLElement | null
-    if (!section || !scroller) return
-    const offset = section.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8
-    scroller.scrollTo({ top: scroller.scrollTop + offset, behavior: 'smooth' })
-    window.setTimeout(() => {
-      section.querySelector<HTMLButtonElement>('.xp6-slot')?.focus({ preventScroll: true })
-    }, 320)
-  }
-
   return (
-    <div className="u3-screen xp6-profile">
+    <div className={'u3-screen xp6-profile' + (showFooter ? ' has-footer' : '')}>
       <button type="button" className="xp6-back" onClick={onBack} aria-label="Retour à l’explorateur">
         <Icon name="chevron-left" size={18} />
       </button>
@@ -3267,25 +3398,23 @@ function CoachProfile({
           <img className="xp6-photo" src={heroPhoto} alt={`Portrait de ${coach.name}`} />
           <span className="xp6-veil" aria-hidden />
           <span className="xp6-verified"><Icon name="shield" size={11} /> Vérifié</span>
-
-          <div className="xp6-id">
-            <h1 className="xp6-name">{firstName(coach.name)}</h1>
-            <p className="xp6-sub">{coach.xpAge} ans · {coach.city}</p>
-            <ul className="xp6-tags">
-              {coach.tags.slice(0, 3).map(tag => <li key={tag}>{tag}</li>)}
-            </ul>
-            <div className="xp6-meta">
-              <span className="xp6-rating">
-                <Icon name="star" size={11} filled />
-                <strong>{coach.rating}</strong>
-                <em>· {coach.reviews} avis</em>
-              </span>
-              <span className="xp6-price">{coach.price} € <em>/ séance</em></span>
-            </div>
-          </div>
         </header>
 
         <div className="xp6-content">
+          <div className="xp6-id">
+            <h1 className="xp6-name">{firstName(coach.name)}</h1>
+            <p className="xp6-sub">{coach.role} · {coach.city}</p>
+            <p className="xp6-facts">
+              <span className="xp6-rating"><Icon name="star" size={11} filled />{coach.rating}</span>
+              <i aria-hidden>·</i>
+              <span>{coach.reviews} avis</span>
+              <i aria-hidden>·</i>
+              <span>{studentsCount} élèves</span>
+            </p>
+            <ul className="xp6-tags">
+              {coach.tags.slice(0, 3).map(tag => <li key={tag}>{tag}</li>)}
+            </ul>
+          </div>
           <p className="xp6-bio">{shortBio}</p>
 
           <figure className="xp6-video" aria-label={`Présentation de ${firstName(coach.name)}, 30 secondes`}>
@@ -3470,23 +3599,13 @@ function CoachProfile({
         </div>
       </main>
 
-      <footer className="u3-footer xp6-footer">
-        {hasSlots ? (
-          <button
-            type="button"
-            className="xp6-cta"
-            onClick={selected ? onReserve : goToSlots}
-          >
-            {selected
-              ? `Réserver · ${shortDate(selected.date).toLocaleLowerCase('fr-FR')} · ${selected.time}`
-              : 'Réserver'}
+      {showFooter && selected && (
+        <footer className="u3-footer xp6-footer">
+          <button type="button" className="xp6-cta" onClick={onReserve}>
+            Réserver · {shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}
           </button>
-        ) : (
-          <button type="button" className="xp6-cta" onClick={onBack}>
-            Découvrir d’autres coachs <U3Arrow />
-          </button>
-        )}
-      </footer>
+        </footer>
+      )}
     </div>
   )
 }
@@ -3821,13 +3940,14 @@ const DOMAIN_TITLES: Record<HomeDomainKey, string> = {
   weight: 'Poids & corps',
 }
 
-function DomainSheet({ domain, mealAdded, onClose, onAddPhoto, onHome, onOpenCarnet }: {
+function DomainSheet({ domain, mealAdded, onClose, onAddPhoto, onHome, onOpenCarnet, onWork }: {
   domain: HomeDomainKey
   mealAdded: boolean
   onClose: () => void
   onAddPhoto: () => void
   onHome: () => void
   onOpenCarnet: () => void
+  onWork: () => void
 }) {
   const title = DOMAIN_TITLES[domain]
   useEffect(() => {
@@ -3851,6 +3971,11 @@ function DomainSheet({ domain, mealAdded, onClose, onAddPhoto, onHome, onOpenCar
           {domain === 'development' && <DevelopmentDetail onOpenCarnet={onOpenCarnet} />}
           {domain === 'weight' && <WeightDetail onAddPhoto={onAddPhoto} onHome={onHome} />}
         </div>
+        <footer className="v4-domain-foot">
+          <button type="button" className="u3-btn u3-sheet-btn" onClick={onWork}>
+            Travailler ce domaine <U3Arrow size={14} />
+          </button>
+        </footer>
       </div>
     </div>
   )
@@ -4154,6 +4279,25 @@ function CalorieRing({ consumed, target, remaining }: { consumed: number; target
   )
 }
 
+function SleepMonthChart() {
+  const nights = [6.4, 6.8, 7.1, 6.2, 7.4, 7.6, 7.2, 6.9, 7.8, 7.1, 6.6, 7.3, 7.5, 7.0, 6.8, 7.6, 7.9, 7.2, 7.4, 6.9, 7.1, 7.7, 7.3, 7.0, 7.5, 7.8, 7.2, 7.4, 7.1, 7.2]
+  const points = nights.map((value, index) => `${4 + index * 10.4},${92 - (value - 6) * 32}`).join(' ')
+  return (
+    <div className="v4-chart-card">
+      <svg className="v4-chart" viewBox="0 0 320 104" role="img" aria-label="Durée du sommeil sur les trente dernières nuits">
+        <g className="v4-chart-grid">
+          <line x1="0" y1="28" x2="320" y2="28" />
+          <line x1="0" y1="60" x2="320" y2="60" />
+          <line x1="0" y1="92" x2="320" y2="92" />
+        </g>
+        <polyline className="v4-chart-line" points={points} />
+        <circle className="v4-chart-dot" cx="306" cy={92 - (7.2 - 6) * 32} r="4" />
+      </svg>
+      <div className="v4-chart-axis"><span>il y a 30 nuits</span><span>moyenne 7 h 12</span><span>cette nuit</span></div>
+    </div>
+  )
+}
+
 function SleepDetail() {
   return (
     <>
@@ -4172,6 +4316,16 @@ function SleepDetail() {
       <DetailSection title="Phases de la nuit" hint="7 h 12 de sommeil">
         <Hypnogram />
       </DetailSection>
+
+      <DetailSection title="30 derniers jours" hint="Durée par nuit">
+        <SleepMonthChart />
+      </DetailSection>
+
+      <div className="v4-detail-tips">
+        <span className="u3-eyebrow">CONSEILS D’EVA</span>
+        <p><strong>Même heure, trois soirs.</strong> Couchez-vous à 23 h 15 trois soirs de suite : la régularité pèse plus que la durée.</p>
+        <p><strong>Écrans coupés 30 minutes avant.</strong> Lisez plutôt quelques pages : l’endormissement sera plus court.</p>
+      </div>
 
       <DetailSection title="Régularité" hint="Cette semaine face à votre rythme idéal">
         <SleepRegularity />

@@ -427,7 +427,7 @@ function LiveRadarPanel({ radar, entries, selectedDomain, connectedSources, anal
 
       <div className="v1-radar-coaches-head">
         <span className="card-kicker">VOS COACHS ACTIFS</span>
-        <span>{radar.length} accompagnants</span>
+        <span>{new Set(radar.map(datum => MOCK_COACHES_BY_DOMAIN[datum.domain.id].id)).size} accompagnants</span>
       </div>
       <div className="v1-radar-coach-strip" ref={coachStripRef} role="group" aria-label="Choisir un coach">
         {radar.map(datum => {

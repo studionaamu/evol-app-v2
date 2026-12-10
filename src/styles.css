@@ -10464,19 +10464,17 @@ html:not(.dark) .phone.c2-phone {
   margin-top: 14px;
   font-size: 9.5px;
   font-weight: 500;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  background: linear-gradient(100deg, #B49CFF 0%, #C9B4FF 48%, #F2A2B5 100%);
-  background-size: 220% 100%;
+  background: linear-gradient(100deg, #F2A2B5 0%, #B49CFF 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  animation: wv4-tagline-fade 9s ease-in-out infinite alternate;
 }
-@keyframes wv4-tagline-fade {
-  from { background-position: 0% 50%; }
-  to { background-position: 100% 50%; }
+html.dark .wv4-logo { filter: none; }
+@media (max-width: 340px) {
+  .wv4-tagline { font-size: 8.5px; letter-spacing: 0.14em; }
 }
 
 .wv4-main {
@@ -10660,7 +10658,7 @@ html:not(.dark) .screen.auth.welcome-v4::after {
 }
 html:not(.dark) .wv4-logo { filter: brightness(0); }
 html:not(.dark) .wv4-tagline {
-  background-image: linear-gradient(100deg, #5B34C7 0%, #7A4BE0 48%, #C24E6C 100%);
+  background-image: linear-gradient(100deg, #C24E6C 0%, #5B34C7 100%);
 }
 html:not(.dark) .wv4-theme {
   color: #6B6B75;

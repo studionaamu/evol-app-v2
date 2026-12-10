@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { useStore } from './store'
+
+const DARK_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+const LIGHT_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
 
 /* ============================================================
    CARTE — fond sombre minimal autour de l'utilisateur
@@ -25,8 +29,8 @@ function spreadPins(map: L.Map, entries: PinEntry[]) {
       const angle = step * 2.39996
       const x = base.x + Math.cos(angle) * radius
       const y = base.y + Math.sin(angle) * radius * 0.72
-      const inside = x >= 42 && x <= size.x - 42 && y >= 120 && y <= size.y - 150
-      const free = placed.every(other => Math.hypot(other.x - x, other.y - y) >= 62)
+      const inside = x >= 50 && x <= size.x - 50 && y >= 120 && y <= size.y - 168
+      const free = placed.every(other => Math.hypot(other.x - x, other.y - y) >= 78)
       if (inside && free) { point = { x, y }; break }
     }
     placed.push(point)
@@ -39,6 +43,7 @@ export type MapCoach = {
   name: string
   photo: string
   price: number
+  domain: string
   lat: number
   lng: number
   available: boolean
@@ -53,6 +58,10 @@ type Props = {
 }
 
 export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Props) {
+  const { theme } = useStore()
+  const themeRef = useRef(theme)
+  themeRef.current = theme
+  const tileRef = useRef<L.TileLayer | null>(null)
   const hostRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const markersRef = useRef<L.LayerGroup | null>(null)
@@ -92,7 +101,7 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
     map.attributionControl.setPosition('bottomleft')
 
     const tiles = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      themeRef.current === 'light' ? LIGHT_TILES : DARK_TILES,
       {
         maxNativeZoom: 16,
         maxZoom: 18,
@@ -102,6 +111,8 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
     )
     tiles.on('load', markReady)
     tiles.addTo(map)
+    tileRef.current = tiles
+    host.dataset.theme = themeRef.current
 
     const fallback = window.setTimeout(markReady, 2600)
 
@@ -165,10 +176,12 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
         html:
           `<span class="xp5-pin${c.id === selectedId ? ' is-on' : ''}${c.available ? '' : ' is-off'}" data-coach="${c.id}">` +
           `<span class="xp5-pin-photo"><img src="${c.photo}" alt="" draggable="false" /></span>` +
+          `<span class="xp5-pin-price">${c.price} €</span>` +
+          `<span class="xp5-pin-domain">${c.domain}</span>` +
           `<span class="xp5-pin-tip" aria-hidden="true"></span>` +
           `</span>`,
-        iconSize: [56, 62],
-        iconAnchor: [28, 56],
+        iconSize: [88, 94],
+        iconAnchor: [44, 88],
       })
       const marker = L.marker([c.lat, c.lng], {
         icon,
@@ -210,6 +223,11 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
       element?.setAttribute('aria-expanded', isOn ? 'true' : 'false')
     })
   }, [selectedId])
+
+  useEffect(() => {
+    tileRef.current?.setUrl(theme === 'light' ? LIGHT_TILES : DARK_TILES)
+    if (hostRef.current) hostRef.current.dataset.theme = theme
+  }, [theme])
 
   useEffect(() => {
     const map = mapRef.current

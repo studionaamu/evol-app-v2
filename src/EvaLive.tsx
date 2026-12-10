@@ -19,8 +19,6 @@ type Msg = {
   chips?: Chip[]
 }
 
-const VOICE_SAMPLE = 'J’ai mal dormi cette semaine et je manque d’énergie l’après-midi.'
-
 const HERO_PROMPTS = [
   'Prépare ma synthèse de séance',
   'Pourquoi je dors mal ?',
@@ -191,15 +189,12 @@ export function EvaLive({
   const [messages, setMessages] = useState<Msg[]>([])
   const [draft, setDraft] = useState('')
   const [thinking, setThinking] = useState(false)
-  const [listening, setListening] = useState(false)
-  const [voiceSeconds, setVoiceSeconds] = useState(0)
   const [feedback, setFeedback] = useState<Record<string, 'up' | 'down'>>({})
 
   const fileRef = useRef<HTMLInputElement>(null)
   const cameraRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const replyTimer = useRef<number | null>(null)
-  const voiceTimer = useRef<number | null>(null)
 
   const hasChat = messages.length > 0 || thinking
   const firstName = name.trim() || 'vous'
@@ -211,7 +206,6 @@ export function EvaLive({
 
   useEffect(() => () => {
     if (replyTimer.current) window.clearTimeout(replyTimer.current)
-    if (voiceTimer.current) window.clearInterval(voiceTimer.current)
   }, [])
 
   const reply = (question: string) => {
@@ -257,22 +251,6 @@ export function EvaLive({
     onPickPhoto(file)
   }
 
-  const startVoice = () => {
-    haptic('select')
-    setListening(true)
-    setVoiceSeconds(0)
-    if (voiceTimer.current) window.clearInterval(voiceTimer.current)
-    voiceTimer.current = window.setInterval(() => setVoiceSeconds(s => s + 1), 1000)
-  }
-
-  const stopVoice = () => {
-    if (voiceTimer.current) window.clearInterval(voiceTimer.current)
-    voiceTimer.current = null
-    setListening(false)
-    setVoiceSeconds(0)
-    send(VOICE_SAMPLE, true)
-  }
-
   const reset = () => {
     haptic('light')
     if (replyTimer.current) window.clearTimeout(replyTimer.current)
@@ -292,38 +270,35 @@ export function EvaLive({
     })
   }
 
-  const clock = `${Math.floor(voiceSeconds / 60)}:${String(voiceSeconds % 60).padStart(2, '0')}`
-
   return (
     <div className={'evl' + (hasChat ? ' is-chat' : '')}>
       <header className="evl-top">
-        <button type="button" className="evl-round" onClick={onClose} aria-label="Fermer EVA">
-          <Icon name="chevron-down" size={19} />
+        <div className="evl-title">
+          <EvaAura size={24} />
+          <span><strong>Assistante Evol</strong><em>· IA</em></span>
+        </div>
+        <button type="button" className="evl-close" onClick={onClose} aria-label="Fermer EVA">
+          <Icon name="chevron-down" size={18} />
         </button>
-        {hasChat ? (
-          <div className="evl-title">
-            <EvaAura size={26} />
-            <span><strong>EVA</strong><em>votre assistant</em></span>
-          </div>
-        ) : <span className="evl-top-space" />}
       </header>
 
       <p className="evl-legal evl-legal-top">EVA informe et organise. Elle ne prescrit pas et ne pose aucun diagnostic médical.</p>
 
       <div className="evl-body" ref={scrollRef}>
         {!hasChat && (
-          <section className="evl-hero" aria-label="EVA, votre assistant">
-            <h1>Bonjour {firstName},<br />comment puis-je<br />vous aider ?</h1>
-
-            <div className="evl-hero-foot">
-              <div className="evl-cards is-single">
-                <button type="button" className="evl-card" onClick={() => send(HERO_PROMPTS[0])}>
-                  <span className="evl-card-label">SUGGESTION</span>
-                  <strong>Prépare ma synthèse de séance</strong>
-                  <span className="evl-card-ico"><Icon name="sparkle" size={15} /></span>
-                </button>
-              </div>
-            </div>
+          <section className="evl-hero" aria-label="EVA, votre assistante">
+            <h1>Bonjour {firstName},<br />comment puis-je vous aider ?</h1>
+            <p className="evl-lead">Votre sommeil, votre assiette, votre énergie : demandez, EVA relie vos données.</p>
+            <ul className="evl-prompts">
+              {HERO_PROMPTS.map(prompt => (
+                <li key={prompt}>
+                  <button type="button" onClick={() => send(prompt)}>
+                    <span className="evl-prompt-dot" aria-hidden />
+                    {prompt}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
@@ -397,37 +372,7 @@ export function EvaLive({
         )}
       </div>
 
-      {listening && (
-        <div className="evl-voice" role="dialog" aria-label="EVA vous écoute">
-          <EvaAura size={92} className="is-pulsing" />
-          <strong>Je vous écoute…</strong>
-          <span className="evl-voice-time">{clock}</span>
-          <div className="evl-wave" aria-hidden>
-            {[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => <i key={i} style={{ animationDelay: `${i * 0.09}s` }} />)}
-          </div>
-          <button type="button" className="evl-voice-stop" onClick={stopVoice}>
-            <span className="evl-voice-stop-ico"><Icon name="pause" size={15} /></span>
-            Arrêter et envoyer
-          </button>
-          <p>Transcription privée · rien n’est gardé si vous annulez.</p>
-        </div>
-      )}
-
       <div className="evl-dock">
-        {!hasChat && (
-          <div className="evl-toolbar">
-            <button type="button" className="evl-tool" onClick={() => fileRef.current?.click()} aria-label="Joindre une photo">
-              <Icon name="share" size={17} />
-            </button>
-            <button type="button" className="evl-tool" onClick={() => cameraRef.current?.click()} aria-label="Prendre une photo">
-              <Icon name="camera" size={17} />
-            </button>
-            <button type="button" className="evl-tool" onClick={startVoice} aria-label="Parler à EVA">
-              <Icon name="mic" size={17} />
-            </button>
-          </div>
-        )}
-
         <form className="evl-compose" onSubmit={submit}>
           <input
             value={draft}
@@ -437,27 +382,10 @@ export function EvaLive({
             enterKeyHint="send"
             autoComplete="off"
           />
-          {hasChat ? (
-            <div className="evl-compose-tools">
-              <button type="button" className="evl-tool-sm" onClick={() => fileRef.current?.click()} aria-label="Joindre une photo">
-                <Icon name="share" size={16} />
-              </button>
-              <button type="button" className="evl-tool-sm" onClick={() => cameraRef.current?.click()} aria-label="Prendre une photo">
-                <Icon name="camera" size={16} />
-              </button>
-              <button type="button" className="evl-tool-sm" onClick={startVoice} aria-label="Parler à EVA">
-                <Icon name="mic" size={16} />
-              </button>
-              <button
-                type="submit"
-                className={'evl-send' + (draft.trim() ? ' is-ready' : '')}
-                disabled={!draft.trim()}
-                aria-label="Envoyer"
-              >
-                <Icon name="send" size={16} />
-              </button>
-            </div>
-          ) : (
+          <div className="evl-compose-tools">
+            <button type="button" className="evl-tool-sm" onClick={() => cameraRef.current?.click()} aria-label="Prendre une photo">
+              <Icon name="camera" size={17} />
+            </button>
             <button
               type="submit"
               className={'evl-send' + (draft.trim() ? ' is-ready' : '')}
@@ -466,7 +394,7 @@ export function EvaLive({
             >
               <Icon name="send" size={16} />
             </button>
-          )}
+          </div>
         </form>
       </div>
 

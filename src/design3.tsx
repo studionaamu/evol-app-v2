@@ -35,10 +35,14 @@ export function U3Radar({
   axes,
   size = 248,
   priority = 0,
+  previous,
+  scale = false,
 }: {
   axes: RadarAxis[]
   size?: number
   priority?: number
+  previous?: RadarAxis[]
+  scale?: boolean
 }) {
   const uid = useId().replace(/:/g, '')
   const fill = `u3-radar-fill-${uid}`
@@ -53,6 +57,9 @@ export function U3Radar({
   }
   const polygon = (r: number) => axes.map((_, i) => pt(i, r).join(',')).join(' ')
   const data = axes.map((axis, i) => pt(i, (Math.max(8, Math.min(100, axis.value)) / 100) * R).join(',')).join(' ')
+  const ghost = previous && previous.length === n
+    ? previous.map((axis, i) => pt(i, (Math.max(8, Math.min(100, axis.value)) / 100) * R).join(',')).join(' ')
+    : null
 
   return (
     <svg
@@ -84,8 +91,21 @@ export function U3Radar({
         return <line key={axis.label} x1={cx} y1={cy} x2={x} y2={y} className="u3-radar-spoke" />
       })}
 
+      {ghost && <polygon points={ghost} className="u3-radar-ghost" />}
       <polygon points={data} fill={`url(#${fill})`} stroke="none" />
       <polygon points={data} fill="none" stroke={`url(#${stroke})`} strokeWidth="1.6" strokeLinejoin="round" />
+
+      {scale && [50, 100].map(value => (
+        <text
+          key={value}
+          x={cx + 6}
+          y={cy - (value / 100) * R}
+          className="u3-radar-scale"
+          dominantBaseline="middle"
+        >
+          {value}
+        </text>
+      ))}
 
       {axes.map((axis, i) => {
         const [x, y] = pt(i, (Math.max(8, Math.min(100, axis.value)) / 100) * R)

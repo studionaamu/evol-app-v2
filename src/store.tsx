@@ -200,10 +200,10 @@ function initialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark'
   try {
     const saved = window.localStorage.getItem(THEME_KEY) || window.localStorage.getItem('evol-theme')
-    return saved === 'light' || saved === 'dark' ? saved : 'dark'
-  } catch {
-    return 'dark'
-  }
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch { /* stockage indisponible */ }
+  /* Sans choix explicite, l'app suit le réglage d'apparence du téléphone. */
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
 }
 
 const ENTRIES_KEY = 'evol-v1-entries'
