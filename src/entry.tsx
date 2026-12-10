@@ -66,12 +66,13 @@ export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
           <span>Thème</span>
           <Icon name="moon" size={13} />
         </button>
-        <header className="wv4-top">
-          <img className="wv4-logo" src={logoUrl} alt="EVOL" />
-          <p className="wv4-tagline">Votre évolution, vos succès</p>
-        </header>
+        <div className="wv4-core">
+          <header className="wv4-top">
+            <img className="wv4-logo" src={logoUrl} alt="EVOL" />
+            <p className="wv4-tagline">Votre évolution, vos succès</p>
+          </header>
 
-        <main className="wv4-main">
+          <main className="wv4-main">
           <form className="wv4-form" onSubmit={submit} noValidate>
             <label className="wv4-field">
               <span className="wv4-sr">Adresse e-mail</span>
@@ -112,8 +113,9 @@ export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
             <button type="button" className="wv4-social-btn" onClick={onSignup} aria-label="Se connecter avec Google">
               <GoogleIcon size={16} /><span>Google</span>
             </button>
-          </div>
-        </main>
+            </div>
+          </main>
+        </div>
 
         <footer className="wv4-foot">
           <p className="wv4-account">Pas encore de compte ? <button type="button" onClick={onSignup}>Créer un compte</button></p>

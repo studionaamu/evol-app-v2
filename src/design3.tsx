@@ -133,7 +133,6 @@ export function U3Radar({
             } : undefined}
           >
             {onSelect && <circle cx={x} cy={y} r="16" className="u3-radar-hit" />}
-            <circle cx={x} cy={y} r={active ? 4.2 : 2.8} className={'u3-radar-dot' + (active ? ' is-priority' : '')} />
             <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" className={'u3-radar-label' + (active ? ' is-priority' : '')}>
               {axis.label}
             </text>

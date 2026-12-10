@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type UIEvent } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type UIEvent } from 'react'
 import { Icon } from './Icon'
 import { useStore, type CoacheeBooking, type CoacheeShare } from './store'
 import { haptic } from './haptics'
@@ -8,7 +8,7 @@ import { Avatar } from './bits'
 import { EvaLive, EvaAura } from './EvaLive'
 import { XP_SEEDS, XP_USER, kmBetween, type XPCategory } from './xpCoaches'
 import { XP_PARIS_SEEDS } from './xpParisCoaches'
-import { coachFreebie, coachPrograms, coachReviews } from './xpProfile'
+import { coachPrograms, coachReviews } from './xpProfile'
 import { CoachMap } from './CoachMap'
 import { clearCoacheeProfile, readCoacheeProfile, saveCoacheeProfile } from './session'
 import evaMealBowl from './assets/eva-meal-bowl.jpg'
@@ -683,7 +683,6 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           onToggleHealth={() => setHealthConnected(v => !v)}
           onOpenWeight={() => setDomainOpen('weight')}
           onOpenSharing={() => setStep('sharing')}
-          onOpenEvolution={() => { haptic('light'); setStep('carnet') }}
           onExit={onExit}
           onTheme={setTheme}
           onExportData={exportCoacheeData}
@@ -1107,7 +1106,6 @@ const TESTIMONIALS = [
 ]
 
 type QuoteTheme = 'Mouvement' | 'Sommeil' | 'Nutrition' | 'Mental'
-const QUOTE_THEMES: QuoteTheme[] = ['Mouvement', 'Sommeil', 'Nutrition', 'Mental']
 
 /* Uniquement des livres : auteur connu, ouvrage, année. Aucun rapport d’agence. */
 const HM_QUOTES: { text: string; author: string; work: string; year: number | string; theme: QuoteTheme }[] = [
@@ -1179,19 +1177,7 @@ function Home({
 }) {
   const scroll = useTabScroll('home')
   const activityValue = useCountUp(3000)
-  const [quoteTheme, setQuoteTheme] = useState<QuoteTheme | 'Tous'>('Tous')
-  const [quoteIndex, setQuoteIndex] = useState(() => dailyQuoteIndex(HM_QUOTES.length))
-  const quoteList = quoteTheme === 'Tous' ? HM_QUOTES : HM_QUOTES.filter(item => item.theme === quoteTheme)
-  const quote = quoteList[quoteIndex % quoteList.length]
-  const nextQuote = () => {
-    haptic('light')
-    setQuoteIndex(index => (index + 1) % quoteList.length)
-  }
-  const pickQuoteTheme = (theme: QuoteTheme | 'Tous') => {
-    haptic('select')
-    setQuoteTheme(theme)
-    setQuoteIndex(0)
-  }
+  const quote = HM_QUOTES[dailyQuoteIndex(HM_QUOTES.length)]
   const [playing, setPlaying] = useState<string | null>(null)
   const sessions = sessionBooking ? [sessionBooking] : []
   const isToday = sessionBooking ? sessionBooking.date === localIsoDate() : false
@@ -1214,6 +1200,7 @@ function Home({
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page hm-scroll">
         <header className="hm-head">
           <h1 className="hm-title">
+            <span className="hm-hello">Bonjour</span>
             <span className="hm-name hm-name-grad">{name}</span>
           </h1>
           <div className="hm-head-actions">
@@ -1230,12 +1217,7 @@ function Home({
         </header>
 
         <section className="hm-quote-block" aria-label="Citation du jour">
-          <div className="hm-quote-head">
-            <span className="hm-eyebrow">CITATION DU JOUR</span>
-            <button type="button" className="hm-quote-refresh" onClick={nextQuote} aria-label="Afficher une autre citation">
-              <Icon name="refresh" size={13} />
-            </button>
-          </div>
+          <span className="hm-eyebrow">CITATION DU JOUR</span>
           <figure className="hm-quote">
             <blockquote>{quote.text}</blockquote>
             <figcaption>
@@ -1244,19 +1226,6 @@ function Home({
               <span>{quote.year}</span>
             </figcaption>
           </figure>
-          <div className="hm-quote-filters" role="group" aria-label="Filtrer les citations par thème">
-            {(['Tous', ...QUOTE_THEMES] as const).map(theme => (
-              <button
-                key={theme}
-                type="button"
-                className={quoteTheme === theme ? 'is-on' : ''}
-                onClick={() => pickQuoteTheme(theme)}
-                aria-pressed={quoteTheme === theme}
-              >
-                {theme}
-              </button>
-            ))}
-          </div>
         </section>
 
         <section className="hm-session-block" aria-label="Vos prochaines séances">
@@ -2277,7 +2246,7 @@ function MessagesScreen({ booking, coach, sent, onSend, onExplore }: {
 }
 
 function Profile({
-  name, email, avatar, domains, health, theme, sharedCount, onAvatar, onToggleDomain, onToggleHealth, onOpenWeight, onOpenSharing, onOpenEvolution, onExit, onTheme, onExportData, onDeleteAccount,
+  name, email, avatar, domains, health, theme, sharedCount, onAvatar, onToggleDomain, onToggleHealth, onOpenWeight, onOpenSharing, onExit, onTheme, onExportData, onDeleteAccount,
 }: {
   name: string
   email: string
@@ -2291,7 +2260,6 @@ function Profile({
   onToggleHealth: () => void
   onOpenWeight: () => void
   onOpenSharing: () => void
-  onOpenEvolution: () => void
   onExit: () => void
   onTheme: (t: 'dark' | 'light') => void
   onExportData: () => void
@@ -2340,10 +2308,6 @@ function Profile({
 
         <section className="u3-settings-card u3-profile-group" aria-label="Mon suivi">
           <span className="u3-group-label">Mon suivi</span>
-          <button type="button" className="u3-setting-row" onClick={onOpenEvolution}>
-            <span>Objectifs par domaine</span>
-            <em>{domains.length} domaines <Icon name="chevron-right" size={13} /></em>
-          </button>
           <button type="button" className="u3-setting-row" onClick={() => setDomainsOpen(true)}>
             <span>Domaines suivis</span>
             <em>{domains.length} <Icon name="chevron-right" size={13} /></em>
@@ -2468,6 +2432,11 @@ function SharingScreen({ coaches, shares, onToggle, onBack, onExplore }: {
 }) {
   const scroll = useTabScroll('sharing')
   const total = Object.values(shares).reduce((sum, ids) => sum + ids.length, 0)
+  const [openCoachId, setOpenCoachId] = useState<string | null>(null)
+  const openCoach = coaches.find(c => c.id === openCoachId) ?? null
+  const sharedDomains = (coachId: string) => EV_DIAGNOSTICS
+    .filter(item => (shares[item.label] ?? []).includes(coachId))
+    .map(item => item.label)
 
   return (
     <div className="u3-screen u3-carnet ev-sharing">
@@ -2497,48 +2466,75 @@ function SharingScreen({ coaches, shares, onToggle, onBack, onExplore }: {
           </div>
         ) : (
           <>
-            {EV_DIAGNOSTICS.map(item => {
-              const active = shares[item.label] ?? []
-              return (
-                <section className="ev-share-domain" key={item.label} aria-label={`Partage ${item.label}`}>
-                  <header>
-                    <span className={'ev-pill is-' + journalPill(item.label)}>{item.label}</span>
-                    <em>{active.length}/{coaches.length}</em>
-                  </header>
-                  <p className="ev-share-scope">{SHARE_SCOPES[item.label]}</p>
-                  {item.label === 'Nutrition' && (
-                    <p className="ev-share-note">Un coach sportif ne voit que les protéines et la régularité, jamais les autres domaines.</p>
-                  )}
-                  {coaches.map(coach => {
-                    const on = active.includes(coach.id)
-                    const shared = EV_DIAGNOSTICS
-                      .filter(item => (shares[item.label] ?? []).includes(coach.id))
-                      .map(item => item.label)
-                    return (
-                      <div className="ev-share-row" key={coach.id}>
-                        <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={30} />
-                        <span>
-                          <strong>{coach.name}</strong>
-                          <em>{coach.role} · {shared.length > 0 ? shared.join(', ') : 'aucun domaine partagé'}</em>
-                        </span>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={on}
-                          aria-label={`Partager ${item.label} avec ${coach.name}`}
-                          className={'u3-switch' + (on ? ' is-on' : '')}
-                          onClick={() => onToggle(item.label, coach.id)}
-                        ><i /></button>
-                      </div>
-                    )
-                  })}
-                </section>
-              )
-            })}
+            <div className="ev-share-coaches">
+              {coaches.map(coach => {
+                const count = sharedDomains(coach.id).length
+                return (
+                  <button
+                    type="button"
+                    className="ev-share-coach"
+                    key={coach.id}
+                    onClick={() => { haptic('select'); setOpenCoachId(coach.id) }}
+                    aria-label={`Gérer le partage avec ${coach.name}, ${count > 0 ? `${count} domaine${count > 1 ? 's' : ''} partagé${count > 1 ? 's' : ''}` : 'aucun domaine partagé'}`}
+                  >
+                    <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={38} />
+                    <span className="ev-share-coach-id">
+                      <strong>{coach.name}</strong>
+                      <em>{coach.role}</em>
+                    </span>
+                    <span className={'ev-share-coach-state' + (count > 0 ? ' is-on' : '')}>
+                      {count > 0 ? `${count} domaine${count > 1 ? 's' : ''} partagé${count > 1 ? 's' : ''}` : 'Aucun domaine partagé'}
+                      <Icon name="chevron-right" size={12} />
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
             <p className="u3-privacy"><Icon name="lock" size={12} /> Un binôme voit chacun sa part, sans doublon.</p>
           </>
         )}
       </main>
+
+      {openCoach && (
+        <Sheet onClose={() => setOpenCoachId(null)} label={`Partage avec ${openCoach.name}`}>
+          <SheetHead eyebrow="PARTAGE" title={openCoach.name} onClose={() => setOpenCoachId(null)} />
+          <p className="u3-sheet-sub">{openCoach.role} · {sharedDomains(openCoach.id).length > 0 ? `${sharedDomains(openCoach.id).length} domaine${sharedDomains(openCoach.id).length > 1 ? 's' : ''} partagé${sharedDomains(openCoach.id).length > 1 ? 's' : ''}` : 'aucun domaine partagé'}.</p>
+          <div className="u3-setting-section">
+            {EV_DIAGNOSTICS.map(item => {
+              const on = (shares[item.label] ?? []).includes(openCoach.id)
+              return (
+                <div className="ev-share-domain-row" key={item.label}>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    aria-label={`Partager ${item.label} avec ${openCoach.name}`}
+                    className="u3-setting-row"
+                    onClick={() => onToggle(item.label, openCoach.id)}
+                  >
+                    <span>
+                      {item.label}
+                      <em>{SHARE_SCOPES[item.label]}</em>
+                    </span>
+                    <span className={'u3-switch' + (on ? ' is-on' : '')} aria-hidden><i /></span>
+                  </button>
+                  {item.label === 'Nutrition' && (
+                    <p className="ev-share-note">Un coach sportif ne voit que les protéines et la régularité, jamais les autres domaines.</p>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <button
+            type="button"
+            className="u3-btn u3-sheet-btn is-secondary"
+            disabled={sharedDomains(openCoach.id).length === 0}
+            onClick={() => { haptic('light'); sharedDomains(openCoach.id).forEach(label => onToggle(label, openCoach.id)) }}
+          >
+            Tout arrêter
+          </button>
+        </Sheet>
+      )}
     </div>
   )
 }
@@ -3028,27 +3024,6 @@ function slotDateTimeLabel(slot: U3Slot) {
   return `${shortDate(slot.date)} · ${slot.time}`
 }
 
-function trapFocus(event: ReactKeyboardEvent<HTMLElement>) {
-  if (event.key !== 'Tab') return
-  const container = event.currentTarget
-  const focusable = Array.from(
-    container.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  ).filter(element => element.offsetParent !== null)
-  if (!focusable.length) return
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
-  const active = document.activeElement
-  if (event.shiftKey && (active === first || active === container)) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && active === last) {
-    event.preventDefault()
-    first.focus()
-  }
-}
-
 function Explorer({
   coaches, domains, query, category, format, maxPrice, availableOnly, view, sort, pick,
   onQuery, onCategory, onFormat, onPrice, onAvailable, onView, onSort, onPick, onOpenCoach, onReset,
@@ -3079,8 +3054,6 @@ function Explorer({
   const [mapReady, setMapReady] = useState(false)
   const [loaderGone, setLoaderGone] = useState(false)
   const listScroll = useTabScroll('explorer-list')
-  const menuRef = useRef<HTMLDivElement>(null)
-  const lastMenuFocus = useRef<HTMLElement | null>(null)
 
   const normalizedQuery = normalizeText(query.trim())
   const searched = normalizedQuery
@@ -3110,19 +3083,6 @@ function Explorer({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [pick, filterMenu, onPick])
-
-  useEffect(() => {
-    if (filterMenu) {
-      lastMenuFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-      const timer = window.setTimeout(() => menuRef.current?.focus(), 40)
-      return () => window.clearTimeout(timer)
-    }
-    const trigger = lastMenuFocus.current
-    lastMenuFocus.current = null
-    if (!trigger) return
-    const active = document.activeElement
-    if (!active || active === document.body || menuRef.current?.contains(active)) trigger.focus()
-  }, [filterMenu])
 
   const changeView = (next: 'map' | 'list') => {
     setFilterMenu(null)
@@ -3234,6 +3194,122 @@ function Explorer({
     )
   }
 
+  const renderControls = () => (
+    <div className="xp5-controls">
+      <label className="xp5-search">
+        <Icon name="search" size={15} />
+        <input
+          value={query}
+          onChange={e => {
+            setFilterMenu(null)
+            onPick(null)
+            onQuery(e.target.value)
+          }}
+          placeholder="Rechercher un coach"
+          aria-label="Rechercher un coach"
+          type="search"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="search"
+        />
+        {query && (
+          <button type="button" className="xp5-search-clear" onClick={clearQuery} aria-label="Effacer la recherche">
+            <Icon name="close" size={11} />
+          </button>
+        )}
+      </label>
+
+      <div className="xp5-filters" role="group" aria-label="Filtres">
+        <button
+          type="button"
+          className={chip(category !== 'all')}
+          onClick={() => {
+            if (category !== 'all') chooseCategory('all')
+            else setFilterMenu(filterMenu === 'domain' ? null : 'domain')
+          }}
+          aria-pressed={category !== 'all'}
+          aria-expanded={filterMenu === 'domain'}
+          aria-label={category !== 'all' ? `Retirer le filtre ${category}` : 'Filtrer par domaine'}
+        >
+          <span>{category !== 'all' ? category : 'Domaine'}</span>
+          <Icon name="chevron-down" size={10} />
+        </button>
+
+        <button
+          type="button"
+          className={chip(availableOnly)}
+          onClick={toggleAvailable}
+          aria-pressed={availableOnly}
+          aria-label={availableOnly ? 'Retirer le filtre Aujourd’hui' : 'Afficher les coachs disponibles aujourd’hui'}
+        >
+          <span>Aujourd’hui</span>
+        </button>
+
+        <button
+          type="button"
+          className={chip(maxPrice < 999)}
+          onClick={() => {
+            if (maxPrice < 999) choosePrice(999)
+            else setFilterMenu(filterMenu === 'price' ? null : 'price')
+          }}
+          aria-pressed={maxPrice < 999}
+          aria-expanded={filterMenu === 'price'}
+          aria-label={maxPrice < 999 ? 'Retirer le filtre de prix' : 'Filtrer par prix'}
+        >
+          <span>{maxPrice < 999 ? `≤ ${maxPrice} €` : 'Tarif'}</span>
+          <Icon name="chevron-down" size={10} />
+        </button>
+      </div>
+
+      {filterMenu && (
+        <div
+          className="xp5-filter-menu xp5-filter-inline"
+          role="group"
+          aria-label={filterMenu === 'domain' ? 'Filtrer par domaine' : 'Filtrer par prix'}
+        >
+          <span className="xp5-filter-menu-title">{filterMenu === 'domain' ? 'Domaine' : 'Prix maximum'}</span>
+          <div className="xp5-filter-menu-options">
+            {filterMenu === 'domain' ? (
+              <>
+                <button type="button" className={chip(category === 'all')} onClick={() => chooseCategory('all')} aria-pressed={category === 'all'}>
+                  Tous
+                </button>
+                {domains.map(value => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={chip(category === value)}
+                    onClick={() => chooseCategory(value)}
+                    aria-pressed={category === value}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <>
+                <button type="button" className={chip(maxPrice === 999)} onClick={() => choosePrice(999)} aria-pressed={maxPrice === 999}>
+                  Tous les prix
+                </button>
+                {[45, 55, 70].map(value => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={chip(maxPrice === value)}
+                    onClick={() => choosePrice(value)}
+                    aria-pressed={maxPrice === value}
+                  >
+                    ≤ {value} €
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <div className={'u3-screen xp5 ' + (view === 'list' ? 'is-list' : 'is-map')}>
       <div className="xp5-map-layer" aria-hidden={view === 'list' ? true : undefined}>
@@ -3265,9 +3341,6 @@ function Explorer({
             <span className="xp5-eyebrow">EXPLORER</span>
             <h1>Trouvez votre coach.</h1>
           </div>
-          <span className="xp5-head-count" aria-label={`${searched.length} coachs`}>
-            {searched.length}<em>coachs</em>
-          </span>
         </div>
 
         <div className="xp5-seg" role="group" aria-label="Format des séances">
@@ -3284,140 +3357,7 @@ function Explorer({
           ))}
         </div>
 
-        <div className="xp5-filters" role="group" aria-label="Filtres">
-          <button
-            type="button"
-            className={chip(category !== 'all')}
-            onClick={() => {
-              if (category !== 'all') chooseCategory('all')
-              else setFilterMenu(filterMenu === 'domain' ? null : 'domain')
-            }}
-            aria-pressed={category !== 'all'}
-            aria-expanded={filterMenu === 'domain'}
-            aria-label={category !== 'all' ? `Retirer le filtre ${category}` : 'Filtrer par domaine'}
-          >
-            <span>{category !== 'all' ? category : 'Domaine'}</span>
-            <Icon name="chevron-down" size={10} />
-          </button>
-
-          <button
-            type="button"
-            className={chip(availableOnly)}
-            onClick={toggleAvailable}
-            aria-pressed={availableOnly}
-            aria-label={availableOnly ? 'Retirer le filtre Aujourd’hui' : 'Afficher les coachs disponibles aujourd’hui'}
-          >
-            <span>Aujourd’hui</span>
-          </button>
-
-          <button
-            type="button"
-            className={chip(maxPrice < 999)}
-            onClick={() => {
-              if (maxPrice < 999) choosePrice(999)
-              else setFilterMenu(filterMenu === 'price' ? null : 'price')
-            }}
-            aria-pressed={maxPrice < 999}
-            aria-expanded={filterMenu === 'price'}
-            aria-label={maxPrice < 999 ? 'Retirer le filtre de prix' : 'Filtrer par prix'}
-          >
-            <span>{maxPrice < 999 ? `≤ ${maxPrice} €` : 'Tarif'}</span>
-            <Icon name="chevron-down" size={10} />
-          </button>
-        </div>
-
-        <label className="xp5-search">
-          <Icon name="search" size={15} />
-          <input
-            value={query}
-            onChange={e => {
-              setFilterMenu(null)
-              onPick(null)
-              onQuery(e.target.value)
-            }}
-            placeholder="Rechercher un coach"
-            aria-label="Rechercher un coach"
-            type="search"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="search"
-          />
-          {query && (
-            <button type="button" className="xp5-search-clear" onClick={clearQuery} aria-label="Effacer la recherche">
-              <Icon name="close" size={11} />
-            </button>
-          )}
-        </label>
       </header>
-
-      {filterMenu && (
-        <>
-          <button
-            type="button"
-            className="xp5-scrim"
-            aria-label="Fermer les filtres"
-            onClick={() => setFilterMenu(null)}
-          />
-          <div
-            ref={menuRef}
-            className="xp5-filter-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label={filterMenu === 'domain' ? 'Filtrer par domaine' : 'Filtrer par prix'}
-            tabIndex={-1}
-            onKeyDown={trapFocus}
-          >
-            <span className="xp5-filter-menu-title">{filterMenu === 'domain' ? 'Domaine' : 'Prix maximum'}</span>
-            <div className="xp5-filter-menu-options">
-              {filterMenu === 'domain' ? (
-                <>
-                  <button
-                    type="button"
-                    className={chip(category === 'all')}
-                    onClick={() => chooseCategory('all')}
-                    aria-pressed={category === 'all'}
-                  >
-                    Tous
-                  </button>
-                  {domains.map(value => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={chip(category === value)}
-                      onClick={() => chooseCategory(value)}
-                      aria-pressed={category === value}
-                    >
-                      {value}
-                    </button>
-                  ))}
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className={chip(maxPrice === 999)}
-                    onClick={() => choosePrice(999)}
-                    aria-pressed={maxPrice === 999}
-                  >
-                    Tous les prix
-                  </button>
-                  {[45, 55, 70].map(value => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={chip(maxPrice === value)}
-                      onClick={() => choosePrice(value)}
-                      aria-pressed={maxPrice === value}
-                    >
-                      ≤ {value} €
-                    </button>
-                  ))}
-                </>
-              )}
-            </div>
-          </div>
-        </>
-      )}
 
       {view === 'map' && !loaderGone && (
         <div
@@ -3448,6 +3388,7 @@ function Explorer({
               </div>
               <button type="button" onClick={() => changeView('list')}>Déployer</button>
             </div>
+            {renderControls()}
             <p className="xp5-sheet-note">Les coachs visio sont dans la liste, sans épingle.</p>
             {searched.length > 0 && (
               <div className="xp5-cards" role="list" aria-label="Coachs autour de vous">
@@ -3488,6 +3429,8 @@ function Explorer({
               <Icon name="location" size={13} /> Carte
             </button>
           </div>
+
+          {renderControls()}
 
           {searched.length === 0 ? (
             <div className="xp5-empty">
@@ -3582,11 +3525,9 @@ function CoachProfile({
   onReserve: () => void
 }) {
   const allSlots = [...upcomingSlots(coach.u3Slots), ...extraSlots(coach)]
-  const programs = coachPrograms(coach.xpCategory, coach.price)
-  const freebie = coachFreebie(coach.xpCategory, coach.price)
   const reviews = coachReviews(coach.xpCategory, coach.testimonial)
+  const program = coachPrograms(coach.xpCategory, coach.price)[0]
   const heroPhoto = coach.photo.replace(/w=\d+&h=\d+/, 'w=900&h=900')
-  const poster = coach.photo.replace(/w=\d+&h=\d+/, 'w=1200&h=675')
   const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
   const studentsCount = coach.students > 0 ? coach.students : 320
   const showFooter = coach.available && allSlots.length > 0 && Boolean(picked && picked.coachId === coach.id)
@@ -3595,7 +3536,6 @@ function CoachProfile({
   const [dateFilter, setDateFilter] = useState<string | null>(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [calendarMonth, setCalendarMonth] = useState('')
-  const [programsOpen, setProgramsOpen] = useState(false)
   const [reviewsOpen, setReviewsOpen] = useState(false)
   const slotsRef = useRef<HTMLElement | null>(null)
   const calendarRef = useRef<HTMLDivElement | null>(null)
@@ -3689,80 +3629,59 @@ function CoachProfile({
               {coach.tags.slice(0, 3).map(tag => <li key={tag}>{tag}</li>)}
             </ul>
           </div>
-          <p className="xp6-bio">{shortBio}</p>
-
-          <figure className="xp6-video" aria-label={`Présentation de ${firstName(coach.name)}, 30 secondes`}>
-            <img src={poster} alt="" loading="lazy" />
-            <span className="xp6-play" aria-hidden><Icon name="play" size={14} /></span>
-            <figcaption>Présentation · 30 s</figcaption>
-          </figure>
-
-          <section className="xp6-freebie" aria-label="Découvrir sans payer">
-            <div className="xp6-freebie-head">
-              <h2>Découvrir</h2>
-              <span>{freebie.limit}</span>
-            </div>
-            {[freebie.content, freebie.plan, freebie.session].map(level => (
-              <div className="xp6-level" key={level.step}>
-                <span className="xp6-level-step">{level.step}</span>
-                <span className="xp6-level-copy">
-                  <strong>{level.title}</strong>
-                  <em>{level.meta}</em>
-                </span>
-                <span className={'xp6-level-tag' + (level.tag === 'Offert' ? ' is-free' : '')}>{level.tag}</span>
-              </div>
-            ))}
+          <section className="xp6-presentation" aria-label="Présentation">
+            <span className="xp6-presentation-label">Présentation</span>
+            <p>{shortBio}</p>
           </section>
 
-          <section className="xp6-section xp6-programs-section">
-            <div className="xp6-head">
-              <h2>Programmes</h2>
-              <button
-                type="button"
-                className="xp6-link"
-                aria-expanded={programsOpen}
-                onClick={() => { haptic('light'); setProgramsOpen(open => !open) }}
-              >
-                {programsOpen ? 'Réduire' : 'Voir tous les programmes'}
-              </button>
+          <section className="xp6-offers" aria-label="Découvrir et programmes">
+            <div className="xp6-offer">
+              <span>
+                <strong>Séance découverte</strong>
+                <em>20 min · offerte</em>
+              </span>
+              <span className="xp6-offer-tag">Offert</span>
             </div>
-            <div className={'xp6-programs' + (programsOpen ? ' is-open' : '')}>
-              {programs.map(program => (
-                <article key={program.id} className="xp6-program">
-                  <strong>{program.name}</strong>
-                  <em>{program.duration}</em>
-                  <span>{program.price} €</span>
-                </article>
-              ))}
+            <div className="xp6-offer">
+              <span>
+                <strong>{program.name}</strong>
+                <em>{program.duration} · suivi personnalisé</em>
+              </span>
+              <span className="xp6-offer-tag">{program.price} €</span>
             </div>
           </section>
 
           <section className="xp6-section xp6-reviews-section">
-            <div className="xp6-head">
-              <h2>Avis</h2>
-              <button
-                type="button"
-                className="xp6-link"
-                aria-expanded={reviewsOpen}
-                onClick={() => { haptic('light'); setReviewsOpen(open => !open) }}
-              >
-                {reviewsOpen ? 'Réduire' : 'Tous les avis'}
-              </button>
-            </div>
-            <div className="xp6-reviews">
-              {(reviewsOpen ? reviews : reviews.slice(0, 2)).map(review => (
-                <article key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
-                  <img src={review.photo} alt="" loading="lazy" />
-                  <div>
-                    <p className="xp6-review-name">
-                      <strong>{review.name}</strong>
-                      {review.age ? ` · ${review.age} ans` : ''}
-                    </p>
-                    <p className="xp6-review-text">{review.text}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <button
+              type="button"
+              className="xp6-reviews-toggle"
+              aria-expanded={reviewsOpen}
+              onClick={() => { haptic('light'); setReviewsOpen(open => !open) }}
+            >
+              <span>
+                <strong>{reviewsOpen ? 'Réduire les avis' : `Voir les ${coach.reviews} avis`}</strong>
+                <em>★ {coach.rating} · {reviews.length} commentaires</em>
+              </span>
+              <span className={'xp6-reviews-chevron' + (reviewsOpen ? ' is-open' : '')}>
+                <Icon name="chevron-down" size={15} />
+              </span>
+            </button>
+            {reviewsOpen && (
+              <div className="xp6-reviews">
+                {reviews.map(review => (
+                  <article key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
+                    <img src={review.photo} alt="" loading="lazy" />
+                    <div>
+                      <p className="xp6-review-name">
+                        <strong>{review.name}</strong>
+                        {review.age ? ` · ${review.age} ans` : ''}
+                      </p>
+                      <p className="xp6-review-text">{review.text}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="xp6-section xp6-slots-section" ref={slotsRef} aria-labelledby="xp6-slots">
@@ -3875,8 +3794,12 @@ function CoachProfile({
 
       {showFooter && selected && (
         <footer className="u3-footer xp6-footer">
+          <span className="xp6-footer-price">
+            <strong>{selected.price} €</strong>
+            <em>{shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}</em>
+          </span>
           <button type="button" className="xp6-cta" onClick={onReserve}>
-            Réserver · {shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}
+            Réserver
           </button>
         </footer>
       )}
