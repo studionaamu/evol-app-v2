@@ -434,28 +434,7 @@ function initialCheckinDate(): string | null {
   }
 }
 
-const INITIAL_TANDEMS: CoacheeTandem[] = [
-  {
-    id: 'tandem-alex',
-    studentId: 'alex',
-    studentName: 'Alex Martin',
-    coachIds: ['camille', 'nora'],
-    coachNames: ['Camille Renard', 'Nora Benali'],
-    active: true,
-    studentConsent: true,
-    since: 'Depuis le 12 mai',
-  },
-  {
-    id: 'tandem-sofia',
-    studentId: 'sofia',
-    studentName: 'Sofia M.',
-    coachIds: ['camille', 'nora'],
-    coachNames: ['Camille Renard', 'Nora Benali'],
-    active: false,
-    studentConsent: false,
-    since: 'Demande envoyée hier',
-  },
-]
+const INITIAL_TANDEMS: CoacheeTandem[] = []
 
 const INITIAL_SHARES: CoacheeShare[] = []
 
@@ -479,7 +458,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [tab, setTab] = useState<Tab>('hub')
   const [notifications, setNotifications] = useState<SpecNotification[]>(SPEC_NOTIFICATIONS)
   const [threads, setThreads] = useState<Thread[]>(THREADS)
-  const [followedCoachIds, setFollowedCoachIds] = useState<string[]>(['camille', 'nora'])
+  const [followedCoachIds, setFollowedCoachIds] = useState<string[]>([])
   const [selectedRadarAxis, setSelectedRadarAxis] = useState<string | null>('Sommeil')
   const [entries, setEntries] = useState<EntryRecord[]>(initialEntries)
   const [extraCoachIds, setExtraCoachIds] = useState<string[]>(initialExtraCoachIds)

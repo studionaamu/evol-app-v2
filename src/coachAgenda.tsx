@@ -197,7 +197,9 @@ export function useAgendaModel(external?: CoacheeBooking | null) {
   const { coachOpen, setCoachOpen } = useStore()
   const unavailable = !coachOpen
   const [view, setView] = useState<AgendaView>('day')
-  const firstDay = external && external.date >= WEEK_ONE ? external.date : WEEK_ONE
+  /* La sélection suit toujours la date du jour, jamais le lundi de la semaine. */
+  const today = isoDate(new Date())
+  const firstDay = external && external.date >= today ? external.date : today
   const firstOffset = Math.floor(Math.round((parseIso(firstDay).getTime() - parseIso(WEEK_ONE).getTime()) / 86400000) / 7)
   const [weekOffset, setWeekOffset] = useState(firstOffset)
   const [selected, setSelected] = useState(firstDay)
@@ -399,7 +401,7 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
       <main className="c2-scroll ag-scroll">
         <header className="ag-head">
           <div className="ag-head-top">
-            <div className="ag-head-title"><h1>Mon agenda</h1></div>
+            <div className="ag-head-title"><h1>Agenda</h1></div>
             <button
               type="button"
               className="ag-sync"
@@ -523,10 +525,6 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
 
       {model.view === 'day' ? (
         <div className="ag-footer">
-          <div className="ag-legend">
-            <span><Icon name="video" size={12} /> Visio</span>
-            <span><Icon name="location" size={12} /> Présentiel</span>
-          </div>
           <button
             type="button"
             className="c2-btn ag-add"

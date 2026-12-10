@@ -220,6 +220,18 @@ function firstName(name: string) {
   return name.split(' ')[0]
 }
 
+/* Un seul format de montant dans toute l’app. */
+const EURO_FORMAT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
+function formatEuro(value: number) {
+  return `${EURO_FORMAT.format(value)}\u00A0€`
+}
+function formatRating(value: number) {
+  return value.toFixed(1).replace('.', ',')
+}
+function formatCity(value: string) {
+  return value.replace(/\b(\d+)e\b/, '$1ᵉ')
+}
+
 function metricReadPercent(values: number[]): number {
   if (values.length < 2) return 50
   const min = Math.min(...values)
@@ -255,7 +267,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
   const [goal] = useState('')
   const [domains, setDomains] = useState<V3Domain[]>(() => {
     const saved = savedProfile?.domains ?? []
-    return saved.length > 0 ? saved as V3Domain[] : DOMAINS.map(d => d.id)
+    return saved.length > 0 ? saved as V3Domain[] : []
   })
   const [healthConnected, setHealthConnected] = useState(false)
   const [explorerCategory, setExplorerCategory] = useState<'all' | XPCategory>('all')
@@ -342,7 +354,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
         coachName: coach.name,
         date: slot.date,
         time: slot.time,
-        duration: slot.format === 'groupe' ? 60 : 45,
+        duration: 60,
         modality: slot.modality,
         format: slot.format,
         price: slot.price,
@@ -791,7 +803,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           }}
           onOpenJournal={() => { setEvaOpen(false); setStep('carnet') }}
           onAddJournal={() => {
-            pushJournal('Séance', 'Synthèse de séance · renforcement', '45 min · 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12.', 'EVA')
+            pushJournal('Séance', 'Synthèse de séance · renforcement', '1 h · 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12.', 'EVA')
             setEvaOpen(false)
             setStep('carnet')
             setNotice('Synthèse ajoutée à votre carnet.')
@@ -998,13 +1010,14 @@ function Onboarding({
     if (scenePhase !== 'idle') return
     haptic('select')
     setWantsCoach(now)
+    const selectedCoach = now ? pickedCoachId ?? undefined : undefined
     if (prefersReducedMotion()) {
-      onFinish(now ? 'explorer' : 'home', false, pickedCoachId ?? undefined)
+      onFinish(now ? 'explorer' : 'home', false, selectedCoach)
       return
     }
     setSceneDirection('next')
     setScenePhase('out')
-    sceneTimer.current = window.setTimeout(() => onFinish(now ? 'explorer' : 'home', false, pickedCoachId ?? undefined), 140)
+    sceneTimer.current = window.setTimeout(() => onFinish(now ? 'explorer' : 'home', false, selectedCoach), 140)
   }
 
   const pickDomain = (id: V3Domain) => {
@@ -1345,7 +1358,7 @@ function Home({
                   </span>
                 </span>
               </div>
-              <button type="button" className="hm-session-action is-quiet" onClick={onExplore}>
+              <button type="button" className="hm-session-action is-quiet is-cta" onClick={onExplore}>
                 <Icon name="compass" size={15} />
                 <span className="hm-session-action-label">Trouver un coach</span>
                 <U3Arrow size={12} />
@@ -1357,7 +1370,7 @@ function Home({
         <section className="hm-score" aria-label="Votre score santé">
           <span className="hm-score-label">Score santé</span>
           <span className="hm-score-line"><strong>84</strong><span>/100</span></span>
-          <span className="hm-score-trend"><span aria-hidden="true">→</span> Tendance stable</span>
+          <span className="hm-score-trend"><Icon name="trend-up" size={12} strokeWidth={1.8} /> Tendance stable</span>
         </section>
 
         <section className="hm-metrics-block" aria-label="Vos données du jour">
@@ -1371,10 +1384,14 @@ function Home({
             <article className="hm-metric">
               <span className="hm-metric-top">Sommeil</span>
               <span className="hm-metric-value">7,4 <em>h</em></span>
+              <span className="hm-metric-sub">/ 8 h objectif</span>
+              <span className="hm-metric-progress" aria-hidden="true"><i style={{ width: '92.5%' }} /></span>
             </article>
             <article className="hm-metric">
               <span className="hm-metric-top">Cœur</span>
               <span className="hm-metric-value">83 <em>bpm</em></span>
+              <span className="hm-metric-sub">au repos</span>
+              <span className="hm-metric-progress" aria-hidden="true"><i style={{ width: '69%' }} /></span>
             </article>
           </div>
         </section>
@@ -1534,7 +1551,7 @@ const EV_DIAGNOSTICS: EvDiagnostic[] = [
   { key: 'sleep', label: 'Sommeil', icon: 'moon', value: '7 h 12', meta: 'par nuit', score: 64, delta: 4 },
   { key: 'nutrition', label: 'Nutrition', icon: 'utensils', value: '1 840', meta: 'kcal aujourd’hui', score: 76, delta: 2 },
   { key: 'running', label: 'Mouvement', icon: 'dumbbell', value: '3 000', meta: 'pas · 2 séances', score: 72, delta: -2 },
-  { key: 'calm', label: 'Calme', icon: 'activity', value: '4', meta: 'humeur sur 5', score: 58, delta: -5 },
+  { key: 'calm', label: 'Humeur', icon: 'activity', value: '4/5', meta: 'cette semaine', score: 58, delta: -5 },
   { key: 'sleep', label: 'Énergie', icon: 'sun', value: '58', meta: 'ms de VFC', score: 66, delta: 3 },
   { key: 'development', label: 'Régularité', icon: 'target', value: '4', meta: 'habitudes sur 5', score: 80, delta: 6 },
 ]
@@ -1699,13 +1716,12 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
             </div>
           ) : (
             <div className="ev-coach-empty-state">
-              <span className="ev-coach-empty-icon"><Icon name="user" size={16} /></span>
               <div className="ev-coach-empty-copy">
-                <strong>Aucun coach suivi</strong>
-                <p>Choisissez un coach quand vous le souhaitez.</p>
+                <strong>Choisis un coach pour commencer</strong>
+                <p>Ton évolution se construira avec la personne que tu choisis.</p>
               </div>
               <button type="button" className="ev-coach-empty-btn" onClick={onExplore}>
-                <Icon name="compass" size={14} /> Trouver un coach
+                <Icon name="compass" size={14} /> Explorer les coachs
               </button>
             </div>
           )}
@@ -1740,8 +1756,6 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
           )}
         </section>
 
-        <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
-
         <section className="ev-book" aria-label="Carnet d’évolution">
           <button type="button" className="ev-book-head" onClick={onOpenJournal}>
             <strong>Carnet d’évolution</strong>
@@ -1766,6 +1780,8 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
             {latest.length === 0 && <p className="hm-evolution-empty">Votre première entrée apparaîtra ici.</p>}
           </div>
         </section>
+
+        <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
       </main>
 
       {sheetItem && (
@@ -1786,6 +1802,7 @@ const DOMAIN_COACH_IDS: Record<string, string[]> = {
   Nutrition: ['nora'],
   Mouvement: ['marc'],
   Calme: ['camille'],
+  Humeur: ['camille'],
   Énergie: ['nora'],
   Régularité: [],
 }
@@ -1810,6 +1827,10 @@ const DOMAIN_TIPS: Record<string, { title: string; text: string }[]> = {
     { title: 'Deux séances courtes valent mieux qu’une longue.', text: 'La régularité construit la forme, pas l’exploit.' },
   ],
   Calme: [
+    { title: 'Six cycles de respiration.', text: 'Inspirez 4 secondes, retenez 4, expirez 6. Sans forcer.' },
+    { title: 'Notez votre humeur le soir.', text: 'Un mot suffit pour voir ce qui pèse et ce qui aide.' },
+  ],
+  Humeur: [
     { title: 'Six cycles de respiration.', text: 'Inspirez 4 secondes, retenez 4, expirez 6. Sans forcer.' },
     { title: 'Notez votre humeur le soir.', text: 'Un mot suffit pour voir ce qui pèse et ce qui aide.' },
   ],
@@ -2323,8 +2344,8 @@ function MessagesScreen({ booking, coaches, sent, unreadCount, onSend, onExplore
           <>
             <header className="u3-page-head">
               <div>
-                <span className="u3-eyebrow">VOS ÉCHANGES</span>
-                <h1>Messages.</h1>
+                <h1>Messages</h1>
+                <p className="u3-page-sub">Vos échanges avec vos coachs, au même endroit.</p>
               </div>
             </header>
 
@@ -2437,8 +2458,8 @@ function Profile({
         <section className="u3-settings-card u3-profile-group" aria-label="Mon suivi">
           <span className="u3-group-label">Mon suivi</span>
           <button type="button" className="u3-setting-row" onClick={() => setDomainsOpen(true)}>
-            <span>Domaines suivis</span>
-            <em>{domains.length} <Icon name="chevron-right" size={13} /></em>
+            <span>Domaines</span>
+            <em>{domains.length > 0 ? `${domains.length} choisi${domains.length > 1 ? 's' : ''}` : 'Aucun'} <Icon name="chevron-right" size={13} /></em>
           </button>
           <button type="button" className="u3-setting-row" onClick={onOpenWeight}>
             <span>Poids & corps</span>
@@ -2493,8 +2514,8 @@ function Profile({
       </main>
 
       {domainsOpen && (
-        <Sheet onClose={() => setDomainsOpen(false)} label="Domaines suivis">
-          <SheetHead eyebrow="MON SUIVI" title="Domaines suivis" onClose={() => setDomainsOpen(false)} />
+        <Sheet onClose={() => setDomainsOpen(false)} label="Mes domaines">
+          <SheetHead eyebrow="MON SUIVI" title="Mes domaines" onClose={() => setDomainsOpen(false)} />
           <div className="u3-setting-section">
             {DOMAINS.map(domain => {
               const on = domains.includes(domain.id)
@@ -3292,7 +3313,7 @@ function Explorer({
           </span>
 
           <span className="xp5-card-facts">
-            <span>★ {c.rating}</span>
+            <span>★ {formatRating(c.rating)}</span>
             <span>{distanceLabel(c.xpDistance)}</span>
             {c.xpDistance <= 2 && <span>Près de vous</span>}
             <span className={'xp5-card-state' + (c.available ? ' is-free' : '')}>
@@ -3309,7 +3330,7 @@ function Explorer({
         </button>
 
         <span className="xp5-card-foot">
-          <span className="xp5-card-price">{c.price} € <em>/ séance</em></span>
+          <span className="xp5-card-price">{formatEuro(c.price)} <em>/ séance</em></span>
           <button
             type="button"
             className="xp5-card-reserve"
@@ -3371,6 +3392,7 @@ function Explorer({
           aria-label={availableOnly ? 'Retirer le filtre Aujourd’hui' : 'Afficher les coachs disponibles aujourd’hui'}
         >
           <span>Aujourd’hui</span>
+          <Icon name="chevron-down" size={10} />
         </button>
 
         <button
@@ -3466,8 +3488,8 @@ function Explorer({
       <header className="xp5-top">
         <div className="xp5-head">
           <div className="xp5-head-copy">
-            <span className="xp5-eyebrow">EXPLORER</span>
-            <h1>Trouvez votre coach.</h1>
+            <h1>Explorer</h1>
+            <p className="xp5-sub">Trouvez votre coach, près de chez vous ou en visio.</p>
           </div>
         </div>
 
@@ -3517,7 +3539,6 @@ function Explorer({
               <button type="button" onClick={() => changeView('list')}>Déployer</button>
             </div>
             {renderControls()}
-            <p className="xp5-sheet-note">Les coachs visio sont dans la liste, sans épingle.</p>
             {searched.length > 0 && (
               <div className="xp5-cards" role="list" aria-label="Coachs autour de vous">
                 {searched.map(renderCard)}
@@ -3661,14 +3682,13 @@ function CoachProfile({
   const freeCopy = [
     { eyebrow: 'CONTENU OFFERT', what: 'Un extrait guidé pour découvrir la méthode du coach, sans engagement.', receive: 'L’audio, sa transcription et les consignes de sécurité.', action: 'Obtenir' },
     { eyebrow: 'PLAN OFFERT', what: 'Un mini-plan de sept jours adapté à votre point de départ.', receive: 'Le plan jour par jour et un bilan de quinze minutes.', action: 'Obtenir' },
-    { eyebrow: 'PREMIÈRE SÉANCE', what: 'Une première séance pour exécuter le plan et l’ajuster avec le coach.', receive: 'Une séance de 45 minutes et un compte rendu écrit.', action: 'Réserver' },
+    { eyebrow: 'PREMIÈRE SÉANCE', what: 'Une première séance pour exécuter le plan et l’ajuster avec le coach.', receive: 'Une séance de 1 heure et un compte rendu écrit.', action: 'Réserver' },
   ]
   const [sheet, setSheet] = useState<{ type: 'free'; index: number } | { type: 'program'; index: number } | null>(null)
   const [claimed, setClaimed] = useState<number[]>([])
   const [allPrograms, setAllPrograms] = useState(false)
   const heroPhoto = coach.photo.replace(/w=\d+&h=\d+/, 'w=900&h=900')
   const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
-  const studentsCount = coach.students > 0 ? coach.students : 320
   const showFooter = coach.available && allSlots.length > 0 && Boolean(picked && picked.coachId === coach.id)
   const activeFree = sheet?.type === 'free' ? freeLevels[sheet.index] : null
   const activeFreeCopy = sheet?.type === 'free' ? freeCopy[sheet.index] : null
@@ -3744,9 +3764,11 @@ function CoachProfile({
 
   return (
     <div className={'u3-screen xp6-profile' + (showFooter ? ' has-footer' : '')}>
-      <button type="button" className="xp6-back" onClick={onBack} aria-label="Retour à l’explorateur">
-        <Icon name="chevron-left" size={18} />
-      </button>
+      <header className="xp6-topbar">
+        <button type="button" className="xp6-back" onClick={onBack} aria-label="Retour à l’explorateur">
+          <Icon name="chevron-left" size={18} />
+        </button>
+      </header>
 
       <main className="u3-scroll xp6-scroll" ref={scrollRef}>
         <header className="xp6-hero">
@@ -3759,13 +3781,12 @@ function CoachProfile({
         <div className="xp6-content">
           <div className="xp6-id">
             <h1 className="xp6-name">{firstName(coach.name)}</h1>
-            <p className="xp6-sub">{coach.role} · {coach.city}</p>
+            <p className="xp6-sub">{coach.role} · {formatCity(coach.city)}</p>
+            <p className="xp6-price">À partir de {formatEuro(coach.price)} · 1 h</p>
             <p className="xp6-facts">
-              <span className="xp6-rating"><Icon name="star" size={11} filled />{coach.rating}</span>
+              <span className="xp6-rating"><Icon name="star" size={11} filled />{formatRating(coach.rating)}</span>
               <i aria-hidden>·</i>
-              <span>{coach.reviews} avis</span>
-              <i aria-hidden>·</i>
-              <span>{studentsCount} élèves</span>
+              <span>{reviews.length} avis</span>
             </p>
             <ul className="xp6-tags">
               {coach.tags.slice(0, 3).map(tag => <li key={tag}>{tag}</li>)}
@@ -3797,7 +3818,7 @@ function CoachProfile({
                   <strong>{item.name}</strong>
                   <em>{item.duration} · suivi personnalisé</em>
                 </span>
-                <span className="xp6-offer-tag">{item.price} €</span>
+                <span className="xp6-offer-tag">{formatEuro(item.price)}</span>
                 <Icon name="chevron-right" size={13} />
               </button>
             ))}
@@ -3814,8 +3835,8 @@ function CoachProfile({
               onClick={() => { haptic('light'); setReviewsOpen(open => !open) }}
             >
               <span>
-                <strong>{reviewsOpen ? 'Réduire les avis' : `Voir les ${coach.reviews} avis`}</strong>
-                <em>★ {coach.rating} · {reviews.length} commentaires</em>
+                <strong>{reviewsOpen ? 'Réduire les avis' : `Voir les ${reviews.length} avis`}</strong>
+                <em>★ {formatRating(coach.rating)} · {reviews.length} commentaires</em>
               </span>
               <span className={'xp6-reviews-chevron' + (reviewsOpen ? ' is-open' : '')}>
                 <Icon name="chevron-down" size={15} />
@@ -3838,6 +3859,7 @@ function CoachProfile({
                       </div>
                     </div>
                     <p className="xp6-review-text">{review.text}</p>
+                    <time className="xp6-review-date">{review.date}</time>
                   </article>
                 ))}
               </div>
@@ -3882,7 +3904,7 @@ function CoachProfile({
                         </span>
                         <span className="xp6-slot-main">
                           <strong>{weekdayLabel(slot.date)} · {slot.time}</strong>
-                          <em>{MODALITY_LABEL[slot.modality]} · {slot.price} €</em>
+                          <em>{MODALITY_LABEL[slot.modality]} · {formatEuro(slot.price)}</em>
                         </span>
                         <span className="xp6-slot-check" aria-hidden>{on ? <U3Check size={10} /> : null}</span>
                       </button>
@@ -3955,7 +3977,7 @@ function CoachProfile({
       {showFooter && selected && (
         <footer className="u3-footer xp6-footer">
           <span className="xp6-footer-price">
-            <strong>{selected.price} €</strong>
+            <strong>{formatEuro(selected.price)}</strong>
             <em>{shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}</em>
           </span>
           <button type="button" className="xp6-cta" onClick={() => onReserve(selected)}>
@@ -4003,7 +4025,7 @@ function CoachProfile({
           <div className="xp6-sheet-facts">
             <div><span>Contenu</span><strong>Séances guidées, plan personnel et messages avec le coach.</strong></div>
             <div><span>Durée</span><strong>{activeProgram.duration}</strong></div>
-            <div><span>Prix</span><strong>{activeProgram.price} €</strong></div>
+            <div><span>Prix</span><strong>{formatEuro(activeProgram.price)}</strong></div>
           </div>
           <button
             type="button"
@@ -4054,7 +4076,7 @@ function Booking({
         <div className="u3-mini-coach">
           <img src={coach.photo} alt="" />
           <span><strong>{coach.name}</strong><em>{coach.role}</em></span>
-          <span className="u3-price">{coach.price} €</span>
+          <span className="u3-price">{formatEuro(coach.price)}</span>
         </div>
 
         <div className="u3-booking-reminder">
@@ -4082,7 +4104,7 @@ function Booking({
                   <em>{s.time} · {MODALITY_LABEL[s.modality]} · {FORMAT_LABEL[s.format]}</em>
                 </span>
                 <span className="u3-slot-side">
-                  <strong>{s.price} €</strong>
+                  <strong>{formatEuro(s.price)}</strong>
                   <span className={'u3-check' + (on ? '' : ' is-off')}>{on ? <U3Check size={11} /> : null}</span>
                 </span>
               </button>
@@ -4105,7 +4127,7 @@ function Booking({
 
       <footer className="u3-footer">
         <button type="button" className="u3-btn" onClick={onContinue} disabled={!selected}>
-          Continuer · {selected?.price ?? 0} € <U3Arrow />
+          Continuer · {formatEuro(selected?.price ?? 0)} <U3Arrow />
         </button>
       </footer>
     </div>
@@ -4134,7 +4156,7 @@ function Confirmation({
           <span>
             <strong>{coach.name}</strong>
             <em>{dateLabel(booking.date)} · {booking.time}</em>
-            <em>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · {booking.price} €</em>
+            <em>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · 1 h · {formatEuro(booking.price)}</em>
           </span>
         </div>
 
@@ -5098,7 +5120,7 @@ function SessionSheet({ booking, coach, onClose, onOpenCoach, onCancel }: {
     >
       <div className="v4-session-meta">
         <strong>{dateLabel(booking.date)} · {booking.time}</strong>
-        <span>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · {booking.price} €</span>
+        <span>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · 1 h · {formatEuro(booking.price)}</span>
       </div>
       <p className="u3-sheet-sub">La séance est confirmée. Un rappel vous sera envoyé 24 h avant. Vous pouvez retrouver {firstName(coach.name)} dans vos messages.</p>
       {booking.modality === 'presentiel' ? (
@@ -5130,6 +5152,22 @@ function PaymentSheet({ coach, slot, paying, onPay, onClose }: {
   onPay: () => void
   onClose: () => void
 }) {
+  const [cardOpen, setCardOpen] = useState(false)
+  const [cardNumber, setCardNumber] = useState('')
+  const [cardExpiry, setCardExpiry] = useState('')
+  const [cardSaved, setCardSaved] = useState(false)
+  const fee = Math.round(slot.price * 0.18)
+  const sessionPrice = slot.price - fee
+  const digits = cardNumber.replace(/\D/g, '')
+  const last4 = digits.slice(-4)
+
+  const saveCard = () => {
+    if (digits.length < 12 || !/^\d{2}\/\d{2}$/.test(cardExpiry)) return
+    haptic('success')
+    setCardSaved(true)
+    setCardOpen(false)
+  }
+
   return (
     <Sheet onClose={onClose} label="Paiement">
       <SheetHead eyebrow="PAIEMENT SÉCURISÉ" title="Confirmer la séance" onClose={onClose} />
@@ -5139,17 +5177,37 @@ function PaymentSheet({ coach, slot, paying, onPay, onClose }: {
         <span><strong>{coach.name}</strong><em>{slot.day} · {slot.time}</em><em>{MODALITY_LABEL[slot.modality]} · {FORMAT_LABEL[slot.format]}</em></span>
       </div>
 
-      <div className="u3-card-row">
-        <span className="u3-card-ico"><Icon name="card" size={18} /></span>
-        <span><strong>Visa ···· 4242</strong><em>Carte enregistrée</em></span>
-        <span className="u3-card-edit">Modifier</span>
-      </div>
+      {cardSaved ? (
+        <div className="u3-card-row">
+          <span className="u3-card-ico"><Icon name="card" size={18} /></span>
+          <span><strong>Carte ···· {last4}</strong><em>Enregistrée pour cette réservation</em></span>
+          <button type="button" className="u3-card-edit" onClick={() => setCardOpen(true)}>Modifier</button>
+        </div>
+      ) : (
+        <button type="button" className="u3-card-row is-add" onClick={() => setCardOpen(v => !v)} aria-expanded={cardOpen}>
+          <span className="u3-card-ico"><Icon name="card" size={18} /></span>
+          <span><strong>Ajouter une carte</strong><em>Visa ou Mastercard</em></span>
+          <Icon name="chevron-right" size={14} />
+        </button>
+      )}
 
-      <div className="u3-pay-total"><span>Total</span><strong>{slot.price} €</strong></div>
-      <p className="u3-pay-note">Dont {Math.round(slot.price * 0.18)} € de frais de service. Rappel 24 h avant · annulation gratuite jusqu’à 24 h avant.</p>
+      {!cardSaved && cardOpen && (
+        <div className="u3-card-form">
+          <label><span>Numéro de carte</span><input value={cardNumber} onChange={e => setCardNumber(e.target.value)} inputMode="numeric" placeholder="1234 5678 9012 3456" autoComplete="cc-number" /></label>
+          <label><span>Expiration</span><input value={cardExpiry} onChange={e => setCardExpiry(e.target.value)} inputMode="numeric" placeholder="MM/AA" autoComplete="cc-exp" /></label>
+          <button type="button" className="u3-btn is-secondary" disabled={digits.length < 12 || !/^\d{2}\/\d{2}$/.test(cardExpiry)} onClick={saveCard}>Enregistrer la carte</button>
+        </div>
+      )}
+
+      <div className="u3-pay-lines">
+        <div><span>Séance</span><strong>{formatEuro(sessionPrice)}</strong></div>
+        <div><span>Frais de service</span><strong>{formatEuro(fee)}</strong></div>
+        <div className="is-total"><span>Total</span><strong>{formatEuro(slot.price)}</strong></div>
+      </div>
+      <p className="u3-pay-note">Rappel 24 h avant · annulation gratuite jusqu’à 24 h avant.</p>
 
       <button type="button" className="u3-btn u3-sheet-btn" onClick={onPay} disabled={paying}>
-        {paying ? 'Paiement en cours…' : `Payer ${slot.price} €`} {!paying && <U3Arrow />}
+        {paying ? 'Paiement en cours…' : `Payer ${formatEuro(slot.price)}`} {!paying && <U3Arrow />}
       </button>
       <p className="u3-stripe"><Icon name="lock" size={11} /> Paiement sécurisé par Stripe Connect.</p>
     </Sheet>

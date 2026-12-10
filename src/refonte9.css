@@ -3712,3 +3712,666 @@ html:not(.dark) .u3 .ev-evolution-band {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+
+/* ============================================================
+   VAGUE 8 — boutons primaires, contraste, titres et chiffres
+   ============================================================ */
+
+/* ---------- 1 · un seul bouton primaire, lisible dans les deux thèmes ---------- */
+
+.u3,
+.c2-phone,
+.welcome-v4 {
+  --ev-primary-bg: #111115;
+  --ev-primary-ink: #FFFFFF;
+}
+html.dark .u3,
+html.dark .c2-phone,
+html.dark .welcome-v4 {
+  --ev-primary-bg: #EDEAF6;
+  --ev-primary-ink: #111115;
+}
+
+.u3 .u3-btn:not(.is-secondary):not(.is-ghost):not(:disabled),
+.u3 .xp6-footer .xp6-cta,
+.u3 .onb4-btn.is-primary,
+.u3 .onb4-main-health + .onb4-foot .onb4-btn.is-primary,
+.welcome-v4 .wv4-submit,
+.c2-phone .c2-btn:not(.c2-btn-quiet):not(.is-stop):not(:disabled) {
+  background: var(--ev-primary-bg) !important;
+  background-image: none !important;
+  color: var(--ev-primary-ink) !important;
+  box-shadow: none !important;
+}
+.u3 .u3-btn:not(.is-secondary):not(.is-ghost):not(:disabled):hover,
+.u3 .xp6-footer .xp6-cta:hover,
+.u3 .onb4-btn.is-primary:hover,
+.welcome-v4 .wv4-submit:hover,
+.c2-phone .c2-btn:not(.c2-btn-quiet):not(.is-stop):not(:disabled):hover {
+  background: var(--ev-primary-bg) !important;
+  filter: brightness(0.94);
+  box-shadow: none;
+}
+
+.u3 .u3-nav5 .u3-cam-btn > span,
+.u3 .u3-cam-btn > span {
+  background: var(--ev-primary-bg);
+  background-image: none;
+  color: var(--ev-primary-ink);
+  box-shadow: none;
+}
+
+/* ---------- 2 · onboarding : domaines lisibles dans les deux thèmes ---------- */
+
+.u3 .onb4-domain {
+  background: var(--u3-surface-2);
+  border-color: var(--u3-line-2);
+  color: var(--u3-ink);
+  opacity: 1;
+}
+.u3 .onb4-domain.is-on {
+  background: var(--u3-surface-3);
+  border-color: var(--u3-ink);
+  color: var(--u3-ink);
+}
+html:not(.dark) .u3 .onb4-domain {
+  background: #EDEEF2;
+  border-color: rgba(17, 17, 21, 0.14);
+  color: #111115;
+}
+html:not(.dark) .u3 .onb4-domain.is-on {
+  background: #FFFFFF;
+  border-color: #111115;
+  color: #111115;
+}
+
+/* ---------- 3 · listes coach : titre et sous-titre sur deux lignes ---------- */
+
+.c2-phone .c2-page-sub {
+  overflow: hidden;
+  color: var(--c2-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c2-phone .c2-home .c2-loyalty > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.c2-phone .c2-loyalty strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.c2-phone .c2-loyalty em {
+  display: block;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--c2-muted);
+}
+
+/* ---------- 4 · aucun contenu sous la barre du bas ---------- */
+
+.u3 .u3-page {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+}
+.u3 .u3-home .hm-scroll {
+  padding-bottom: calc(156px + env(safe-area-inset-bottom));
+}
+.u3 .u3-profile .u3-carnet-scroll,
+.u3 .u3-profile .u3-scroll {
+  padding-bottom: calc(190px + env(safe-area-inset-bottom));
+}
+.c2-phone .c2-page {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}
+.c2-phone .c2-home {
+  padding-bottom: calc(116px + env(safe-area-inset-bottom));
+}
+
+/* ---------- 5 · un seul composant segmenté ---------- */
+
+.c2-phone .c2-seg,
+.c2-phone .ag-seg {
+  display: grid;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--c2-surface-2);
+  border: 1px solid var(--c2-line);
+  box-shadow: none;
+}
+.c2-phone .c2-seg button.is-on,
+.c2-phone .ag-seg button.is-on {
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--c2-ink);
+  box-shadow: none;
+}
+html:not(.dark) .c2-phone .c2-seg button.is-on,
+html:not(.dark) .c2-phone .ag-seg button.is-on {
+  background: #FAFAFC;
+  color: var(--c2-ink);
+  box-shadow: inset 0 0 0 1px var(--c2-line-strong);
+}
+
+.u3 .u3-seg,
+.u3 .u3-seg4,
+.u3 .xp5-seg {
+  background: var(--u3-surface-2);
+  border: 1px solid var(--u3-line);
+  border-radius: 14px;
+  box-shadow: none;
+}
+.u3 .u3-seg button.is-on,
+.u3 .u3-seg4 button.is-on,
+.u3 .xp5-seg button.is-on {
+  background: var(--u3-surface-3);
+  color: var(--u3-ink);
+  box-shadow: none;
+}
+html:not(.dark) .u3 .u3-seg button.is-on,
+html:not(.dark) .u3 .u3-seg4 button.is-on,
+html:not(.dark) .u3 .xp5-seg button.is-on {
+  background: #FAFAFC;
+  box-shadow: inset 0 0 0 1px var(--u3-line-2);
+}
+
+/* Réservation : Présentiel / Distanciel dans le même conteneur. */
+.u3 .u3-booking-formats {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 20px;
+  padding: 4px;
+  border: 1px solid var(--u3-line);
+  border-radius: 14px;
+  background: var(--u3-surface-2);
+}
+.u3 .u3-booking-formats .u3-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--u3-dim);
+  font-size: 11.5px;
+}
+.u3 .u3-booking-formats .u3-chip.is-on {
+  background: var(--u3-surface-3);
+  color: var(--u3-ink);
+  box-shadow: none;
+}
+html:not(.dark) .u3 .u3-booking-formats .u3-chip.is-on {
+  background: #FAFAFC;
+  box-shadow: inset 0 0 0 1px var(--u3-line-2);
+}
+
+/* Clients : le filtre tient sur une ligne et défile. */
+.c2-phone .c2-client-filter {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.c2-phone .c2-client-filter::-webkit-scrollbar { display: none; }
+.c2-phone .c2-client-filter button {
+  flex: 0 0 auto;
+  min-width: max-content;
+  padding: 0 12px;
+}
+
+/* ---------- 6 · salutation : une ligne, même corps ---------- */
+
+.ev-greeting {
+  align-items: baseline;
+  gap: 4px;
+  font-size: clamp(28px, 8.4vw, 38px);
+  font-weight: 600;
+  line-height: 1.06;
+}
+.ev-greeting .ev-greeting-hello,
+.c2-home-head .ev-greeting .ev-greeting-hello {
+  display: inline;
+  color: var(--u3-muted, var(--c2-muted));
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+.ev-greeting .ev-greeting-name,
+.c2-home-head .ev-greeting .ev-greeting-name {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
+/* ---------- 7 · Évolution : coachs et état vide ---------- */
+
+.u3 .ev-coach-empty-state {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.u3 .ev-coach-empty-btn {
+  justify-self: start;
+  margin-top: 0;
+}
+.u3 .v4-coach-filter {
+  gap: 14px;
+  padding-right: 4px;
+}
+.u3 .v4-coach-chip { width: 58px; }
+.u3 .v4-coach-chip em { max-width: 64px; font-size: 9px; }
+
+/* ---------- 8 · Accueil élève : bande courte, chiffres alignés ---------- */
+
+.u3 .hm-home::before {
+  inset: 0 0 auto;
+  height: 148px;
+  filter: blur(18px);
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 64%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 64%, transparent 100%);
+}
+
+.u3 .hm-score-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.u3 .hm-score-trend svg { flex: none; }
+
+.u3 .hm-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+  min-height: 118px;
+}
+.u3 .hm-metric-progress { margin-top: auto; }
+
+.u3 .hm-session-action.is-cta {
+  border: 1px solid var(--u3-line-2);
+  background: var(--u3-surface-2);
+  color: var(--u3-ink);
+  font-weight: 600;
+}
+.u3 .hm-session-action.is-cta:hover { background: var(--u3-surface-3); }
+
+.u3 .hm-testimonials-block { padding-bottom: 10px; }
+
+/* ---------- 9 · Explorer : titres, filtres, pastille et amorce ---------- */
+
+.u3 .u3-page-sub {
+  max-width: 100%;
+  margin: 6px 0 0;
+  overflow: hidden;
+  color: var(--u3-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.u3 .xp5-head h1 { font-size: clamp(24px, 7vw, 30px); }
+.u3 .xp5-sub {
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--u3-muted);
+  font-size: 10.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.u3 .xp5-sort {
+  background: var(--u3-surface-2);
+}
+.u3 .xp5-sort button.is-on {
+  border: 1px solid var(--u3-line-2);
+  background: var(--u3-surface-3);
+  color: var(--u3-ink);
+}
+
+.u3 .xp5-chip {
+  border: 1px solid var(--u3-line-2);
+  background: var(--u3-surface-2);
+  color: var(--u3-ink);
+}
+.u3 .xp5-chip svg { opacity: 0.7; }
+.u3 .xp5-chip.is-on {
+  border-color: var(--u3-ink);
+  background: var(--u3-surface-3);
+  color: var(--u3-ink);
+}
+
+.u3 .xp5-card-state {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--u3-surface-2);
+  color: var(--u3-muted);
+  font-size: 9px;
+  font-weight: 600;
+}
+.u3 .xp5-card-facts .xp5-card-state.is-free {
+  background: #EAF1EC;
+  color: #3F6B52;
+}
+html.dark .u3 .xp5-card-facts .xp5-card-state.is-free {
+  background: rgba(127, 174, 143, 0.16);
+  color: #93C6A4;
+}
+
+.u3 .xp5-sheet .xp5-cards .xp5-card {
+  flex: 0 0 calc(100% - 34px);
+  width: calc(100% - 34px);
+}
+.u3 .xp5.is-list .xp5-cards .xp5-card {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+/* ---------- 10 · Fiche coach : en-tête opaque, prix, avis ---------- */
+
+.u3 .xp6-topbar {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: calc(54px + env(safe-area-inset-top));
+  padding: calc(7px + env(safe-area-inset-top)) 16px 7px;
+  background: var(--u3-bg);
+  border-bottom: 1px solid var(--u3-line);
+}
+.u3 .xp6-topbar .xp6-back {
+  position: relative;
+  top: auto;
+  left: auto;
+  z-index: 1;
+  width: 38px;
+  height: 38px;
+  background: var(--u3-surface);
+  border: 1px solid var(--u3-line);
+  color: var(--u3-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html:not(.dark) .u3 .xp6-topbar .xp6-back {
+  background: var(--u3-surface);
+  border: 1px solid var(--u3-line);
+  color: var(--u3-ink);
+}
+/* La fiche coach reste une surface sombre dans les deux thèmes. */
+.u3 .xp6-profile {
+  --ev-primary-bg: #EDEAF6;
+  --ev-primary-ink: #111115;
+}
+
+.u3 .xp6-id .xp6-price {
+  margin: 8px 0 0;
+  color: var(--u3-ink);
+  font-family: var(--u3-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.u3 .xp6-review-date {
+  display: block;
+  margin-top: 6px;
+  color: var(--u3-dim);
+  font-size: 9.5px;
+}
+
+.u3 .xp6-all-programs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  border: 1px solid var(--u3-line-2);
+  border-radius: 14px;
+  background: var(--u3-surface);
+  color: var(--u3-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.u3 .xp6-all-programs:hover { background: var(--u3-surface-2); }
+
+/* ---------- 11 · Agenda : une seule ligne de séance ---------- */
+
+.c2-phone .ag-row,
+.c2-phone .ag-row.is-booked,
+.c2-phone .ag-row.is-free,
+.c2-phone .ag-row.is-busy,
+.c2-phone .ag-row.is-blocked {
+  padding-left: 12px;
+  border: 1px solid var(--c2-line);
+  background: var(--c2-surface);
+  opacity: 1;
+}
+.c2-phone .ag-row.is-booked::before { display: none; }
+.c2-phone .ag-row.is-blocked { background: var(--c2-surface-2); }
+
+/* ---------- 12 · Clients : l'alerte domine, dates et statut en petit ---------- */
+
+.c2-phone .c2-client-alert {
+  margin-top: 4px;
+  padding: 0;
+  background: none;
+  color: var(--c2-ink);
+  font-size: 12px;
+  font-weight: 550;
+}
+.c2-phone .c2-client-alert strong { font-weight: 650; }
+.c2-phone .c2-client .c2-tone,
+.c2-phone .c2-member .c2-tone,
+.c2-phone .c2-client-alert .c2-tone,
+.c2-phone .c2-client .c2-tone.is-risk,
+.c2-phone .c2-client .c2-tone.is-warn,
+.c2-phone .c2-client .c2-tone.is-watch,
+.c2-phone .c2-member .c2-tone.is-risk,
+.c2-phone .c2-member .c2-tone.is-warn,
+.c2-phone .c2-member .c2-tone.is-watch,
+.c2-phone .c2-client-alert .c2-tone.is-risk,
+.c2-phone .c2-client-alert .c2-tone.is-warn,
+.c2-phone .c2-client-alert .c2-tone.is-watch {
+  width: 6px;
+  height: 6px;
+  background: var(--c2-amber) !important;
+}
+.c2-phone .c2-client-top em,
+.c2-phone .c2-client-status,
+.c2-phone .c2-client-foot {
+  color: var(--c2-dim);
+  font-size: 8.5px;
+  font-weight: 400;
+}
+
+/* ---------- 13 · Profil coach : champs, badge et sortie ---------- */
+
+.c2-phone .c2-bio textarea {
+  field-sizing: content;
+  width: 100%;
+  min-height: 150px;
+  height: auto;
+  max-height: none;
+  padding: 12px;
+  overflow: hidden;
+  resize: none;
+  border: 1px solid var(--c2-line-strong);
+  border-radius: 12px;
+  background: var(--c2-field, var(--c2-surface-2));
+  color: var(--c2-ink);
+  line-height: 1.5;
+}
+.c2-phone .c2-photo-badge {
+  background: var(--c2-surface-2);
+  border: 1px solid var(--c2-line-strong);
+  color: var(--c2-ink);
+  box-shadow: none;
+}
+.c2-phone .c2-page > .c2-quit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 22px;
+  padding: 0 16px;
+  border: 1px solid var(--c2-line-strong);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--c2-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- 14 · Confirmation : moins de vide, contenu remonté ---------- */
+
+.u3 .u3-confirm-body {
+  padding-top: 28px;
+}
+.u3 .u3-confirm-icon { margin-bottom: 4px; }
+.u3 .u3-confirm-body h1 { margin: 8px 0 14px; }
+.u3 .u3-confirm-card { margin-top: 2px; }
+.u3 .u3-confirm-note { margin-top: 16px; }
+
+/* ---------- 15 · Paiement : trois lignes et carte réelle ---------- */
+
+.u3 .u3-card-row.is-add {
+  width: 100%;
+  text-align: left;
+  color: var(--u3-ink);
+}
+.u3 .u3-card-row.is-add > svg { flex: none; color: var(--u3-dim); }
+.u3 .u3-card-edit {
+  border: 0;
+  background: none;
+  color: var(--u3-grad-b);
+  font-size: 11px;
+  font-weight: 550;
+}
+.u3 .u3-card-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 8px;
+  margin-top: 10px;
+}
+.u3 .u3-card-form label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.u3 .u3-card-form label > span { color: var(--u3-dim); font-size: 9.5px; }
+.u3 .u3-card-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 11px;
+  border: 1px solid var(--u3-line-2);
+  border-radius: 11px;
+  background: var(--u3-field);
+  color: var(--u3-ink);
+  font-size: 12px;
+}
+.u3 .u3-card-form .u3-btn {
+  grid-column: 1 / -1;
+  min-height: 40px;
+  font-size: 11.5px;
+}
+.u3 .u3-pay-lines {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--u3-line);
+}
+.u3 .u3-pay-lines > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  color: var(--u3-muted);
+  font-size: 12.5px;
+}
+.u3 .u3-pay-lines strong {
+  color: var(--u3-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.u3 .u3-pay-lines .is-total {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--u3-line);
+  color: var(--u3-ink);
+  font-size: 13.5px;
+}
+.u3 .u3-pay-lines .is-total strong { font-size: 18px; font-weight: 700; }
+
+/* ---------- 16 · EVA : bloc centré et titre dégradé ---------- */
+
+.evl:not(.is-chat) .evl-body {
+  display: flex;
+  flex-direction: column;
+}
+.evl:not(.is-chat) .evl-hero {
+  width: 100%;
+  margin: auto;
+}
+.evl .evl-hero-title {
+  background: linear-gradient(100deg, #F7A8B8 0%, #B69CFF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+html:not(.dark) .evl .evl-hero-title {
+  background: linear-gradient(100deg, #C24E6C 0%, #5B34C7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* ---------- 17 · Chiffres : euro sur la ligne du montant ---------- */
+
+.c2-phone .c2-money-value,
+.c2-phone .c2-balance-amount,
+.c2-phone .c2-goal-amount,
+.c2-phone .c2-biz-secondary strong,
+.c2-phone .c2-fin-group strong,
+.c2-phone .c2-transparency strong,
+.u3 .u3-price,
+.u3 .xp5-card-price,
+.u3 .xp6-footer-price strong,
+.u3 .v4-detail-value {
+  font-variant-numeric: tabular-nums;
+}
+.c2-phone .c2-biz-secondary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.c2-phone .c2-biz-secondary > div {
+  min-width: 0;
+  width: 100%;
+}
+.c2-phone .c2-biz-secondary strong { white-space: nowrap; }
+
+.c2-phone .c2-price-row span {
+  font-size: 17px;
+  color: var(--c2-ink);
+}
+.c2-phone .c2-price-row span em {
+  font-size: 11px;
+  color: var(--c2-muted);
+}

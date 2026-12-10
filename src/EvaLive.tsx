@@ -60,7 +60,7 @@ function evaAnswer(input: string, hasPastSession = true): { text: string; chips?
   if (/synth|bilan|résumé|resume/.test(t)) {
     return {
       text:
-        'Votre dernière séance de renforcement (45 min) est prête : 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12. Je peux l’ajouter à votre carnet ou vous proposer un coach pour la relire.',
+        'Votre dernière séance de renforcement (1 h) est prête : 3 séries de squats, 2 de fentes, 1 gainage. Énergie 4/5, sommeil 7 h 12. Je peux l’ajouter à votre carnet ou vous proposer un coach pour la relire.',
       chips: [
         { label: 'Ajouter à mon carnet', act: 'addJournal' },
         { label: 'Un coach pour la relire', act: 'explorer' },

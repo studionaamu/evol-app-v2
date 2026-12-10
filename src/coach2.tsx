@@ -119,9 +119,15 @@ const INITIAL_CONTENTS: Content[] = [
 
 const BUSINESS = {
   pending: 65,
-  nextPayout: 1989,
   unpaidSessions: 4,
   quarterGoal: 7500,
+}
+
+/* Un seul format de montant : espace insécable pour les milliers,
+   virgule pour les décimales, euro sur la même ligne de base. */
+const EURO_FORMAT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
+function formatEuro(value: number) {
+  return `${EURO_FORMAT.format(value)}\u00A0€`
 }
 
 type BusinessPeriod = 'month' | 'quarter' | 'year'
@@ -183,7 +189,7 @@ const ALERT_DETAILS: Record<StudentId, { cause: string; action: AlertAction; lab
 }
 
 const AI_SUMMARIES = [
-  { id: 'alex', name: 'Alex', context: 'Séance du lundi 8 juin · 45 min', title: 'Mobilité en progrès, charge à contenir', bars: [72, 58, 84], validated: false },
+  { id: 'alex', name: 'Alex', context: 'Séance du lundi 8 juin · 1 h', title: 'Mobilité en progrès, charge à contenir', bars: [72, 58, 84], validated: false },
   { id: 'sofia', name: 'Sofia', context: 'Séance du mercredi 10 juin · 60 min', title: 'Dos plus libre, régularité fragile', bars: [64, 46, 58], validated: false },
   { id: 'groupe', name: 'Groupe Force', context: 'Séance du mercredi 10 juin · 60 min', title: 'Bon rythme, deux élèves à ménager', bars: [81, 70, 76], validated: false },
 ] as const
@@ -339,7 +345,7 @@ export function CoachV2({ onExit }: {
   const callTarget = call
     ? call.id === 'group'
       ? { name: GROUP.name, first: 'le groupe', photo: '', initials: '3', time: call.time, meta: GROUP.meta }
-      : { ...STUDENTS[call.id], time: call.time, meta: 'Visio · 45 min · Mobilité' }
+      : { ...STUDENTS[call.id], time: call.time, meta: 'Visio · 1 h · Mobilité' }
     : null
 
   useEffect(() => {
@@ -642,7 +648,7 @@ export function CoachV2({ onExit }: {
           contents={contents}
           price={priceValue}
           onOpenClients={filter => { setClientFilter(filter); goTab('clients') }}
-          onWithdraw={() => { haptic('success'); setToast(`Versement de ${BUSINESS.nextPayout.toLocaleString('fr-FR')} € programmé.`) }}
+          onWithdraw={() => { haptic('success'); setToast(`Versement de ${formatEuro(netOf(BUSINESS_PERIODS.month.revenue) + BUSINESS.pending)} programmé.`) }}
           onRemind={() => setToast('Relance envoyée par EVA.')}
         />
       )}
@@ -1007,7 +1013,7 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
           <div className="c2-preview-body">
             <p className="c2-preview-bio">{bio}</p>
             <div className="c2-preview-meta">
-              <span>{price} € <em>/ séance</em></span>
+              <span>{formatEuro(Number(price) || 0)} <em>/ séance</em></span>
               <span>{languages}</span>
               <span>{format}</span>
             </div>
@@ -1023,7 +1029,7 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
                 {programs.slice(0, 4).map(p => (
                   <div key={p.id}>
                     <span>{p.title}<em>{p.meta}</em></span>
-                    <strong>{p.free ? 'Offert' : `${p.price} €`}</strong>
+                    <strong>{p.free ? 'Offert' : formatEuro(p.price)}</strong>
                   </div>
                 ))}
               </div>
@@ -1058,7 +1064,7 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
       <main className="c2-scroll c2-page c2-profile">
         <header className="c2-profile-head">
           <div>
-            <h1>Votre vitrine.</h1>
+            <h1>Profil</h1>
             <p className="c2-page-sub">Ce que vos élèves voient de vous, et vos réglages.</p>
           </div>
           {published
@@ -1089,6 +1095,7 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
               maxLength={800}
               rows={6}
               onChange={e => setBio(e.target.value)}
+              onInput={e => { const el = e.currentTarget; el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` }}
               placeholder="Votre approche, votre expérience, votre cadre. 600 à 800 caractères."
             />
           </label>
@@ -1096,7 +1103,7 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
           <div className="c2-fiche-grid">
             <label className="c2-bio c2-fiche-field">
               <span className="c2-field-label">Description longue <em>{longBio.length} / 800</em></span>
-              <textarea value={longBio} maxLength={800} rows={5} onChange={e => setLongBio(e.target.value)} placeholder="Déroulez votre méthode, vos séances et votre cadre." />
+              <textarea value={longBio} maxLength={800} rows={5} onChange={e => setLongBio(e.target.value)} onInput={e => { const el = e.currentTarget; el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` }} placeholder="Déroulez votre méthode, vos séances et votre cadre." />
             </label>
             <label className="c2-bio c2-fiche-field">
               <span className="c2-field-label">Vidéo de présentation · 30 s</span>
@@ -1242,6 +1249,11 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
           </section>
         )}
 
+        {published && (
+          <button type="button" className="c2-quit" onClick={onExit}>
+            Quitter l’espace coach
+          </button>
+        )}
       </main>
 
       <div className="c2-actionbar c2-savebar">
@@ -1259,9 +1271,6 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
                 ? 'Votre profil devient visible dès la publication.'
                 : 'Ajoutez une bio, une spécialité et un tarif pour publier.'}
         </p>
-        {published && (
-          <button type="button" className="c2-quit" onClick={onExit}>Quitter l’espace coach</button>
-        )}
       </div>
     </div>
   )
@@ -1348,7 +1357,7 @@ function HomeScreen({ booking, photo, unreadCount, onMessages, validated, callPh
             </span>
             <div className="c2-today-copy">
               <h2>Alex Martin</h2>
-              <p>{nextSessionWhen()} · 09:00 · Visio · 45 min</p>
+              <p>{nextSessionWhen()} · 09:00 · Visio · 1 h</p>
             </div>
           </div>
           <p className="c2-today-note">
@@ -1394,7 +1403,7 @@ function HomeScreen({ booking, photo, unreadCount, onMessages, validated, callPh
             <span>
               <em>NOUVELLE RÉSERVATION</em>
               <strong>Alex · {fullDate(booking.date)} · {booking.time}</strong>
-              <span>{BOOKING_MODALITY[booking.modality]} · {BOOKING_FORMAT[booking.format]} · {booking.price} €</span>
+              <span>{BOOKING_MODALITY[booking.modality]} · {BOOKING_FORMAT[booking.format]} · {formatEuro(booking.price)}</span>
             </span>
             <Icon name="chevron-right" size={16} />
           </button>
@@ -1871,52 +1880,6 @@ function ClientsScreen({ scope, setScope, filter, setFilter, share, callPhase, o
    9 · Business
    ============================================================ */
 
-function BusinessCurve({ period }: { period: BusinessPeriod }) {
-  const data = BUSINESS_PERIODS[period]
-  const days = Array.from({ length: 30 }, (_, i) => Math.round((data.revenue / 30) * (0.62 + 0.55 * Math.abs(Math.sin((i + 2) * 0.72)))))
-  const prevDays = days.map(v => Math.round(v * 0.92))
-  const all = [...days, ...prevDays]
-  const max = Math.max(...all)
-  const min = Math.min(...all) * 0.72
-  const xy = (value: number, i: number, list: number[]) => {
-    const x = 6 + (i / Math.max(1, list.length - 1)) * 288
-    const y = 92 - ((value - min) / Math.max(1, max - min)) * 78
-    return [x, y] as const
-  }
-  const line = (list: number[]) => list.map((v, i) => {
-    const [x, y] = xy(v, i, list)
-    return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`
-  }).join(' ')
-  const area = `${line(days)} L294 98 L6 98 Z`
-
-  return (
-    <div className="c2-curve">
-      <svg viewBox="0 0 300 104" role="img" aria-label={`Revenus ${data.label}, comparés à la période précédente`}>
-        <defs>
-          <linearGradient id="c2-curve-line" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="var(--c2-accent)" />
-            <stop offset="100%" stopColor="var(--c2-accent)" stopOpacity="0.42" />
-          </linearGradient>
-        </defs>
-        <path d={area} className="c2-curve-area" />
-        <path d={line(prevDays)} className="c2-curve-prev" fill="none" strokeWidth="1.4" strokeDasharray="4 5" strokeLinecap="round" />
-        <path d={line(days)} className="c2-curve-now" fill="none" stroke="url(#c2-curve-line)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-        {days.map((v, i) => {
-          const [x, y] = xy(v, i, days)
-          return i === days.length - 1 ? <circle key={i} cx={x} cy={y} r={3.4} className="c2-curve-dot" /> : null
-        })}
-      </svg>
-      <div className="c2-curve-labels">
-        {['J-30', 'J-20', 'J-10', 'Aujourd’hui'].map(label => <span key={label}>{label}</span>)}
-      </div>
-      <div className="c2-curve-legend">
-        <span><i /> Cette période</span>
-        <span><i className="is-prev" /> Période précédente</span>
-      </div>
-    </div>
-  )
-}
-
 const COMMISSION_RATE = 0.2
 
 function netOf(value: number) { return Math.round(value * (1 - COMMISSION_RATE)) }
@@ -1952,10 +1915,6 @@ function BusinessBars({ period }: { period: BusinessPeriod }) {
         <line x1="0" x2="300" y1={prevY} y2={prevY} className="c2-prev-line" />
       </svg>
       <div className="c2-biz-bars-labels"><span>30 jours</span><span>Aujourd’hui</span></div>
-      <div className="c2-curve-legend">
-        <span><i /> Cette période</span>
-        <span><i className="is-prev" /> Période précédente</span>
-      </div>
     </div>
   )
 }
@@ -1989,8 +1948,9 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
   const goalPct = Math.round((monthNet / goal) * 100)
   const sessionsLeft = Math.max(0, Math.ceil((goal - monthNet) / BUSINESS_PERIODS.month.basket))
   const hasHistory = data.sessions > 0 && data.revenue > 0
-  const balance = BUSINESS.nextPayout
-  const balanceLabel = balance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  /* Une seule source : le net payé plus ce qui est encore en attente. */
+  const balance = monthNet + BUSINESS.pending
+  const balanceLabel = formatEuro(balance)
   const programs = contents.filter(c => c.price > 0).slice(0, 3)
   const cancelled = Math.max(1, Math.round(data.sessions * 0.06))
   const noShows = Math.max(1, Math.round(data.sessions * 0.03))
@@ -2016,7 +1976,7 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
     <div className="c2-screen">
       <main className="c2-scroll c2-page c2-business">
         <header className="c2-page-head c2-business-head">
-          <h1>Votre activité.</h1>
+          <h1>Business</h1>
           <p>Ce que vous encaissez, ce qui arrive, ce qui reste à faire.</p>
         </header>
 
@@ -2041,15 +2001,14 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
                 <span className="c2-eyebrow">REVENU NET · {dataLabel.toUpperCase()}</span>
                 <span className="c2-biz-compare">{data.comparison}</span>
               </div>
-              <strong className="c2-money-value">{net.toLocaleString('fr-FR')} <em>€</em></strong>
-              <p className="c2-biz-compare-note">Brut {data.revenue.toLocaleString('fr-FR')} € · commission EVOL {Math.round(data.revenue * COMMISSION_RATE).toLocaleString('fr-FR')} € · net {net.toLocaleString('fr-FR')} €</p>
-              <BusinessCurve period={period} />
-              <p className="c2-biz-net-note">Période précédente · {previousNet.toLocaleString('fr-FR')} € nets</p>
+              <strong className="c2-money-value">{formatEuro(net)}</strong>
+              <p className="c2-biz-compare-note">Brut {formatEuro(data.revenue)} · commission EVOL {formatEuro(Math.round(data.revenue * COMMISSION_RATE))} · net {formatEuro(net)}</p>
+              <p className="c2-biz-net-note">Période précédente · {formatEuro(previousNet)} nets</p>
             </section>
 
             <section className="c2-balance-card" aria-label="Solde à recevoir">
               <span className="c2-balance-label">Solde à recevoir</span>
-              <strong className="c2-balance-amount">{balanceLabel} €</strong>
+              <strong className="c2-balance-amount">{balanceLabel}</strong>
               <p className="c2-balance-detail">{BUSINESS.unpaidSessions} séances terminées non versées</p>
               <p className="c2-balance-date">Prochain versement automatique : {payoutLabel()}</p>
               <button
@@ -2068,16 +2027,16 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
                   onWithdraw()
                 }}
               >
-                {withdrawRequested ? `Versement en cours${withdrawDate ? ` · ${withdrawDate}` : ''}` : `Demander le versement de ${balanceLabel} €`}
+                {withdrawRequested ? `Versement en cours${withdrawDate ? ` · ${withdrawDate}` : ''}` : `Demander le versement de ${balanceLabel}`}
               </button>
               <p className="c2-balance-note">Versé sur ton compte sous 3 jours ouvrés.</p>
             </section>
 
             <section className="c2-biz-secondary" aria-label="Chiffres secondaires">
-              <div><span>À venir</span><strong>{BUSINESS.pending} €</strong><em>en attente</em></div>
-              <div><span>Prochain versement</span><strong>{BUSINESS.nextPayout.toLocaleString('fr-FR')} €</strong><em>{payoutLabel()}</em></div>
+              <div><span>À venir</span><strong>{formatEuro(BUSINESS.pending)}</strong><em>en attente</em></div>
+              <div><span>Prochain versement</span><strong>{formatEuro(balance)}</strong><em>{payoutLabel()}</em></div>
               <div><span>Remplissage</span><strong>{data.fill} %</strong><em>du planning</em></div>
-              <div><span>Panier moyen</span><strong>{data.basket} €</strong><em>par séance</em></div>
+              <div><span>Panier moyen</span><strong>{formatEuro(data.basket)}</strong><em>par séance</em></div>
             </section>
 
             <section className="c2-biz-card" aria-label="Revenus 30 jours">
@@ -2093,11 +2052,11 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
                 <div className="is-pending"><strong>{noShows}</strong><span>absences</span></div>
               </div>
               <div className="c2-biz-programs">
-                <span className="c2-biz-subtitle">Top 3 des programmes</span>
+                <span className="c2-biz-subtitle">Meilleurs programmes</span>
                 {programs.length === 0 ? (
                   <p className="c2-biz-empty-line">Aucun programme publié pour l’instant.</p>
                 ) : programs.map((p, i) => (
-                  <div key={p.id}><strong>{i + 1}. {p.title}</strong><span>{p.price * 3} €</span></div>
+                  <div key={p.id}><strong>{i + 1}. {p.title}</strong><span>{formatEuro(p.price * 3)}</span></div>
                 ))}
               </div>
             </section>
@@ -2114,7 +2073,6 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
             </section>
 
             <section className="c2-biz-card c2-biz-eva" aria-label="EVA et comptes rendus">
-              <span className="c2-biz-eva-ico"><Icon name="sparkle" size={17} /></span>
               <div>
                 <strong>3 comptes rendus prêts, 2 h économisées ce mois.</strong>
                 <p>2 à valider · délai moyen d’envoi : 18 min.</p>
@@ -2124,7 +2082,7 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
 
             <section className="c2-biz-card" aria-label="Objectif du mois">
               <div className="c2-biz-card-head"><h2>Objectif du mois</h2><span>{goalPct} %</span></div>
-              <strong className="c2-goal-amount">{monthNet.toLocaleString('fr-FR')} € / {goal.toLocaleString('fr-FR')} €</strong>
+              <strong className="c2-goal-amount">{formatEuro(monthNet)} / {formatEuro(goal)}</strong>
               <div className="c2-goal-track" aria-hidden="true"><i style={{ width: `${Math.min(100, goalPct)}%` }} /></div>
               <p>{sessionsLeft} séance{sessionsLeft > 1 ? 's' : ''} pour atteindre l’objectif.</p>
             </section>
@@ -2133,9 +2091,9 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
               <div className="c2-biz-card-head"><h2>Détail financier</h2><button type="button" className="c2-link-btn" onClick={exportCsv}>Export CSV</button></div>
               <div className="c2-fin-group">
                 <span className="c2-biz-subtitle">Paiements</span>
-                <div><span>Payé</span><strong>{net.toLocaleString('fr-FR')} €</strong></div>
-                <div><span>En attente</span><strong>{BUSINESS.pending} €</strong></div>
-                <div><span>Remboursé</span><strong>0 €</strong></div>
+                <div><span>Payé</span><strong>{formatEuro(net)}</strong></div>
+                <div><span>En attente</span><strong>{formatEuro(BUSINESS.pending)}</strong></div>
+                <div><span>Remboursé</span><strong>{formatEuro(0)}</strong></div>
               </div>
               <div className="c2-fin-group">
                 <span className="c2-biz-subtitle">Factures</span>
@@ -2145,23 +2103,23 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
               </div>
               <div className="c2-fin-group">
                 <span className="c2-biz-subtitle">Versements</span>
-                <div><span>Prochain</span><strong>{BUSINESS.nextPayout.toLocaleString('fr-FR')} € · {payoutLabel()}</strong></div>
-                <div><span>Dernier</span><strong>1 820 € · le 5</strong></div>
+                <div><span>Prochain</span><strong>{formatEuro(balance)} · {payoutLabel()}</strong></div>
+                <div><span>Dernier</span><strong>{formatEuro(1820)} · 5 décembre</strong></div>
               </div>
             </section>
 
             <section className="c2-biz-card c2-transparency" aria-label="Transparence des prix">
               <div className="c2-biz-card-head"><h2>Transparence</h2><span>Par séance</span></div>
-              <div><span>Prix élève</span><strong>{price} €</strong></div>
-              <div><span>Commission EVOL · 20 %</span><strong>{commission} €</strong></div>
-              <div><span>Net coach</span><strong>{sessionNet} €</strong></div>
+              <div><span>Prix élève</span><strong>{formatEuro(price)}</strong></div>
+              <div><span>Commission EVOL · 20 %</span><strong>{formatEuro(commission)}</strong></div>
+              <div><span>Net coach</span><strong>{formatEuro(sessionNet)}</strong></div>
             </section>
 
             <section className="c2-biz-actions" aria-label="Paiements en attente">
               <div className="c2-pending-top">
                 <span className="c2-pending-ico"><Icon name="clock" size={16} /></span>
                 <div><strong>Leïla B. · paiement en attente</strong><em>EVA a préparé la relance.</em></div>
-                <span className="c2-tag is-pending">{BUSINESS.pending} €</span>
+                <span className="c2-tag is-pending">{formatEuro(BUSINESS.pending)}</span>
               </div>
               <button type="button" className="c2-link-btn" disabled={reminded} onClick={() => { setReminded(true); onRemind() }}>
                 {reminded ? 'Relance envoyée' : 'Relancer'}
@@ -2228,7 +2186,7 @@ function ContentsScreen({ contents, filter, setFilter, freeUsed, onToggle, onNew
           {filtered.map(c => (
             <article key={c.id} className="c2-content">
               <div className="c2-content-main">
-                <span className="c2-content-kicker">{c.kind} · {c.free ? 'Gratuit' : `${c.price} €`}</span>
+                <span className="c2-content-kicker">{c.kind} · {c.free ? 'Gratuit' : formatEuro(c.price)}</span>
                 <strong>{c.title}</strong>
                 <em>{c.meta}</em>
               </div>
@@ -2570,7 +2528,7 @@ function EvaSheet({ price, done, synthDone, onValidate, onOpenAdmin, onClose }: 
                 </div>
               </div>
             )}
-            <p className="c2-eva-control">Vous touchez {price - Math.round(price * 0.2)} € nets sur une séance à {price} €. EVOL prélève {Math.round(price * 0.2)} € de commission, déjà incluse dans le prix élève.</p>
+            <p className="c2-eva-control">Vous touchez {formatEuro(price - Math.round(price * 0.2))} nets sur une séance à {formatEuro(price)}. EVOL prélève {formatEuro(Math.round(price * 0.2))} de commission, déjà incluse dans le prix élève.</p>
           </article>
         ) : (
           <div className="c2-eva-one">

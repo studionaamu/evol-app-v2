@@ -30,7 +30,8 @@ function spreadPins(map: L.Map, entries: PinEntry[]) {
       const angle = step * 2.39996
       const x = base.x + Math.cos(angle) * radius
       const y = base.y + Math.sin(angle) * radius * 0.72
-      const inside = x >= 58 && x <= size.x - 58 && y >= 130 && y <= size.y - 190
+      /* 124 px de large : 62 px de rayon + 16 px de marge de carte. */
+      const inside = x >= 78 && x <= size.x - 78 && y >= 150 && y <= size.y - 200
       const free = placed.every(other => Math.hypot(other.x - x, other.y - y) >= 96)
       if (inside && free) { point = { x, y }; break }
     }

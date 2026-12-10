@@ -201,6 +201,13 @@ export function Icon({ name, size = 22, strokeWidth = 1.5, filled = false }: {
           <path d="M3 12h4l2.5-6 5 12 2.5-6h4" />
         </svg>
       )
+    case 'trend-up':
+      return (
+        <svg {...common}>
+          <path d="M3 17l5.5-5.5 3.5 3.5L20 7" />
+          <path d="M15 7h5v5" />
+        </svg>
+      )
     case 'watch':
       return (
         <svg {...common}>
