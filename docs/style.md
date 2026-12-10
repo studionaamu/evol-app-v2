@@ -13,6 +13,24 @@ Ces règles s’appliquent à tous les écrans. La couche finale est dans `src/r
 - Ne jamais ajouter un dégradé local, un lavis de couleur ou un halo derrière une carte.
 - Les feuilles, barres et champs utilisent la même matière, avec un rayon adapté à leur taille.
 
+## Couches flottantes
+
+Trois niveaux de surface, jamais mélangés :
+
+1. Le fond de page : le dégradé nacré, presque uni.
+2. Les cartes dans la page : la surface de verre translucide. Elles sont seules sur le fond.
+3. Tout ce qui flotte au-dessus du contenu : opaque, sans flou.
+
+Sont opaques : feuilles du bas, menus d’actions, confirmations, sélecteurs de date et de créneau, filtres, avis, paiement, barre du bas et en-têtes collants.
+
+- Sombre : `#14141B`. Clair : `#FFFFFF`.
+- Voile sur le reste de l’écran : `rgba(0, 0, 0, 0.55)` en sombre, `rgba(10, 10, 20, 0.35)` en clair. Le contenu derrière disparaît.
+- Ombre neutre large : `0 24px 64px rgba(0, 0, 0, 0.35)`. Aucune bordure.
+- Rayon `28px` sur les feuilles, `20px` sur les menus et les confirmations.
+- La poignée de préhension reste en haut des feuilles.
+
+La définition unique est dans `src/surfaces.css`, importé en dernier. Ne jamais rendre translucide une couche qui couvre du contenu.
+
 ## Bordures
 
 - Aucune bordure pleine de 1 px, ni grise, ni blanche, ni colorée.
