@@ -3835,3 +3835,22 @@ html.dark {
   --ev-c-1614: var(--ev-muted);
   --ev-c-1615: var(--ev-edge);
 }
+
+/* ---------- Jetons de composant reliés aux familles ---------- */
+
+:root,
+html.dark {
+  --u3-bg: var(--ev-page);
+  --u3-bg-soft: var(--ev-card);
+  --u3-surface: var(--ev-card);
+  --u3-surface-2: var(--ev-card-2);
+  --u3-surface-3: var(--ev-card-2);
+  --u3-ink: var(--ev-ink);
+  --u3-muted: var(--ev-muted);
+  --u3-dim: var(--ev-dim);
+  --u3-line: var(--ev-edge);
+  --xp5-light: var(--ev-page);
+  --xp5-card: var(--ev-card);
+  --xp5-ink: var(--ev-ink);
+  --xp5-muted: var(--ev-muted);
+}

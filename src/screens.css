@@ -148,7 +148,7 @@ html body .u3 .xp6-content h1 {
 /* Une seule couleur d'accent, sur l'état seulement. */
 html body .tab-page :is(.btn-primary, .tab.on, .chip.on, .seg button.on) {
   background: var(--ev-accent) !important;
-  color: var(--ev-primary-ink, #111115) !important;
+  color: var(--ev-primary-ink, var(--ev-ink)) !important;
   box-shadow: none !important;
 }
 

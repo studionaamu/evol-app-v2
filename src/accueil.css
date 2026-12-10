@@ -195,7 +195,7 @@ html body .u3 .hm-presence {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #3FBF7F;
+  background: var(--ev-success);
 }
 
 /* ---------- 3 · Ligne coach : photo, nom, spécialité, méta, prix ---------- */

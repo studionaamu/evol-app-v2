@@ -7,15 +7,15 @@
 /* ---------- Connexion : un seul bloc, aucun trou ---------- */
 
 html body .welcome-v4 {
-  --auth-ink: #111115;
-  --auth-muted: #5E5E68;
-  --auth-field: #F7F7FA;
+  --auth-ink: var(--ev-ink);
+  --auth-muted: var(--ev-muted);
+  --auth-field: var(--ev-card-2);
 }
 
 html.dark .welcome-v4 {
-  --auth-ink: #F4F4F7;
-  --auth-muted: #A0A0B5;
-  --auth-field: #1C1C25;
+  --auth-ink: var(--ev-ink);
+  --auth-muted: var(--ev-muted);
+  --auth-field: var(--ev-card-2);
 }
 
 html body .screen.auth.welcome-v4 .wv4-body {
@@ -190,11 +190,11 @@ html body .u3 .onb4-choice-chev { color: var(--u3-muted) !important; }
 html body .evl {
   background: var(--ev-page) !important;
   background-attachment: fixed !important;
-  color: var(--u3-ink, #F4F4F7);
+  color: var(--ev-ink);
 }
 
 html body .evl .evl-hero-title {
-  background: linear-gradient(100deg, #F7A8B8 0%, #B69CFF 100%) !important;
+  background: linear-gradient(100deg, var(--ev-danger) 0%, var(--ev-accent) 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   color: transparent !important;
@@ -210,18 +210,18 @@ html body .evl :is(.eva5-card, .evl-card, .eva5-action) {
 
 html body .evl :is(.eva5-action, .eva5-card-control) {
   background: var(--ev-card-2) !important;
-  color: var(--u3-ink, #F4F4F7) !important;
+  color: var(--ev-ink) !important;
 }
 
 html body .evl :is(input, textarea) {
   background: var(--ev-field) !important;
   border: 0 !important;
-  color: var(--u3-ink, #F4F4F7) !important;
+  color: var(--ev-ink) !important;
   box-shadow: none !important;
 }
 
 html body .evl :is(input, textarea)::placeholder {
-  color: var(--u3-muted, #A0A0B5) !important;
+  color: var(--ev-muted) !important;
   opacity: 1;
 }
 
