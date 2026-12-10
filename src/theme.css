@@ -3866,3 +3866,25 @@ html.dark {
 html.dark {
   --ev-page: #0B0B10;
 }
+
+/* ---------- Variantes de bouton ---------- */
+
+:root {
+  --btn-primary-bg: #6D3EAD;
+  --btn-primary-ink: #FFFFFF;
+  --btn-quiet-bg: #F7F7FA;
+  --btn-quiet-ink: #111115;
+  --btn-disabled-bg: #E4E4E7;
+  --btn-disabled-ink: #52525B;
+  --btn-focus: #6D3EAD;
+}
+
+html.dark {
+  --btn-primary-bg: #B49CFF;
+  --btn-primary-ink: #111115;
+  --btn-quiet-bg: #1C1C25;
+  --btn-quiet-ink: #F4F4F7;
+  --btn-disabled-bg: #2A2A34;
+  --btn-disabled-ink: #A0A0B5;
+  --btn-focus: #B49CFF;
+}

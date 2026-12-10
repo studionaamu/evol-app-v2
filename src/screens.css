@@ -93,9 +93,14 @@ html body .u3-sheet-backdrop {
   backdrop-filter: none !important;
 }
 
-/* Feuille : pas de sur-titre, titre à 30 px. */
+/* Feuille : pas de sur-titre, titre à 30 px.
+   Le profil coach garde ses sur-titres de 097c10d. */
 html body .u3-sheet .u3-eyebrow {
   display: none !important;
+}
+
+html body .u3 .xp6 .u3-sheet .u3-eyebrow {
+  display: block !important;
 }
 
 html body .u3-sheet :is(h1, h2) {
@@ -134,15 +139,13 @@ html body .u3 .xp6-id :is(span, em, p) {
 }
 
 html body .u3 .xp6 :is(.xp6-verify, .xp6-badge) {
-  border: 0 !important;
-  background: var(--ev-card-2) !important;
   color: var(--ev-ink) !important;
 }
 
-html body .u3 .xp6-content h1 {
-  font-size: 30px !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.02em !important;
+/* Profil coach : la composition de 097c10d reste intacte. */
+html body .u3 .xp6-profile .xp6-name {
+  font-size: 34px !important;
+  line-height: 1 !important;
 }
 
 /* Fiche coach : repli sur les initiales, jamais un rectangle vide. */
@@ -159,11 +162,6 @@ html body .u3 .xp6-photo-fallback {
   mask-image: none !important;
 }
 
-/* Fiche coach : le voile clair ne masque plus la photo. */
-html:not(.dark) body .u3 .xp6-veil {
-  background: linear-gradient(to bottom, transparent 0%, transparent 58%, var(--ev-page) 96%) !important;
-}
-
 /* Le bouton de fermeture d'une feuille reste cliquable au-dessus du contenu. */
 html body .u3 .u3-sheet-head .u3-icon-btn {
   position: relative;
@@ -172,10 +170,7 @@ html body .u3 .u3-sheet-head .u3-icon-btn {
 
 /* Avis : les actions de la section suivent le thème. */
 html body .u3 .xp6-all-programs {
-  background: var(--ev-card) !important;
   color: var(--ev-ink) !important;
-  border: 0 !important;
-  box-shadow: none !important;
 }
 
 /* La photo se pose sur le repli en initiales. */
@@ -189,16 +184,15 @@ html body .u3 .xp6-veil {
   z-index: 2 !important;
 }
 
-/* Avis : une colonne, jamais une carte coupée sur le côté. */
+/* Avis : le carrousel horizontal reste horizontal.
+   La première carte se cale au bord gauche, entière. */
 html body .u3 .xp6-reviews {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
-  overflow: visible !important;
+  scroll-padding-left: 0 !important;
+  scroll-snap-type: x proximity;
 }
 
 html body .u3 .xp6-review {
-  width: 100% !important;
+  scroll-snap-align: start;
 }
 
 /* Navigation : libellés petits, jamais au niveau d'un titre. */
@@ -223,8 +217,8 @@ html body .u3 :is(.u3-profile-head h1, .u3-profile-name, .u3-settings-head h1, .
   text-transform: none !important;
 }
 
-/* Champs et boutons sans contour plein, dans tout l'espace élève. */
-html body .u3 :is(input, textarea, select) {
+/* Champs sans contour plein, hors profil coach (composition 097c10d). */
+html body .u3 .u3-scroll:not(.xp6-scroll) :is(input, textarea, select) {
   border: 0 !important;
   background: var(--ev-field) !important;
   box-shadow: none !important;

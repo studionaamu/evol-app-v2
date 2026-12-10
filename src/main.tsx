@@ -15,6 +15,7 @@ import './accueil.css'
 import './theme.css'
 import './final.css'
 import './screens.css'
+import './buttons.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
