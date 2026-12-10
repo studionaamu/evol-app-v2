@@ -163,6 +163,8 @@ function uniqueFormats(slots: U3Slot[]): Modality[] {
   return [...new Set(slots.map(s => s.modality))]
 }
 
+const COACH_FALLBACK_PHOTO = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=500&q=80&auto=format&fit=crop'
+
 const U3_COACHES: U3Coach[] = [...XP_SEEDS, ...XP_PARIS_SEEDS].map(seed => {
   const formats = seed.formats as Modality[]
   const u3Slots: U3Slot[] = seed.slots.map((s, i) => ({
@@ -192,7 +194,7 @@ const U3_COACHES: U3Coach[] = [...XP_SEEDS, ...XP_PARIS_SEEDS].map(seed => {
     available: seed.available,
     initials: `${seed.firstName[0]}${seed.lastName[0]}`.toUpperCase(),
     hue: seed.hue,
-    photo: seed.photo,
+    photo: seed.photo || COACH_FALLBACK_PHOTO,
     bio: seed.bio,
     experience: [],
     students: 0,
@@ -265,7 +267,10 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
   const savedProfile = readCoacheeProfile()
   const [userName, setUserName] = useState(savedProfile?.name || (name && name !== 'Alex' ? name : ''))
   const [goal, setGoal] = useState('')
-  const [domains, setDomains] = useState<V3Domain[]>([])
+  const [domains, setDomains] = useState<V3Domain[]>(() => {
+    const saved = savedProfile?.domains ?? []
+    return saved.length > 0 ? saved as V3Domain[] : DOMAINS.map(d => d.id)
+  })
   const [healthConnected, setHealthConnected] = useState(false)
   const [explorerCategory, setExplorerCategory] = useState<'all' | XPCategory>('all')
   const [explorerFormat, setExplorerFormat] = useState<'all' | Modality>('all')
@@ -305,6 +310,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
   const longPressFired = useRef(false)
 
   const displayName = userName || name || 'Alex'
+  const memberSince = new Date(savedProfile?.createdAt ?? Date.now()).getFullYear()
   const currentBooking = coacheeBooking
 
   useEffect(() => {
@@ -312,6 +318,12 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
     const t = setTimeout(() => setNotice(null), 2800)
     return () => clearTimeout(t)
   }, [notice])
+
+  /* Les domaines sont la source unique de l’Évolution et du Profil. */
+  useEffect(() => {
+    if (!userName.trim()) return
+    saveCoacheeProfile({ domains })
+  }, [domains, userName])
 
   useEffect(() => {
     if (!paying || !coach || !slot) return
@@ -356,8 +368,8 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
     const finalName = userName.trim() || 'Alex'
     setName(finalName)
     setHealthConnected(health)
-    saveCoacheeProfile({ name: finalName, onboarded: true, step: 3, wantsCoach: destination === 'explorer' })
-    setStep('explorer')
+    saveCoacheeProfile({ name: finalName, onboarded: true, step: 3, wantsCoach: destination === 'explorer', domains })
+    setStep(destination === 'explorer' ? 'explorer' : 'home')
   }
 
   const toggleDomain = (id: V3Domain) => {
@@ -605,7 +617,6 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           onSetDomains={setDomains}
           onOpenDomain={key => setDomainOpen(key)}
           onOpenJournal={() => { haptic('light'); setStep('journal') }}
-          onHome={() => { haptic('light'); setStep('home') }}
         />
       )}
 
@@ -630,6 +641,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       {step === 'profile' && (
         <Profile
           name={displayName}
+          memberSince={memberSince}
           goal={goal}
           domains={domains}
           health={healthConnected}
@@ -935,15 +947,6 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
    1 · ONBOARDING
    ============================================================ */
 
-type HealthProvider = 'apple-health' | 'health-connect' | null
-
-function healthProvider(): HealthProvider {
-  if (typeof navigator === 'undefined') return null
-  if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) return 'apple-health'
-  if (/Android/i.test(navigator.userAgent)) return 'health-connect'
-  return null
-}
-
 const ONB_COACHES = COACHES.slice(0, 5)
 const ONB_POINTS = [
   { left: '50%', top: '15%' },
@@ -966,7 +969,7 @@ function Onboarding({
   onFinish: (destination: 'home' | 'explorer', health: boolean) => void
   onExit: () => void
 }) {
-  const [step, setStep] = useState(() => Math.min(3, Math.max(0, initialStep)))
+  const [step, setStep] = useState(() => Math.min(2, Math.max(0, initialStep)))
   const [wantsCoach, setWantsCoach] = useState<boolean | null>(initialWantsCoach)
   const onStepRef = useRef(onStep)
   onStepRef.current = onStep
@@ -974,72 +977,22 @@ function Onboarding({
   useEffect(() => {
     onStepRef.current?.(step, wantsCoach)
   }, [step, wantsCoach])
-  const [healthBusy, setHealthBusy] = useState(false)
-  const [healthReady, setHealthReady] = useState(false)
-  const [healthStatus, setHealthStatus] = useState('')
-  const healthTimer = useRef<number | null>(null)
-  const provider = healthProvider()
   const canContinue = name.trim().length > 0
 
-  useEffect(() => () => {
-    if (healthTimer.current) window.clearTimeout(healthTimer.current)
-  }, [])
+  const goBack = () => setStep(value => Math.max(0, value - 1))
 
-  /* Le dernier écran arrive sous le doigt : on laisse 320 ms avant d'accepter
-     un tap, pour qu'un appui sur l'écran précédent ne termine pas l'onboarding. */
-  useEffect(() => {
-    if (step !== 3) { setHealthReady(false); return }
-    const id = window.setTimeout(() => setHealthReady(true), 320)
-    return () => window.clearTimeout(id)
-  }, [step])
-
-  const cancelHealth = () => {
-    if (healthTimer.current) {
-      window.clearTimeout(healthTimer.current)
-      healthTimer.current = null
-    }
-    setHealthBusy(false)
-    setHealthStatus('')
-  }
-
-  const goBack = () => {
-    cancelHealth()
-    setStep(value => Math.max(0, value - 1))
-  }
-
-  const close = () => {
-    cancelHealth()
-    onExit()
-  }
+  const close = () => onExit()
 
   const pickCoach = (now: boolean) => {
     haptic('select')
     setWantsCoach(now)
-    setStep(3)
+    onFinish(now ? 'explorer' : 'home', false)
   }
 
   const nextFromName = () => {
     if (!canContinue) return
     haptic('select')
     setStep(1)
-  }
-
-  const activateHealth = () => {
-    if (healthBusy || !healthReady) return
-    haptic('light')
-    setHealthBusy(true)
-    setHealthStatus(
-      provider === 'apple-health'
-        ? 'Connexion à Apple Santé…'
-        : provider === 'health-connect'
-          ? 'Connexion à Health Connect…'
-          : 'Connexion sécurisée…'
-    )
-    // Maquette web : le pont natif appelle HealthKit (iOS) ou Health Connect (Android).
-    // Aucun stockage santé maison ; un refus système termine sans bloquer l’entrée.
-    healthTimer.current = window.setTimeout(() => {
-      onFinish(wantsCoach === true ? 'explorer' : 'home', true)
-    }, 750)
   }
 
   const nameWidth = `${Math.min(16, Math.max(7, name.length + 2))}ch`
@@ -1050,8 +1003,8 @@ function Onboarding({
         {step > 0
           ? <button type="button" className="onb4-nav" onClick={goBack} aria-label="Retour"><Icon name="chevron-left" size={19} /></button>
           : <span className="onb4-mark">EVOL</span>}
-        <div className="onb4-progress" role="group" aria-label={`Étape ${step + 1} sur 4`}>
-          {[0, 1, 2, 3].map(i => <i key={i} className={i <= step ? 'is-on' : ''} />)}
+        <div className="onb4-progress" role="group" aria-label={`Étape ${step + 1} sur 3`}>
+          {[0, 1, 2].map(i => <i key={i} className={i <= step ? 'is-on' : ''} />)}
         </div>
         <button type="button" className="onb4-nav is-close" onClick={close} aria-label="Fermer"><Icon name="close" size={17} /></button>
       </header>
@@ -1125,29 +1078,6 @@ function Onboarding({
         </main>
       )}
 
-      {step === 3 && (
-        <>
-          <main className="onb4-main onb4-main-health">
-            <div className="onb4-health">
-              <span className="onb4-health-icon"><Icon name="heart" size={18} /></span>
-              <h1 className="onb4-health-title">Vos données de santé</h1>
-              <p className="onb4-health-copy">Autorisez EVOL à lire votre sommeil et votre activité</p>
-              <p className="onb4-health-platforms">
-                <span>Apple Santé</span><i aria-hidden="true" /><span>Health Connect</span>
-              </p>
-            </div>
-          </main>
-          <footer className="onb4-foot">
-            <p className="onb4-health-status" role="status" aria-live="polite">{healthStatus}</p>
-            <div className="onb4-health-actions">
-              <button type="button" className="onb4-btn is-primary" onClick={activateHealth} disabled={healthBusy || !healthReady}>
-                {healthBusy ? 'Connexion…' : "Autoriser l'app Santé"}
-              </button>
-              <button type="button" className="onb4-btn is-secondary" onClick={() => onFinish(wantsCoach === true ? 'explorer' : 'home', false)} disabled={healthBusy || !healthReady}>Plus tard</button>
-            </div>
-          </footer>
-        </>
-      )}
     </div>
   )
 }
@@ -1213,10 +1143,6 @@ function useCountUp(target: number, duration = 300) {
 
   return value
 }
-
-const ACTIVITY_BARS = [9, 14, 11, 7, 8, 12, 16, 13, 10, 8, 9, 15, 18, 14, 11, 28, 21, 17, 13, 10, 8, 12, 16, 11]
-const ACTIVE_ACTIVITY_HOUR = 15
-const ACTIVITY_HOURS = [0, 6, 12, 18, 23]
 
 function Home({
   name, sessionBooking, sessionCoach, onExplore, onOpenEva,
@@ -1334,7 +1260,8 @@ function Home({
 
             <div className="hm-day-value">
               <span aria-hidden="true">{activityValue}</span>
-              <span className="hm-visually-hidden">69</span>
+              <span className="hm-day-unit" aria-hidden="true">/100</span>
+              <span className="hm-visually-hidden">{activityValue} sur 100</span>
             </div>
             <p className="hm-day-meta">
               <span>3 000 pas</span>
@@ -1342,22 +1269,6 @@ function Home({
               <span>2,3%</span>
             </p>
 
-            <div className="hm-day-band" aria-hidden="true">
-              <div className="hm-day-bars">
-                {ACTIVITY_BARS.map((height, hour) => (
-                  <span
-                    key={hour}
-                    className={'hm-day-bar' + (hour === ACTIVE_ACTIVITY_HOUR ? ' is-active' : '')}
-                    style={{ height: `${height}px` }}
-                  />
-                ))}
-              </div>
-              <div className="hm-day-hours">
-                {ACTIVITY_HOURS.map(hour => (
-                  <span key={hour} style={{ left: `${(hour / 23) * 100}%` }}>{hour}h</span>
-                ))}
-              </div>
-            </div>
           </article>
 
           <div className="hm-health-mini">
@@ -1629,14 +1540,13 @@ function entryOrigin(entry: JournalEntry): string {
   return 'Manuelle'
 }
 
-function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpenJournal, onHome }: {
+function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpenJournal }: {
   entries: JournalEntry[]
   coachIds: string[]
   domains: V3Domain[]
   onSetDomains: (ids: V3Domain[]) => void
   onOpenDomain: (key: HomeDomainKey) => void
   onOpenJournal: () => void
-  onHome: () => void
 }) {
   const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
@@ -1657,9 +1567,6 @@ function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpen
       <span className="u3-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll">
         <header className="u3-page-head ev-carnet-head">
-          <button type="button" className="u3-icon-btn" onClick={onHome} aria-label="Retour à l’accueil">
-            <Icon name="chevron-left" size={18} />
-          </button>
           <div>
             <span className="u3-eyebrow">VOTRE HISTOIRE</span>
             <h1>Évolution.</h1>
@@ -2058,9 +1965,10 @@ function MessagesScreen({ booking, coach, sent, onSend, onExplore }: {
 }
 
 function Profile({
-  name, goal, domains, health, theme, onName, onGoal, onToggleDomain, onToggleHealth, onOpenWeight, onExit,   onOpenSettings, onTheme, onExportData, onSubscription, onDeleteAccount,
+  name, memberSince, goal, domains, health, theme, onName, onGoal, onToggleDomain, onToggleHealth, onOpenWeight, onExit,   onOpenSettings, onTheme, onExportData, onSubscription, onDeleteAccount,
 }: {
   name: string
+  memberSince: number
   goal: string
   domains: V3Domain[]
   health: boolean
@@ -2081,7 +1989,7 @@ function Profile({
   const [notif, setNotif] = useState(true)
   const [units, setUnits] = useState<'Métrique' | 'Impérial'>('Métrique')
   const [language, setLanguage] = useState<'Français' | 'English'>('Français')
-  const [watch, setWatch] = useState(true)
+  const [healthOpen, setHealthOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const scroll = useTabScroll('profile')
 
@@ -2113,7 +2021,7 @@ function Profile({
           ) : (
             <div className="u3-profile-id">
               <h2>{name || 'Votre prénom'}</h2>
-              <p>Membre depuis 2024 · {goal ? `Objectif : ${goal.toLowerCase()}` : 'Objectif à définir'}</p>
+              <p>Membre depuis {memberSince} · {goal ? `Objectif : ${goal.toLowerCase()}` : 'Objectif à définir'}</p>
             </div>
           )}
         </section>
@@ -2154,9 +2062,9 @@ function Profile({
             </div>
           </div>
 
-          <button type="button" className="u3-setting-row" onClick={() => setWatch(v => !v)} aria-pressed={watch}>
+          <button type="button" className="u3-setting-row" onClick={() => setHealthOpen(true)} aria-pressed={health}>
             <span><Icon name="activity" size={15} /> Appareils et montres connectées</span>
-            <em>{watch ? 'Apple Watch · connectée' : 'Aucun appareil'}</em>
+            <em>{health ? 'Apple Watch · connectée' : 'Aucun appareil'}</em>
           </button>
           <button type="button" className="u3-setting-row" onClick={onOpenWeight}>
             <span><Icon name="scale" size={15} /> Poids & corps</span>
@@ -2190,7 +2098,7 @@ function Profile({
             <span><Icon name="lock" size={15} /> Données partagées avec les coachs</span>
             <em>Privé <Icon name="chevron-right" size={11} /></em>
           </button>
-          <button type="button" className="u3-setting-row" onClick={onToggleHealth} aria-pressed={health}>
+          <button type="button" className="u3-setting-row" onClick={() => setHealthOpen(true)} aria-pressed={health}>
             <span><Icon name="heart" size={15} /> Gérer mes données de santé</span>
             <em>{health ? 'Connectées' : 'Non connectées'}</em>
           </button>
@@ -2211,6 +2119,22 @@ function Profile({
           </button>
         </section>
       </main>
+
+      {healthOpen && (
+        <Sheet onClose={() => setHealthOpen(false)} label="Données de santé">
+          <SheetHead
+            eyebrow="CONFIDENTIALITÉ ET DONNÉES"
+            title={health ? 'Vos données de santé' : 'Connecter vos données de santé'}
+            onClose={() => setHealthOpen(false)}
+          />
+          <p className="u3-sheet-sub">EVOL lit votre sommeil et votre activité pour adapter vos recommandations. Ces données restent privées et vous pouvez les retirer à tout moment.</p>
+          <p className="u3-soft-note">Rien n’est partagé avec vos coachs sans votre accord.</p>
+          <button type="button" className="u3-btn u3-sheet-btn" onClick={() => { onToggleHealth(); setHealthOpen(false) }}>
+            {health ? 'Déconnecter mes données' : 'Autoriser la connexion'}
+          </button>
+          <button type="button" className="u3-quiet-link" onClick={() => setHealthOpen(false)}>Plus tard</button>
+        </Sheet>
+      )}
 
       {deleteOpen && (
         <DeleteAccountSheet
@@ -3170,7 +3094,18 @@ function Explorer({
                     className="xp5-card"
                     onClick={() => { haptic('select'); onOpenCoach(c) }}
                   >
-                    <span className="xp5-card-photo"><img src={c.photo} alt="" /></span>
+                    <span className="xp5-card-photo">
+                      <img
+                        src={c.photo}
+                        alt=""
+                        onError={e => {
+                          const img = e.currentTarget
+                          if (img.dataset.fallback === '1') return
+                          img.dataset.fallback = '1'
+                          img.src = COACH_FALLBACK_PHOTO
+                        }}
+                      />
+                    </span>
                     <span className="xp5-card-main">
                       <span className="xp5-card-name">
                         <strong>{firstName(c.name)}</strong>

@@ -12,6 +12,8 @@ export type CoacheeProfile = {
   onboarded: boolean
   step: number
   wantsCoach: boolean | null
+  createdAt: string
+  domains: string[]
 }
 
 export type CoachSetup = {
@@ -44,6 +46,10 @@ export function readCoacheeProfile(): CoacheeProfile | null {
     onboarded: saved.onboarded === true,
     step: typeof saved.step === 'number' ? saved.step : 0,
     wantsCoach: typeof saved.wantsCoach === 'boolean' ? saved.wantsCoach : null,
+    createdAt: typeof saved.createdAt === 'string' ? saved.createdAt : new Date().toISOString(),
+    domains: Array.isArray(saved.domains)
+      ? saved.domains.filter((d): d is string => typeof d === 'string')
+      : [],
   }
 }
 
@@ -54,8 +60,10 @@ export function saveCoacheeProfile(patch: Partial<CoacheeProfile>) {
     onboarded: false,
     step: 0,
     wantsCoach: null,
+    domains: [],
     ...current,
     ...patch,
+    createdAt: current?.createdAt ?? new Date().toISOString(),
   })
 }
 

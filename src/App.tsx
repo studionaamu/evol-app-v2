@@ -19,8 +19,10 @@ function Shell() {
     setThreads, setQuizDomains, setPersonalization, reset,
     setProgram, setConsent,
   } = useStore()
-  const [phase, setPhase] = useState<Phase>('welcome')
-  const [coacheeStart, setCoacheeStart] = useState<'onboarding' | 'home'>('onboarding')
+  /* Le profil local suffit à reprendre la session après un rechargement. */
+  const initialProfile = readCoacheeProfile()
+  const [phase, setPhase] = useState<Phase>(() => initialProfile ? 'coachee' : 'welcome')
+  const [coacheeStart, setCoacheeStart] = useState<'onboarding' | 'home'>(() => isCoacheeReady(initialProfile) ? 'home' : 'onboarding')
   const [coachEntry, setCoachEntry] = useState<'choose' | 'agenda'>('choose')
   const [coachView, setCoachView] = useState<Coach | null>(null)
   const [chatId, setChatId] = useState<string | null>(null)
@@ -152,7 +154,7 @@ function Shell() {
   if (phase === 'coachee') return (
     <CoacheeApp
       startAt={coacheeStart}
-      onExit={() => setPhase('welcome')}
+      onExit={() => { clearCoacheeProfile(); setName(''); setPhase('welcome') }}
       onOpenCoach={() => { setCoachEntry('agenda'); setRole('coach'); setPhase('app'); setTab('hub') }}
     />
   )

@@ -202,10 +202,7 @@ export function EvaLive({
   const voiceTimer = useRef<number | null>(null)
 
   const hasChat = messages.length > 0 || thinking
-  const rawFirst = (name.split(' ')[0] || name).trim()
-  const firstName = rawFirst.length > 2 && rawFirst === rawFirst.toUpperCase()
-    ? rawFirst.charAt(0) + rawFirst.slice(1).toLowerCase()
-    : rawFirst
+  const firstName = name.trim() || 'vous'
 
   useEffect(() => {
     const el = scrollRef.current

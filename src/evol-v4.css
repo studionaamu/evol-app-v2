@@ -1946,7 +1946,7 @@ html.dark .u3 .v4-meal-adjust button { background: rgba(255, 255, 255, 0.08); }
   gap: 7px;
   margin: 0;
   color: var(--u3-muted);
-  font-size: 8.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .u3 .eva-meal-legal svg { flex: none; margin-top: 1px; }

@@ -302,6 +302,10 @@
   padding-bottom: calc(118px + env(safe-area-inset-bottom));
 }
 
+.u3 .u3-profile .u3-carnet-scroll {
+  padding-bottom: calc(150px + env(safe-area-inset-bottom));
+}
+
 .u3 .ev-profile-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

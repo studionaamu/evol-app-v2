@@ -924,6 +924,14 @@
   text-align: center;
 }
 
+.u3 .hm-day-unit {
+  margin-left: 5px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 .u3 .hm-day-meta {
   display: flex;
   align-items: center;
@@ -1206,9 +1214,10 @@
 }
 
 @media (max-width: 340px) {
-  .u3 .u3-nav6 .u3-nav-btn,
-  .u3 .u3-nav6 .u3-nav-label {
-    font-size: 9px;
+  /* Sous 340 px, les icônes restent seules : les libellés sont lus par les lecteurs d’écran. */
+  .u3 .u3-nav6 .u3-nav-label,
+  .u3 .u3-nav6 .u3-cam-btn > .u3-nav-label {
+    display: none;
   }
 
   .u3 .u3-nav6 .u3-cam-btn::before {
