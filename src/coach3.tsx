@@ -1520,7 +1520,7 @@ export const readout = (key: HomeDomainKey): EvReadout => EV_READOUTS.find(item 
 
 /* Diagnostic en six domaines : les mêmes valeurs que le carnet et les fiches.
    Aucune donnée n’est créée ici : tout provient des mesures déjà saisies. */
-const EV_DIAGNOSTICS: {
+type EvDiagnostic = {
   key: HomeDomainKey
   label: string
   icon: string
@@ -1528,13 +1528,22 @@ const EV_DIAGNOSTICS: {
   meta: string
   score: number
   delta: number
-}[] = [
+}
+
+const EV_DIAGNOSTICS: EvDiagnostic[] = [
   { key: 'sleep', label: 'Sommeil', icon: 'moon', value: '7 h 12', meta: 'par nuit', score: 64, delta: 4 },
   { key: 'nutrition', label: 'Nutrition', icon: 'utensils', value: '1 840', meta: 'kcal aujourd’hui', score: 76, delta: 2 },
   { key: 'running', label: 'Mouvement', icon: 'dumbbell', value: '3 000', meta: 'pas · 2 séances', score: 72, delta: -2 },
   { key: 'calm', label: 'Calme', icon: 'activity', value: '4', meta: 'humeur sur 5', score: 58, delta: -5 },
   { key: 'sleep', label: 'Énergie', icon: 'sun', value: '58', meta: 'ms de VFC', score: 66, delta: 3 },
   { key: 'development', label: 'Régularité', icon: 'target', value: '4', meta: 'habitudes sur 5', score: 80, delta: 6 },
+]
+
+/* Trois métriques sobres en tête de l’Évolution. */
+const EV_METRICS: EvDiagnostic[] = [
+  { ...EV_DIAGNOSTICS[1], value: '1 840 kcal', meta: 'aujourd’hui' },
+  { ...EV_DIAGNOSTICS[0], value: '7 h 12', meta: 'hier' },
+  { ...EV_DIAGNOSTICS[4], value: '58 ms VFC', meta: 'hier' },
 ]
 
 export const DOMAIN_READOUT: Record<V3Domain, EvReadout> = {
@@ -1601,7 +1610,7 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
 }) {
   const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null)
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
-  const [detailOpen, setDetailOpen] = useState(false)
+  const [sheetItem, setSheetItem] = useState<EvDiagnostic | null>(null)
   const scroll = useTabScroll('carnet')
   const followedCoaches = COACHES.filter(c => coachIds.includes(c.id))
   const selectedCoach = followedCoaches.find(c => c.id === selectedCoachId) ?? null
@@ -1611,10 +1620,15 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
   const openDomain = (index: number) => {
     haptic('select')
     if (focusIndex === index) {
-      setDetailOpen(true)
+      setSheetItem(EV_DIAGNOSTICS[index])
       return
     }
     setFocusIndex(index)
+  }
+
+  const openMetric = (metric: EvDiagnostic) => {
+    haptic('select')
+    setSheetItem(metric)
   }
   const focusedCoachIds = focusItem ? domainCoaches(focusItem.label).map(c => c.id) : []
 
@@ -1622,14 +1636,41 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
     <div className="u3-screen u3-carnet">
       <span className="u3-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll">
-        <header className="u3-page-head ev-carnet-head">
-          <div>
-            <span className="u3-eyebrow">VOTRE HISTOIRE</span>
-            <h1>Évolution.</h1>
-          </div>
+        <header className="ev-evolution-band">
+          <span className="ev-evolution-date">{dateLabel(localIsoDate())}</span>
+          <h1>Évolution</h1>
         </header>
 
-        <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
+        {entries.length > 0 && <section className="ev-metrics" aria-label="Vos métriques">
+          {EV_METRICS.map(metric => (
+            <button
+              type="button"
+              className="ev-metric-row"
+              key={metric.label}
+              onClick={() => openMetric(metric)}
+              aria-label={`${metric.label} : ${metric.value}, ${metric.meta}. ${metric.score} pour cent.`}
+            >
+              <span className="ev-metric-copy">
+                <strong>{metric.label}</strong>
+                <em>{metric.value} · {metric.meta}</em>
+              </span>
+              <span className="ev-metric-ring" aria-hidden="true">
+                <svg viewBox="0 0 38 38">
+                  <circle className="is-track" cx="19" cy="19" r="15.5" fill="none" />
+                  <circle
+                    className="is-value"
+                    cx="19" cy="19" r="15.5" fill="none"
+                    strokeDasharray={`${2 * Math.PI * 15.5} ${2 * Math.PI * 15.5}`}
+                    strokeDashoffset={2 * Math.PI * 15.5 * (1 - metric.score / 100)}
+                    transform="rotate(-90 19 19)"
+                  />
+                </svg>
+                <em>{metric.score}<span>%</span></em>
+              </span>
+              <Icon name="chevron-right" size={14} />
+            </button>
+          ))}
+        </section>}
 
         <section className="ev-coach-follow" aria-label="Coachs suivis">
           <span className="u3-eyebrow">COACHS SUIVIS</span>
@@ -1695,55 +1736,11 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
                   scale
                 />
               </div>
-
-              <div className="ev-diagnostic-list">
-                {EV_DIAGNOSTICS.map((item, index) => {
-                  const coachList = domainCoaches(item.label)
-                  return (
-                    <div
-                      key={item.label}
-                      className={'ev-diag-row' + (focusIndex === index ? ' is-on' : '')}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => openDomain(index)}
-                      onKeyDown={event => {
-                        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDomain(index) }
-                      }}
-                      aria-label={`${item.label} : ${item.score} sur 100, ${item.delta >= 0 ? 'plus' : 'moins'} ${Math.abs(item.delta)} points sur 30 jours. ${item.value} ${item.meta}.`}
-                      aria-pressed={focusIndex === index}
-                    >
-                      <span className="ev-diag-icon"><Icon name={item.icon} size={14} /></span>
-                      <span className="ev-diag-copy">
-                        <strong>{item.label}</strong>
-                        <em>{item.value} {item.meta}</em>
-                      </span>
-                      <span className="ev-diag-score">{item.score}<em>/100</em></span>
-                      <span className={'ev-diag-delta ' + (item.delta >= 0 ? 'is-up' : 'is-down')}>
-                        {item.delta >= 0 ? '+' : '−'}{Math.abs(item.delta)}
-                      </span>
-                      <span className="ev-diag-coaches">
-                        {coachList.length > 0 ? coachList.map(c => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            className="ev-diag-avatar"
-                            onClick={event => { event.stopPropagation(); onOpenCoach(c) }}
-                            aria-label={`Voir la fiche de ${c.name}`}
-                          >
-                            <Avatar hue={c.hue} initials={c.initials} photo={c.photo} size={28} />
-                          </button>
-                        )) : (
-                          <button type="button" className="ev-diag-find" onClick={event => { event.stopPropagation(); onExplore() }}>Trouver un coach</button>
-                        )}
-                        {coachList.length > 1 && <em className="ev-diag-pair">Binôme</em>}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
             </>
           )}
         </section>
+
+        <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
 
         <section className="ev-book" aria-label="Carnet d’évolution">
           <button type="button" className="ev-book-head" onClick={onOpenJournal}>
@@ -1771,13 +1768,13 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
         </section>
       </main>
 
-      {focusItem && detailOpen && (
+      {sheetItem && (
         <DomainFocusSheet
-          item={focusItem}
-          coaches={domainCoaches(focusItem.label)}
-          onClose={() => setDetailOpen(false)}
-          onWork={() => { setDetailOpen(false); setFocusIndex(null); onExplore() }}
-          onOpenCoach={coach => { setDetailOpen(false); setFocusIndex(null); onOpenCoach(coach) }}
+          item={sheetItem}
+          coaches={domainCoaches(sheetItem.label)}
+          onClose={() => setSheetItem(null)}
+          onWork={() => { setSheetItem(null); setFocusIndex(null); onExplore() }}
+          onOpenCoach={coach => { setSheetItem(null); setFocusIndex(null); onOpenCoach(coach) }}
         />
       )}
     </div>
@@ -1827,7 +1824,7 @@ const DOMAIN_TIPS: Record<string, { title: string; text: string }[]> = {
 }
 
 function DomainFocusSheet({ item, coaches: coachList, onClose, onWork, onOpenCoach }: {
-  item: (typeof EV_DIAGNOSTICS)[number]
+  item: EvDiagnostic
   coaches: Coach[]
   onClose: () => void
   onWork: () => void
@@ -1842,8 +1839,8 @@ function DomainFocusSheet({ item, coaches: coachList, onClose, onWork, onOpenCoa
     <Sheet onClose={onClose} label={`Domaines · ${item.label}`}>
       <SheetHead eyebrow="DOMAINE · 30 JOURS" title={item.label} onClose={onClose} />
 
-      <div className="ev-focus-score">
-        <strong>{item.score}<em>/100</em></strong>
+      <div className="ev-focus-score is-compact">
+        <span className="ev-focus-percent">{item.score} %</span>
         <span className={'ev-diag-delta ' + (item.delta >= 0 ? 'is-up' : 'is-down')}>
           {item.delta >= 0 ? '+' : '−'}{Math.abs(item.delta)} pts
         </span>

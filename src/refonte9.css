@@ -3586,3 +3586,129 @@ html.dark .ev-greeting-date { color: #A0A0B5; }
   .u3 .onb4-face.is-picked::after { animation: onb-soft-fade 100ms ease both; }
   .u3 .onb4-face { transition: opacity 100ms ease !important; }
 }
+
+/* ============ ÉVOLUTION · BANDE ET MÉTRIQUES SOBRES ============ */
+
+.u3 .ev-evolution-band {
+  --ev-band-a: rgba(216, 164, 106, 0.16);
+  --ev-band-b: rgba(159, 174, 232, 0.14);
+  position: relative;
+  margin: calc(-30px - env(safe-area-inset-top)) -22px 0;
+  padding: calc(38px + env(safe-area-inset-top)) 22px 30px;
+  background:
+    radial-gradient(88% 120% at 16% 0%, var(--ev-band-a), transparent 68%),
+    radial-gradient(80% 110% at 86% 0%, var(--ev-band-b), transparent 70%),
+    linear-gradient(180deg, rgba(216, 164, 106, 0.06), transparent 82%);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html:not(.dark) .u3 .ev-evolution-band {
+  --ev-band-a: rgba(216, 164, 106, 0.22);
+  --ev-band-b: rgba(159, 174, 232, 0.18);
+}
+.u3 .ev-evolution-date {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--u3-muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.u3 .ev-evolution-band h1 {
+  margin: 0;
+  color: var(--u3-ink);
+  font-family: var(--u3-disp);
+  font-size: clamp(36px, 10vw, 42px);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.u3 .ev-metrics { margin: 24px 0 0; }
+.u3 .ev-metric-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px 14px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 15px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.u3 .ev-metric-row + .ev-metric-row { border-top: 1px solid var(--u3-line); }
+.u3 .ev-metric-row:active { opacity: 0.72; }
+.u3 .ev-metric-copy { min-width: 0; }
+.u3 .ev-metric-copy strong {
+  display: block;
+  color: var(--u3-ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.u3 .ev-metric-copy em {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--u3-muted);
+  font-size: 11.5px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u3 .ev-metric-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+}
+.u3 .ev-metric-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.u3 .ev-metric-ring .is-track {
+  stroke: var(--u3-line-2);
+  stroke-width: 1.8;
+}
+.u3 .ev-metric-ring .is-value {
+  stroke: var(--u3-grad-b);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.u3 .ev-metric-ring em {
+  position: relative;
+  color: var(--u3-ink);
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.u3 .ev-metric-ring em span {
+  color: var(--u3-muted);
+  font-size: 6.5px;
+  font-weight: 500;
+}
+.u3 .ev-metric-row > svg { color: var(--u3-dim); }
+
+.u3 .ev-coach-follow { margin-top: 30px; }
+.u3 .u3-carnet-scroll > .u3-privacy-line { margin-top: 20px; }
+
+.u3 .ev-focus-score.is-compact {
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+.u3 .ev-focus-percent {
+  color: var(--u3-ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
