@@ -735,7 +735,6 @@ html.dark .u3 .u3-home4 {
 
 .u3 .v4-balance-pane {
   --v4-accent: var(--v4-calm);
-  --v4-accent-wash: var(--v4-accent-wash);
   margin-top: 18px;
 }
 .u3 .v4-hero.is-calm .v4-ring { color: var(--v4-calm); }

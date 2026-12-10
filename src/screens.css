@@ -62,6 +62,89 @@ html body .tab-page .glass-lite {
   backdrop-filter: none !important;
 }
 
+/* Évolution : le titre d'abord, la date en sous-titre. */
+html body .u3 .ev-evolution-band {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  padding-bottom: 0 !important;
+}
+
+html body .u3 .ev-evolution-date {
+  margin: 6px 0 0 !important;
+  color: var(--ev-muted) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+/* Boutons secondaires : plan 2, sans contour. */
+html body .u3 :is(.ev-coach-empty-btn, .u3-btn-ghost, .u3-btn-soft) {
+  border: 0 !important;
+  background: var(--ev-card-2) !important;
+  box-shadow: none !important;
+}
+
+/* Feuille : le voile est opaque, le contenu derrière disparaît. */
+html body .u3-sheet-backdrop {
+  background: var(--ev-page) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Feuille : pas de sur-titre, titre à 30 px. */
+html body .u3-sheet .u3-eyebrow {
+  display: none !important;
+}
+
+html body .u3-sheet :is(h1, h2) {
+  font-size: 30px !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.02em !important;
+}
+
+/* Explorer : en-tête clair dans les deux thèmes, titre à 30 px. */
+html body .u3 .xp5-top {
+  background: var(--ev-float) !important;
+  color: var(--ev-ink) !important;
+  box-shadow: var(--ev-lift) !important;
+}
+
+html body .u3 .xp5-top h1 {
+  font-size: 30px !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.02em !important;
+}
+
+html body .u3 .xp5 button {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Fiche coach : le texte ne dépend plus d'une photo sombre. */
+html body .u3 .xp6-sub {
+  color: var(--ev-muted) !important;
+}
+
+html body .u3 .xp6-id :is(span, em, p) {
+  color: var(--ev-muted) !important;
+}
+
+html body .u3 .xp6 :is(.xp6-verify, .xp6-badge) {
+  border: 0 !important;
+  background: var(--ev-card-2) !important;
+  color: var(--ev-ink) !important;
+}
+
+html body .u3 .xp6-content h1 {
+  font-size: 30px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+
 /* Une seule couleur d'accent, sur l'état seulement. */
 html body .tab-page :is(.btn-primary, .tab.on, .chip.on, .seg button.on) {
   background: var(--ev-accent) !important;
