@@ -22,7 +22,7 @@ type Msg = {
 const HERO_PROMPTS = [
   'Prépare ma synthèse de séance',
   'Pourquoi je dors mal ?',
-  'Je manque d’énergie l’après-midi.',
+  'Je suis fatiguée l’après-midi.',
 ]
 
 function evaAnswer(input: string, hasPastSession = true): { text: string; chips?: Chip[] } {

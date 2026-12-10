@@ -930,6 +930,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
       {callOpen && sessionCoach && (
         <CallStage
           coach={sessionCoach}
+          selfName={userName || name}
           onClose={() => { setCallOpen(false); setSessionOpen(true) }}
         />
       )}
@@ -2452,7 +2453,7 @@ function Profile({
           </button>
           <button type="button" className="u3-setting-row" onClick={onOpenWeight}>
             <span>Poids & corps</span>
-            <em>72,4 kg <Icon name="chevron-right" size={13} /></em>
+            <em>À renseigner <Icon name="chevron-right" size={13} /></em>
           </button>
         </section>
 
@@ -4128,7 +4129,7 @@ function Confirmation({
             <strong>{coach.name}</strong>
             <em>{dateLabel(booking.date)} · {booking.time}</em>
             <em>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · 1 h · {formatEuro(booking.price)}</em>
-            {booking.modality === 'presentiel' && <em>{booking.address ?? `${coach.city} · Studio EVOL`}</em>}
+            {booking.modality === 'presentiel' && <em>{booking.address ?? 'Adresse à confirmer avec le coach'}</em>}
           </span>
         </div>
 
@@ -5091,10 +5092,11 @@ export function SettingsSheet({
   )
 }
 
-function CallStage({ coach, onClose }: { coach: U3Coach; onClose: () => void }) {
+function CallStage({ coach, selfName, onClose }: { coach: U3Coach; selfName: string; onClose: () => void }) {
   const [micOn, setMicOn] = useState(true)
   const [camOn, setCamOn] = useState(true)
   const initials = coach.name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase()
+  const selfInitials = selfName.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'Vous'
   return (
     <div className="ev-call" role="dialog" aria-modal="true" aria-label={`Appel avec ${coach.name}`}>
       <header className="ev-call-head">
@@ -5107,7 +5109,7 @@ function CallStage({ coach, onClose }: { coach: U3Coach; onClose: () => void }) 
           ? <img src={coach.photo} alt="" />
           : <span className="ev-call-initials">{initials}</span>}
         <span className="ev-call-local" aria-label="Votre caméra">
-          <b>{initials}</b>
+          <b>{selfInitials}</b>
           <em>Vous</em>
         </span>
       </div>
@@ -5165,7 +5167,7 @@ function SessionSheet({ booking, coach, onClose, onOpenCoach, onCancel, onJoinCa
       {booking.modality === 'presentiel' ? (
         <button type="button" className="u3-session-address" onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(booking.address ?? `${coach.city} · Studio EVOL`)}`, '_blank', 'noopener,noreferrer')}>
           <span className="u3-session-pin"><Icon name="pin" size={15} /></span>
-          <span><strong>{booking.address ?? `${coach.city} · Studio EVOL`}</strong><em>Ouvrir dans le plan</em></span>
+          <span><strong>{booking.address ?? 'Adresse à confirmer avec le coach'}</strong><em>Ouvrir dans le plan</em></span>
           <U3Arrow size={13} />
         </button>
       ) : booking.modality === 'visio' ? (

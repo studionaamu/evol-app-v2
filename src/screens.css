@@ -275,6 +275,10 @@ html body .u3 .u3-avatar-grad {
 }
 
 /* Écran d'appel : aperçu local, comme une vraie visio. */
+html body .ev-call-stage {
+  position: relative;
+}
+
 html body .ev-call-local {
   position: absolute;
   right: 16px;
