@@ -4,6 +4,7 @@
   "rewrites": [
     { "source": "/classic", "destination": "/index.html" },
     { "source": "/v2", "destination": "/index.html" },
-    { "source": "/design-system", "destination": "/index.html" }
+    { "source": "/design-system", "destination": "/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

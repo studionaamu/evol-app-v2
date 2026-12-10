@@ -4,6 +4,7 @@ import { AppleIcon, GoogleIcon, Icon } from './Icon'
 import { useStore, type CoacheeBooking } from './store'
 import { haptic } from './haptics'
 import { EvaOrb } from './Eva'
+import { Segmented } from './Segmented'
 
 /* ============================================================
    MON AGENDA — disponibilités du coach
@@ -74,7 +75,22 @@ export type SlotInput = {
   repeat: boolean
 }
 
-const WEEK_ONE = '2026-06-08'
+function mondayIso(date: Date) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  const day = (d.getDay() + 6) % 7
+  d.setDate(d.getDate() - day)
+  return isoDate(d)
+}
+function shiftIso(iso: string, days: number) {
+  const d = parseIso(iso)
+  d.setDate(d.getDate() + days)
+  return isoDate(d)
+}
+function seedIso(iso: string) {
+  const diff = Math.round((parseIso(iso).getTime() - parseIso('2026-06-08').getTime()) / 86400000)
+  return shiftIso(WEEK_ONE, diff)
+}
+const WEEK_ONE = mondayIso(new Date())
 const WEEKDAY_SHORT = ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM']
 const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
@@ -140,26 +156,26 @@ const SEED_TEMPLATE: TemplateSlot[] = [
 
 const SEED_BOOKINGS: Booking[] = [
   {
-    id: 'b-alex-mon', date: '2026-06-08', time: '09:00', duration: 45, modality: 'visio', format: 'prive',
+    id: 'b-alex-mon', date: seedIso('2026-06-08'), time: '09:00', duration: 45, modality: 'visio', format: 'prive',
     price: 65, student: 'alex', name: 'Alex Martin', evolia: true,
   },
   {
-    id: 'b-leila-tue', date: '2026-06-09', time: '08:00', duration: 45, modality: 'visio', format: 'prive',
+    id: 'b-leila-tue', date: seedIso('2026-06-09'), time: '08:00', duration: 45, modality: 'visio', format: 'prive',
     price: 65, student: 'leila', name: 'Leïla B.', evolia: true,
   },
   {
-    id: 'b-sofia-wed', date: '2026-06-10', time: '10:00', duration: 60, modality: 'presentiel', format: 'groupe',
+    id: 'b-sofia-wed', date: seedIso('2026-06-10'), time: '10:00', duration: 60, modality: 'presentiel', format: 'groupe',
     price: 45, student: 'sofia', name: 'Sofia M.', evolia: false,
   },
 ]
 
 const SEED_BUSY: BusyEvent[] = [
-  { id: 'g-lunch', date: '2026-06-08', start: '12:15', end: '13:15', title: 'Déjeuner', source: 'google' },
-  { id: 'g-kine', date: '2026-06-11', start: '18:30', end: '19:30', title: 'Kiné', source: 'google' },
-  { id: 'a-yoga', date: '2026-06-09', start: '18:30', end: '19:30', title: 'Yoga', source: 'apple' },
+  { id: 'g-lunch', date: seedIso('2026-06-08'), start: '12:15', end: '13:15', title: 'Déjeuner', source: 'google' },
+  { id: 'g-kine', date: seedIso('2026-06-11'), start: '18:30', end: '19:30', title: 'Kiné', source: 'google' },
+  { id: 'a-yoga', date: seedIso('2026-06-09'), start: '18:30', end: '19:30', title: 'Yoga', source: 'apple' },
 ]
 
-const SEED_BLOCKS: Block[] = [{ date: '2026-06-08', time: '18:00' }]
+const SEED_BLOCKS: Block[] = [{ date: seedIso('2026-06-08'), time: '18:00' }]
 
 const AGENDA_VIEWS: { id: AgendaView; label: string }[] = [
   { id: 'month', label: 'Mois' },
@@ -182,7 +198,7 @@ export function useAgendaModel(external?: CoacheeBooking | null) {
   const { coachOpen, setCoachOpen } = useStore()
   const unavailable = !coachOpen
   const [view, setView] = useState<AgendaView>('day')
-  const firstDay = external?.date ?? WEEK_ONE
+  const firstDay = external && external.date >= WEEK_ONE ? external.date : WEEK_ONE
   const firstOffset = Math.floor(Math.round((parseIso(firstDay).getTime() - parseIso(WEEK_ONE).getTime()) / 86400000) / 7)
   const [weekOffset, setWeekOffset] = useState(firstOffset)
   const [selected, setSelected] = useState(firstDay)
@@ -397,19 +413,13 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
             </button>
           </div>
 
-          <div className="ag-viewseg" role="group" aria-label="Vue de l’agenda">
-            {AGENDA_VIEWS.map(v => (
-              <button
-                key={v.id}
-                type="button"
-                className={model.view === v.id ? 'is-on' : ''}
-                onClick={() => model.setView(v.id)}
-                aria-pressed={model.view === v.id}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Vue de l’agenda"
+            value={model.view}
+            options={AGENDA_VIEWS.map(v => ({ value: v.id, label: v.label }))}
+            onChange={model.setView}
+            className="ag-viewseg"
+          />
 
           <div className="ag-weekbar">
             <button
@@ -421,6 +431,7 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
               <Icon name="chevron-left" size={18} />
             </button>
             <span className="ag-week-label">{model.view === 'month' ? model.monthLabel : model.weekLabel}</span>
+            <button type="button" className="ag-today" onClick={() => model.selectDay(isoDate(new Date()), 'day')}>Aujourd’hui</button>
             <button
               type="button"
               className="c2-icon"
@@ -513,9 +524,7 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
         <div className="ag-footer">
           <div className="ag-legend">
             <span><Icon name="video" size={12} /> Visio</span>
-            <span><Icon name="phone" size={12} /> Appel</span>
             <span><Icon name="location" size={12} /> Présentiel</span>
-            <em>Glisser pour bloquer</em>
           </div>
           <button
             type="button"
@@ -531,7 +540,6 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
           <div className="ag-catlegend">
             <span><i className="is-evol" /> EVOLIA</span>
             <span><i className="is-free" /> Disponible</span>
-            <span><i className="is-blocked" /> Bloqué</span>
             <span><i className="is-busy" /> Perso</span>
           </div>
         </div>
@@ -602,7 +610,6 @@ function AvailabilityBar({ unavailable, onChange }: { unavailable: boolean; onCh
 
 type BookingItem = Extract<AgendaItem, { kind: 'booking' }>
 type BusyItem = Extract<AgendaItem, { kind: 'busy' }>
-type FreeItem = Extract<AgendaItem, { kind: 'free' }>
 
 function MonthView({ model, onOpenDay }: {
   model: ReturnType<typeof useAgendaModel>
@@ -619,8 +626,8 @@ function MonthView({ model, onOpenDay }: {
           const items = model.itemsFor(iso)
           const bookings = items.filter((i): i is BookingItem => i.kind === 'booking')
           const busy = items.filter((i): i is BusyItem => i.kind === 'busy')
-          const blocked = items.filter((i): i is FreeItem => i.kind === 'free' && i.slot.blocked)
           const outside = d.getMonth() !== model.monthIndex
+          const loadHours = Math.round(bookings.reduce((sum, b) => sum + b.booking.duration, 0) / 6) / 10
           const selected = iso === model.selected
           return (
             <button
@@ -631,13 +638,13 @@ function MonthView({ model, onOpenDay }: {
               aria-label={`${dayLabel(iso)}${bookings.length ? `, ${bookings.length} séance${bookings.length > 1 ? 's' : ''}` : ''}`}
             >
               <span className="ag-mday-n">{d.getDate()}</span>
-              <span className="ag-mday-dots" aria-hidden="true">
-                {bookings.slice(0, 2).map(b => (
-                  <i key={b.booking.id} className={'is-book' + (b.booking.evolia ? ' is-evol' : '')} />
-                ))}
-                {busy.length > 0 && <i className="is-busy" />}
-                {blocked.length > 0 && <i className="is-blocked" />}
-              </span>
+              {bookings.length > 0 ? (
+                <em className="ag-mday-load">{bookings.length} · {loadHours}h</em>
+              ) : busy.length > 0 ? (
+                <em className="ag-mday-load is-perso">Perso</em>
+              ) : (
+                <em className="ag-mday-load is-off">—</em>
+              )}
             </button>
           )
         })}
