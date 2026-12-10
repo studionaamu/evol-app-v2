@@ -3657,7 +3657,9 @@ function CoachProfile({
   const [sheet, setSheet] = useState<{ type: 'free'; index: number } | { type: 'program'; index: number } | null>(null)
   const [claimed, setClaimed] = useState<number[]>([])
   const [allPrograms, setAllPrograms] = useState(false)
+  const [photoBroken, setPhotoBroken] = useState(false)
   const heroPhoto = coach.photo.replace(/w=\d+&h=\d+/, 'w=900&h=900')
+  const coachInitials = coach.name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'EV'
   const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
   const showFooter = coach.available && allSlots.length > 0 && Boolean(picked && picked.coachId === coach.id)
   const activeFree = sheet?.type === 'free' ? freeLevels[sheet.index] : null
@@ -3743,7 +3745,9 @@ function CoachProfile({
       <main className="u3-scroll xp6-scroll" ref={scrollRef}>
         <header className="xp6-hero">
           <span className="xp6-aura" aria-hidden />
-          <img className="xp6-photo" src={heroPhoto} alt={`Portrait de ${coach.name}`} />
+          {photoBroken || !heroPhoto
+            ? <div className="xp6-photo xp6-photo-fallback" aria-hidden="true">{coachInitials}</div>
+            : <img className="xp6-photo" src={heroPhoto} alt={`Portrait de ${coach.name}`} onError={() => setPhotoBroken(true)} />}
           <span className="xp6-veil" aria-hidden />
           <span className="xp6-verified"><Icon name="shield" size={11} /> Vérifié</span>
         </header>
@@ -4144,6 +4148,14 @@ function Confirmation({
    ============================================================ */
 
 function Sheet({ children, onClose, label }: { children: ReactNode; onClose: () => void; label: string }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   return (
     <div className="u3-sheet-backdrop" onClick={onClose}>
       <div className="u3-sheet" role="dialog" aria-modal="true" aria-label={label} onClick={e => e.stopPropagation()}>

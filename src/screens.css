@@ -145,6 +145,56 @@ html body .u3 .xp6-content h1 {
   letter-spacing: -0.02em !important;
 }
 
+/* Fiche coach : repli sur les initiales, jamais un rectangle vide. */
+html body .u3 .xp6-photo-fallback {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: var(--ev-card-2) !important;
+  color: var(--ev-ink) !important;
+  font-size: clamp(56px, 18vw, 88px) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.03em !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* Fiche coach : le voile clair ne masque plus la photo. */
+html:not(.dark) body .u3 .xp6-veil {
+  background: linear-gradient(to bottom, transparent 0%, transparent 58%, var(--ev-page) 96%) !important;
+}
+
+/* Le bouton de fermeture d'une feuille reste cliquable au-dessus du contenu. */
+html body .u3 .u3-sheet-head .u3-icon-btn {
+  position: relative;
+  z-index: 3;
+}
+
+/* Avis : une colonne, jamais une carte coupée sur le côté. */
+html body .u3 .xp6-reviews {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  overflow: visible !important;
+}
+
+html body .u3 .xp6-review {
+  width: 100% !important;
+}
+
+/* Navigation : libellés petits, jamais au niveau d'un titre. */
+html body .u3 .u3-nav-label {
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+/* Évolution : la date reste un sous-titre, pas un titre. */
+html body .u3 .ev-evolution-band .ev-evolution-date {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
 /* Une seule couleur d'accent, sur l'état seulement. */
 html body .tab-page :is(.btn-primary, .tab.on, .chip.on, .seg button.on) {
   background: var(--ev-accent) !important;
