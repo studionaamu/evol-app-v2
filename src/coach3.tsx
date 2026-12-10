@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type UIEvent } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type UIEvent } from 'react'
 import { Icon } from './Icon'
 import { useStore, type CoacheeBooking, type CoacheeShare } from './store'
 import { haptic } from './haptics'
@@ -232,6 +232,18 @@ function shortDate(iso: string) {
 
 function firstName(name: string) {
   return name.split(' ')[0]
+}
+
+/* Un seul format de montant dans toute l’app. */
+const EURO_FORMAT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
+function formatEuro(value: number) {
+  return `${EURO_FORMAT.format(value)}\u00A0€`
+}
+function formatRating(value: number) {
+  return value.toFixed(1).replace('.', ',')
+}
+function formatCity(value: string) {
+  return value.replace(/\b(\d+)e\b/, '$1ᵉ')
 }
 
 function metricReadPercent(values: number[]): number {
@@ -1168,6 +1180,7 @@ function Home({
   const activityValue = useCountUp(3000)
   const displayFirst = name === 'Nadila' ? 'Nana' : name
   const quote = HM_QUOTES[dailyQuoteIndex(HM_QUOTES.length)]
+  const [playing, setPlaying] = useState<string | null>(null)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [unreadNotifications, setUnreadNotifications] = useState(true)
   const notifications = [
@@ -1317,18 +1330,33 @@ function Home({
         <section className="hm-testimonials-block" aria-label="Témoignages">
           <div className="hm-block-head">
             <span className="hm-eyebrow">TÉMOIGNAGES</span>
-            <span className="hm-block-note">Faites défiler</span>
+            <span className="hm-block-note">Histoires courtes</span>
           </div>
-          <div className="hm-testimonials is-vertical" role="list" tabIndex={0} aria-label="Témoignages, faites défiler verticalement">
-            {TESTIMONIALS.map(item => (
-              <figure className="hm-testimonial-row" key={item.name + item.quote} role="listitem">
-                <blockquote>« {item.quote} »</blockquote>
-                <figcaption>
-                  <strong>{item.name}</strong>
-                  <span>{item.domain}</span>
-                </figcaption>
-              </figure>
-            ))}
+          <div className="hm-testimonials" role="list" tabIndex={0} aria-label="Témoignages en vidéo, faites défiler horizontalement">
+            {TESTIMONIALS.map(item => {
+              const active = playing === item.name
+              return (
+                <figure className={'hm-testimonial' + (active ? ' is-playing' : '')} key={item.name + item.quote} role="listitem">
+                  <div className="hm-testimonial-media">
+                    <img src={item.photo} alt="" loading="lazy" />
+                    <button
+                      type="button"
+                      className="hm-testimonial-play"
+                      onClick={() => { haptic('light'); setPlaying(active ? null : item.name) }}
+                      aria-label={active ? `Arrêter le témoignage de ${item.name}` : `Lire le témoignage de ${item.name}`}
+                    >
+                      <Icon name={active ? 'pause' : 'play'} size={13} />
+                    </button>
+                    {active && <span className="hm-testimonial-progress" aria-hidden><i /></span>}
+                  </div>
+                  <blockquote>« {item.quote} »</blockquote>
+                  <figcaption>
+                    <strong>{item.name}</strong>
+                    <span>{item.domain}</span>
+                  </figcaption>
+                </figure>
+              )
+            })}
           </div>
         </section>
 
@@ -2606,10 +2634,6 @@ function CaptureSheet({ photo, onClose, onChoosePhoto, onFinish }: {
    3 · EXPLORER
    ============================================================ */
 
-function distanceLabel(km: number) {
-  return km < 10 ? `${km.toFixed(1).replace('.', ',')} km` : `${Math.round(km)} km`
-}
-
 function normalizeText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
@@ -2623,31 +2647,6 @@ function upcomingSlots(slots: U3Slot[]) {
 
 function upcomingSlot(slots: U3Slot[]) {
   return upcomingSlots(slots)[0]
-}
-
-function slotDateTimeLabel(slot: U3Slot) {
-  return `${shortDate(slot.date)} · ${slot.time}`
-}
-
-function trapFocus(event: ReactKeyboardEvent<HTMLElement>) {
-  if (event.key !== 'Tab') return
-  const container = event.currentTarget
-  const focusable = Array.from(
-    container.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  ).filter(element => element.offsetParent !== null)
-  if (!focusable.length) return
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
-  const active = document.activeElement
-  if (event.shiftKey && (active === first || active === container)) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && active === last) {
-    event.preventDefault()
-    first.focus()
-  }
 }
 
 function Explorer({
@@ -2680,10 +2679,6 @@ function Explorer({
   const [mapReady, setMapReady] = useState(false)
   const [loaderGone, setLoaderGone] = useState(false)
   const listScroll = useTabScroll('explorer-list')
-  const previewRef = useRef<HTMLDivElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
-  const lastPreviewFocus = useRef<HTMLElement | null>(null)
-  const lastMenuFocus = useRef<HTMLElement | null>(null)
 
   const normalizedQuery = normalizeText(query.trim())
   const searched = normalizedQuery
@@ -2691,7 +2686,7 @@ function Explorer({
         normalizeText([c.name, c.role, c.xpCategory, c.city, c.tags.join(' ')].join(' ')).includes(normalizedQuery),
       )
     : coaches
-  const selected = searched.find(c => c.id === pick) ?? null
+  const pinned = searched.filter(c => c.u3Formats.includes('presentiel'))
 
   const countLabel = searched.length === 0
     ? 'Aucun coach autour de vous'
@@ -2713,33 +2708,6 @@ function Explorer({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [pick, filterMenu, onPick])
-
-  useEffect(() => {
-    if (selected) {
-      lastPreviewFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-      const timer = window.setTimeout(() => previewRef.current?.focus(), 40)
-      return () => window.clearTimeout(timer)
-    }
-    const trigger = lastPreviewFocus.current
-    lastPreviewFocus.current = null
-    if (!trigger) return
-    const active = document.activeElement
-    if (!active || active === document.body || previewRef.current?.contains(active)) trigger.focus()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected?.id])
-
-  useEffect(() => {
-    if (filterMenu) {
-      lastMenuFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-      const timer = window.setTimeout(() => menuRef.current?.focus(), 40)
-      return () => window.clearTimeout(timer)
-    }
-    const trigger = lastMenuFocus.current
-    lastMenuFocus.current = null
-    if (!trigger) return
-    const active = document.activeElement
-    if (!active || active === document.body || menuRef.current?.contains(active)) trigger.focus()
-  }, [filterMenu])
 
   const changeView = (next: 'map' | 'list') => {
     setFilterMenu(null)
@@ -2764,10 +2732,11 @@ function Explorer({
     onCategory(value)
   }
 
-  const toggleFormat = (value: Modality) => {
+  const chooseFormat = (value: 'all' | Modality) => {
+    haptic('select')
     setFilterMenu(null)
     onPick(null)
-    onFormat(format === value ? 'all' : value)
+    onFormat(value)
   }
 
   const choosePrice = (value: number) => {
@@ -2784,11 +2753,183 @@ function Explorer({
 
   const chip = (on: boolean) => 'xp5-chip' + (on ? ' is-on' : '')
 
+  const renderCard = (c: U3Coach) => {
+    const presentiel = c.u3Formats.includes('presentiel')
+    return (
+      <article
+        key={c.id}
+        role="listitem"
+        className={'xp5-card' + (listActive === c.id || pick === c.id ? ' is-on' : '')}
+        onPointerDown={() => { setListActive(c.id); onPick(c.id) }}
+      >
+        <button
+          type="button"
+          className="xp5-card-open"
+          onClick={() => { haptic('select'); onOpenCoach(c) }}
+        >
+          <span className="xp5-card-top">
+            <span className="xp5-card-avatar">
+              <img
+                src={c.photo}
+                alt=""
+                onError={e => {
+                  const img = e.currentTarget
+                  if (img.dataset.fallback === '1') return
+                  img.dataset.fallback = '1'
+                  img.src = COACH_FALLBACK_PHOTO
+                }}
+              />
+            </span>
+            <span className="xp5-card-id">
+              <span className="xp5-card-line">
+                <strong>{firstName(c.name)}</strong>
+                <span className="xp5-card-price">{formatEuro(c.price)}</span>
+              </span>
+              <em>{c.role}</em>
+              <span className="xp5-card-meta-line">
+                <span>★ {formatRating(c.rating)}</span>
+                <span>{formatCity(c.city)}</span>
+                <span>{presentiel ? 'Présentiel ou à distance' : 'À distance'}</span>
+              </span>
+            </span>
+          </span>
+        </button>
+
+        <span className="xp5-card-foot">
+          <button
+            type="button"
+            className="xp5-card-reserve"
+            onClick={() => { haptic('select'); onOpenCoach(c) }}
+          >
+            Réserver
+          </button>
+        </span>
+      </article>
+    )
+  }
+
+  const renderControls = () => (
+    <div className="xp5-controls">
+      <label className="xp5-search">
+        <Icon name="search" size={15} />
+        <input
+          value={query}
+          onChange={e => {
+            setFilterMenu(null)
+            onPick(null)
+            onQuery(e.target.value)
+          }}
+          placeholder="Rechercher un coach"
+          aria-label="Rechercher un coach"
+          type="search"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="search"
+        />
+        {query && (
+          <button type="button" className="xp5-search-clear" onClick={clearQuery} aria-label="Effacer la recherche">
+            <Icon name="close" size={11} />
+          </button>
+        )}
+      </label>
+
+      <div className="xp5-filters" role="group" aria-label="Filtres">
+        <button
+          type="button"
+          className={chip(category !== 'all')}
+          onClick={() => {
+            if (category !== 'all') chooseCategory('all')
+            else setFilterMenu(filterMenu === 'domain' ? null : 'domain')
+          }}
+          aria-pressed={category !== 'all'}
+          aria-expanded={filterMenu === 'domain'}
+          aria-label={category !== 'all' ? `Retirer le filtre ${category}` : 'Filtrer par domaine'}
+        >
+          <span>{category !== 'all' ? category : 'Domaine'}</span>
+          <Icon name="chevron-down" size={10} />
+        </button>
+
+        <button
+          type="button"
+          className={chip(availableOnly)}
+          onClick={toggleAvailable}
+          aria-pressed={availableOnly}
+          aria-label={availableOnly ? 'Retirer le filtre Aujourd’hui' : 'Afficher les coachs disponibles aujourd’hui'}
+        >
+          <span>Aujourd’hui</span>
+          <Icon name="chevron-down" size={10} />
+        </button>
+
+        <button
+          type="button"
+          className={chip(maxPrice < 999)}
+          onClick={() => {
+            if (maxPrice < 999) choosePrice(999)
+            else setFilterMenu(filterMenu === 'price' ? null : 'price')
+          }}
+          aria-pressed={maxPrice < 999}
+          aria-expanded={filterMenu === 'price'}
+          aria-label={maxPrice < 999 ? 'Retirer le filtre de prix' : 'Filtrer par prix'}
+        >
+          <span>{maxPrice < 999 ? `≤ ${maxPrice} €` : 'Tarif'}</span>
+          <Icon name="chevron-down" size={10} />
+        </button>
+      </div>
+
+      {filterMenu && (
+        <div
+          className="xp5-filter-menu xp5-filter-inline"
+          role="group"
+          aria-label={filterMenu === 'domain' ? 'Filtrer par domaine' : 'Filtrer par prix'}
+        >
+          <span className="xp5-filter-menu-title">{filterMenu === 'domain' ? 'Domaine' : 'Prix maximum'}</span>
+          <div className="xp5-filter-menu-options">
+            {filterMenu === 'domain' ? (
+              <>
+                <button type="button" className={chip(category === 'all')} onClick={() => chooseCategory('all')} aria-pressed={category === 'all'}>
+                  Tous
+                </button>
+                {domains.map(value => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={chip(category === value)}
+                    onClick={() => chooseCategory(value)}
+                    aria-pressed={category === value}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <>
+                <button type="button" className={chip(maxPrice === 999)} onClick={() => choosePrice(999)} aria-pressed={maxPrice === 999}>
+                  Tous les prix
+                </button>
+                {[45, 55, 70].map(value => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={chip(maxPrice === value)}
+                    onClick={() => choosePrice(value)}
+                    aria-pressed={maxPrice === value}
+                  >
+                    ≤ {value} €
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <div className={'u3-screen xp5 ' + (view === 'list' ? 'is-list' : 'is-map')}>
       <div className="xp5-map-layer" aria-hidden={view === 'list' ? true : undefined}>
         <CoachMap
-          coaches={searched.map(c => ({
+          coaches={pinned.map(c => ({
             id: c.id,
             name: c.name,
             photo: c.photo,
@@ -2810,176 +2951,28 @@ function Explorer({
       </div>
 
       <header className="xp5-top">
-        <div className="xp5-search-row">
-          <div className="xp5-search">
-            <Icon name="search" size={16} />
-            <input
-              value={query}
-              onChange={e => {
-                setFilterMenu(null)
-                onPick(null)
-                onQuery(e.target.value)
-              }}
-              placeholder="Rechercher un coach"
-              aria-label="Rechercher un coach"
-              type="search"
-              autoComplete="off"
-              spellCheck={false}
-              enterKeyHint="search"
-            />
-            {query && (
-              <button type="button" className="xp5-search-clear" onClick={clearQuery} aria-label="Effacer la recherche">
-                <Icon name="close" size={11} />
-              </button>
-            )}
-          </div>
-          <div className="xp5-view" role="group" aria-label="Affichage">
-            <button
-              type="button"
-              className={view === 'map' ? 'is-on' : ''}
-              onClick={() => changeView('map')}
-              aria-pressed={view === 'map'}
-            >
-              <Icon name="location" size={14} />
-              <span>Carte</span>
-            </button>
-            <button
-              type="button"
-              className={view === 'list' ? 'is-on' : ''}
-              onClick={() => changeView('list')}
-              aria-pressed={view === 'list'}
-            >
-              <Icon name="grid" size={14} />
-              <span>Liste</span>
-            </button>
+        <div className="xp5-head">
+          <div className="xp5-head-copy">
+            <h1>Explorer</h1>
+            <p className="xp5-sub">Trouvez votre coach, près de chez vous ou en visio.</p>
           </div>
         </div>
 
-        <div className="xp5-filters" role="group" aria-label="Filtres">
-          <button
-            type="button"
-            className={chip(category !== 'all')}
-            onClick={() => {
-              if (category !== 'all') chooseCategory('all')
-              else setFilterMenu(filterMenu === 'domain' ? null : 'domain')
-            }}
-            aria-pressed={category !== 'all'}
-            aria-expanded={filterMenu === 'domain'}
-            aria-label={category !== 'all' ? `Retirer le filtre ${category}` : 'Filtrer par domaine'}
-          >
-            <span>{category !== 'all' ? category : 'Domaine'}</span>
-            <Icon name="chevron-down" size={10} />
-          </button>
-
-          {(['presentiel', 'visio', 'appel'] as Modality[]).map(value => (
+        <div className="xp5-seg" role="group" aria-label="Format des séances">
+          {([['all', 'Tous'], ['presentiel', 'Présentiel'], ['visio', 'Distanciel']] as const).map(([value, label]) => (
             <button
               key={value}
               type="button"
-              className={chip(format === value)}
-              onClick={() => toggleFormat(value)}
+              className={format === value ? 'is-on' : ''}
+              onClick={() => chooseFormat(value)}
               aria-pressed={format === value}
-              aria-label={format === value ? `Retirer le filtre ${MODALITY_LABEL[value]}` : `Filtrer en ${MODALITY_LABEL[value].toLowerCase()}`}
             >
-              <span>{MODALITY_LABEL[value]}</span>
+              {label}
             </button>
           ))}
-
-          <button
-            type="button"
-            className={chip(maxPrice < 999)}
-            onClick={() => {
-              if (maxPrice < 999) choosePrice(999)
-              else setFilterMenu(filterMenu === 'price' ? null : 'price')
-            }}
-            aria-pressed={maxPrice < 999}
-            aria-expanded={filterMenu === 'price'}
-            aria-label={maxPrice < 999 ? 'Retirer le filtre de prix' : 'Filtrer par prix'}
-          >
-            <span>{maxPrice < 999 ? `≤ ${maxPrice} €` : 'Prix'}</span>
-            <Icon name="chevron-down" size={10} />
-          </button>
-
-          <button
-            type="button"
-            className={chip(availableOnly)}
-            onClick={toggleAvailable}
-            aria-pressed={availableOnly}
-            aria-label={availableOnly ? 'Retirer le filtre disponibilité' : 'Afficher seulement les coachs disponibles'}
-          >
-            <span>Dispo</span>
-            <Icon name="chevron-down" size={10} />
-          </button>
         </div>
-      </header>
 
-      {filterMenu && (
-        <>
-          <button
-            type="button"
-            className="xp5-scrim"
-            aria-label="Fermer les filtres"
-            onClick={() => setFilterMenu(null)}
-          />
-          <div
-            ref={menuRef}
-            className="xp5-filter-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label={filterMenu === 'domain' ? 'Filtrer par domaine' : 'Filtrer par prix'}
-            tabIndex={-1}
-            onKeyDown={trapFocus}
-          >
-            <span className="xp5-filter-menu-title">{filterMenu === 'domain' ? 'Domaine' : 'Prix maximum'}</span>
-            <div className="xp5-filter-menu-options">
-              {filterMenu === 'domain' ? (
-                <>
-                  <button
-                    type="button"
-                    className={chip(category === 'all')}
-                    onClick={() => chooseCategory('all')}
-                    aria-pressed={category === 'all'}
-                  >
-                    Tous
-                  </button>
-                  {domains.map(value => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={chip(category === value)}
-                      onClick={() => chooseCategory(value)}
-                      aria-pressed={category === value}
-                    >
-                      {value}
-                    </button>
-                  ))}
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className={chip(maxPrice === 999)}
-                    onClick={() => choosePrice(999)}
-                    aria-pressed={maxPrice === 999}
-                  >
-                    Tous les prix
-                  </button>
-                  {[45, 55, 70].map(value => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={chip(maxPrice === value)}
-                      onClick={() => choosePrice(value)}
-                      aria-pressed={maxPrice === value}
-                    >
-                      ≤ {value} €
-                    </button>
-                  ))}
-                </>
-              )}
-            </div>
-          </div>
-        </>
-      )}
+      </header>
 
       {view === 'map' && !loaderGone && (
         <div
@@ -2994,8 +2987,6 @@ function Explorer({
 
       {view === 'map' && (
         <>
-          <span className="xp5-map-count" aria-live="polite">{countLabel}</span>
-
           {searched.length === 0 && loaderGone && (
             <div className="xp5-map-empty">
               <strong>Aucun coach ne correspond.</strong>
@@ -3004,47 +2995,21 @@ function Explorer({
             </div>
           )}
 
-          {selected && (
-            <div
-              ref={previewRef}
-              className="xp5-preview"
-              role="dialog"
-              aria-label={`Aperçu de ${selected.name}`}
-              tabIndex={-1}
-            >
-              <button
-                type="button"
-                className="xp5-preview-close"
-                onClick={() => onPick(null)}
-                aria-label="Fermer l’aperçu"
-              >
-                <Icon name="close" size={13} />
-              </button>
-              <div className="xp5-preview-body">
-                <img src={selected.photo} alt="" />
-                <div className="xp5-preview-id">
-                  <strong>{firstName(selected.name)}</strong>
-                  <em>{selected.role}</em>
-                  <span className="xp5-preview-meta">
-                    <span className="xp5-preview-price">{selected.price} €</span>
-                    <span className="xp5-preview-sep" aria-hidden>·</span>
-                    <span className="xp5-preview-rating">
-                      <Icon name="star" size={10} filled />
-                      {selected.rating}
-                    </span>
-                    {!selected.available && <span className="xp5-preview-off">Indisponible</span>}
-                  </span>
-                </div>
+          <section className="xp5-sheet" aria-label="Autour de vous">
+            <div className="xp5-sheet-head">
+              <div>
+                <h2>Autour de vous</h2>
+                <p>{searched.length} coach{searched.length === 1 ? '' : 's'} · {pinned.length} sur la carte</p>
               </div>
-              <button
-                type="button"
-                className="xp5-preview-cta"
-                onClick={() => { haptic('select'); onOpenCoach(selected) }}
-              >
-                Voir le profil
-              </button>
+              <button type="button" onClick={() => changeView('list')}>Déployer</button>
             </div>
-          )}
+            {renderControls()}
+            {searched.length > 0 && (
+              <div className="xp5-cards" role="list" aria-label="Coachs autour de vous">
+                {searched.map(renderCard)}
+              </div>
+            )}
+          </section>
         </>
       )}
 
@@ -3074,7 +3039,12 @@ function Explorer({
                 </button>
               ))}
             </div>
+            <button type="button" className="xp5-list-map" onClick={() => changeView('map')}>
+              <Icon name="location" size={13} /> Carte
+            </button>
           </div>
+
+          {renderControls()}
 
           {searched.length === 0 ? (
             <div className="xp5-empty">
@@ -3085,71 +3055,7 @@ function Explorer({
             </div>
           ) : (
             <div className="xp5-cards" role="list" aria-label="Coachs à la une">
-              {searched.map(c => {
-                const next = upcomingSlot(c.u3Slots)
-                const presentiel = c.u3Formats.includes('presentiel')
-                return (
-                  <article
-                    key={c.id}
-                    role="listitem"
-                    className={'xp5-card' + (listActive === c.id ? ' is-on' : '')}
-                    onPointerDown={() => setListActive(c.id)}
-                  >
-                    <button
-                      type="button"
-                      className="xp5-card-open"
-                      onClick={() => { haptic('select'); onOpenCoach(c) }}
-                    >
-                      <span className="xp5-card-top">
-                        <span className="xp5-card-avatar">
-                          <img
-                            src={c.photo}
-                            alt=""
-                            onError={e => {
-                              const img = e.currentTarget
-                              if (img.dataset.fallback === '1') return
-                              img.dataset.fallback = '1'
-                              img.src = COACH_FALLBACK_PHOTO
-                            }}
-                          />
-                        </span>
-                        <span className="xp5-card-id">
-                          <strong>{firstName(c.name)}</strong>
-                          <em>{c.role}</em>
-                        </span>
-                        {presentiel && <span className="xp5-card-mode">Présentiel</span>}
-                      </span>
-
-                      <span className="xp5-card-facts">
-                        <span>★ {c.rating}</span>
-                        <span>{distanceLabel(c.xpDistance)}</span>
-                        {c.xpDistance <= 2 && <span>Près de vous</span>}
-                        <span className={'xp5-card-state' + (c.available ? ' is-free' : '')}>
-                          {c.available ? 'Dispo' : 'Complet'}
-                        </span>
-                      </span>
-
-                      {next && (
-                        <span className="xp5-card-next">
-                          <Icon name="calendar" size={11} />
-                          Prochain créneau {slotDateTimeLabel(next)}
-                        </span>
-                      )}
-                    </button>
-
-                    <span className="xp5-card-foot">
-                      <span className="xp5-card-price">{c.price} € <em>/ séance</em></span>
-                      <button
-                        type="button"
-                        className="xp5-card-reserve"
-                        onClick={() => { haptic('select'); onOpenCoach(c) }}
-                      >
-                        Réserver
-                      </button>
-                    </span>
-                  </article>
-                )
-              })}
+              {searched.map(renderCard)}
             </div>
           )}
         </main>

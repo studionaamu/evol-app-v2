@@ -991,47 +991,6 @@ html:not(.dark) .evl .evl-chip {
   color: var(--u3-muted);
 }
 
-.u3 .hm-testimonials.is-vertical {
-  display: block;
-  max-height: 250px;
-  overflow-y: auto;
-  padding-right: 6px;
-  scroll-snap-type: y proximity;
-  scrollbar-width: thin;
-  scrollbar-color: #6E6E80 transparent;
-}
-
-.u3 .hm-testimonials.is-vertical::-webkit-scrollbar { width: 4px; }
-.u3 .hm-testimonials.is-vertical::-webkit-scrollbar-thumb { background: #6E6E80; border-radius: 999px; }
-
-.u3 .hm-testimonial-row {
-  display: block;
-  margin: 0 0 10px;
-  padding: 16px;
-  border-radius: 20px;
-  background: var(--u3-surface);
-  scroll-snap-align: start;
-}
-
-.u3 .hm-testimonial-row blockquote {
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.4;
-}
-
-.u3 .hm-testimonial-row figcaption {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--u3-muted);
-}
-
-.u3 .hm-testimonial-row strong {
-  font-weight: 600;
-  color: #FFFFFF;
-}
-
 .u3 .hm-carnet {
   margin: 24px 0 40px;
 }
