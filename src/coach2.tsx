@@ -473,7 +473,6 @@ export function CoachV2({ onExit }: {
     setToast('Synthèse validée. Elle rejoint la fiche de l’élève.')
   }
 
-  const synthPending = AI_SUMMARIES.filter(s => !synthDone[s.id]).length
   const studentTandem = student ? coacheeTandems.find(t => t.studentId === student) : undefined
 
   const toggleTandem = (active: boolean) => {
@@ -566,13 +565,10 @@ export function CoachV2({ onExit }: {
           photo={photo}
           validated={validated}
           callPhase={callPhases.alex ?? 'upcoming'}
-          adminDone={adminDone}
           unavailable={!coachOpen}
-          synthPending={synthPending}
           onToggleAvailability={() => { haptic('light'); setCoachOpen(!coachOpen) }}
           onOpenAgenda={() => goTab('agenda')}
           onOpenCall={() => openCall('alex', '09:00')}
-          onOpenEva={() => setEvaOpen(true)}
           onOpenInvite={() => setInviteOpen(true)}
           onProfile={() => goTab('profile')}
         />
@@ -1067,18 +1063,15 @@ function ProfileScreen({ photo, onPhoto, bio, setBio, specs, toggleSpec, format,
 const BOOKING_MODALITY: Record<CoacheeBooking['modality'], string> = { visio: 'Visio', presentiel: 'Présentiel', appel: 'Appel' }
 const BOOKING_FORMAT: Record<CoacheeBooking['format'], string> = { prive: 'Privé', groupe: 'Groupe' }
 
-function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone, unavailable, synthPending, onToggleAvailability, onOpenCall, onOpenEva, onOpenAgenda, onOpenInvite, onProfile }: {
+function HomeScreen({ dateLabel, booking, photo, validated, callPhase, unavailable, onToggleAvailability, onOpenCall, onOpenAgenda, onOpenInvite, onProfile }: {
   dateLabel: string
   booking: CoacheeBooking | null
   photo: string
   validated: boolean
   callPhase: CallPhase
-  adminDone: boolean
   unavailable: boolean
-  synthPending: number
   onToggleAvailability: () => void
   onOpenCall: () => void
-  onOpenEva: () => void
   onOpenAgenda: () => void
   onOpenInvite: () => void
   onProfile: () => void
@@ -1149,19 +1142,6 @@ function HomeScreen({ dateLabel, booking, photo, validated, callPhase, adminDone
             <button type="button" onClick={onOpenAgenda}>Agenda <Icon name="chevron-right" size={12} /></button>
           </div>
         </section>
-
-        <button type="button" className="c2-loyalty c2-synth-card" onClick={onOpenEva}>
-          <span className="c2-loyalty-ico"><Icon name="sparkle" size={16} /></span>
-          <span>
-            <strong>{synthPending > 0 ? 'Synthèses à relire' : 'Synthèses à jour'}</strong>
-            <em>
-              {synthPending > 0
-                ? `${synthPending} séance${synthPending > 1 ? 's' : ''} à relire. ${adminDone ? 'Le back-office est à jour.' : '1 facture attend votre accord.'}`
-                : adminDone ? 'Aucune décision en attente.' : '1 facture attend votre accord.'}
-            </em>
-          </span>
-          <Icon name="chevron-right" size={15} />
-        </button>
 
         <button type="button" className="c2-loyalty" onClick={onOpenInvite}>
           <span className="c2-loyalty-ico"><Icon name="users" size={16} /></span>

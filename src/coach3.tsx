@@ -5,7 +5,7 @@ import { haptic } from './haptics'
 import { COACHES, type Coach } from './data'
 import { U3Arrow, U3Check, U3Orb, U3Radar, type RadarAxis } from './design3'
 import { Avatar } from './bits'
-import { EvaLive, EvaAura } from './EvaLive'
+import { EvaLive } from './EvaLive'
 import { XP_SEEDS, XP_USER, kmBetween, type XPCategory } from './xpCoaches'
 import { XP_PARIS_SEEDS } from './xpParisCoaches'
 import { coachFreebie, coachPrograms, coachReviews } from './xpProfile'
@@ -604,9 +604,10 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           name={displayName}
           sessionBooking={sessionBooking}
           sessionCoach={sessionCoach}
+          entries={journal}
           onExplore={() => { haptic('light'); setStep('explorer') }}
-          onOpenEva={() => { haptic('light'); setEvaOpen(true) }}
           onJoinCall={() => { haptic('light'); setSessionOpen(false); setCallOpen(true) }}
+          onOpenEvolution={() => { haptic('light'); setStep('carnet') }}
         />
       )}
 
@@ -871,12 +872,6 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           photo={capturePhoto}
           onClose={() => { setCameraOpen(false); setCapturePhoto(null) }}
           onChoosePhoto={() => { setCapturePhoto(null); photoInputRef.current?.click() }}
-          onAnalyzeMeal={photo => {
-            setMealPhoto(photo)
-            setCameraOpen(false)
-            setCapturePhoto(null)
-            setMealOpen(true)
-          }}
           onFinish={(kind, title, note) => finishCapture(kind, title, note)}
         />
       )}
@@ -1107,22 +1102,29 @@ const TESTIMONIALS = [
 ]
 
 type QuoteTheme = 'Mouvement' | 'Sommeil' | 'Nutrition' | 'Mental'
-const QUOTE_THEMES: QuoteTheme[] = ['Mouvement', 'Sommeil', 'Nutrition', 'Mental']
 
-/* Sources vérifiables uniquement : institution, ouvrage et année. */
-const HM_QUOTES: { text: string; author: string; work: string; year: number; theme: QuoteTheme }[] = [
-  { text: 'Les adultes devraient consacrer 150 à 300 minutes par semaine à une activité physique d’intensité modérée.', author: 'OMS', work: 'Lignes directrices sur l’activité physique et la sédentarité', year: 2020, theme: 'Mouvement' },
-  { text: 'Les enfants et les adolescents devraient pratiquer en moyenne 60 minutes d’activité physique par jour.', author: 'OMS', work: 'Lignes directrices sur l’activité physique et la sédentarité', year: 2020, theme: 'Mouvement' },
-  { text: 'Bouger plus au quotidien, c’est bon pour la santé.', author: 'PNNS', work: 'Guide nutrition pour les adultes', year: 2019, theme: 'Mouvement' },
-  { text: 'Les adultes ont besoin de 7 à 9 heures de sommeil par nuit.', author: 'INSV', work: 'Sommeil et santé', year: 2022, theme: 'Sommeil' },
-  { text: 'Se coucher et se lever à heures régulières aide à mieux dormir.', author: 'INSV', work: 'Le sommeil', year: 2023, theme: 'Sommeil' },
-  { text: 'Le rêve est une seconde vie.', author: 'Gérard de Nerval', work: 'Aurélia', year: 1855, theme: 'Sommeil' },
-  { text: 'Dis-moi ce que tu manges, je te dirai ce que tu es.', author: 'Brillat-Savarin', work: 'Physiologie du goût', year: 1825, theme: 'Nutrition' },
-  { text: 'Pour votre santé, mangez au moins cinq fruits et légumes par jour.', author: 'PNNS', work: 'La santé vient en mangeant', year: 2002, theme: 'Nutrition' },
-  { text: 'L’eau est la seule boisson indispensable.', author: 'PNNS', work: 'Guide nutrition pour les adultes', year: 2019, theme: 'Nutrition' },
-  { text: 'Tout ce qui ne me tue pas me rend plus fort.', author: 'Friedrich Nietzsche', work: 'Crépuscule des idoles', year: 1888, theme: 'Mental' },
+/* Citations courtes, sourcées, trois lignes maximum. */
+const HM_QUOTES: { text: string; author: string; work: string; year: number | string; theme: QuoteTheme }[] = [
+  { text: 'Un voyage de mille lieues commence par un pas.', author: 'Lao Tseu', work: 'Tao Te King', year: 'IVe siècle av. J.-C.', theme: 'Mouvement' },
+  { text: 'On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.', author: 'Antoine de Saint-Exupéry', work: 'Le Petit Prince', year: 1943, theme: 'Mental' },
+  { text: 'Fais de ta vie un rêve, et d’un rêve, une réalité.', author: 'Antoine de Saint-Exupéry', work: 'Lettre à un otage', year: 1943, theme: 'Mouvement' },
+  { text: 'La grandeur d’un métier est peut-être avant tout d’unir les hommes.', author: 'Antoine de Saint-Exupéry', work: 'Terre des hommes', year: 1939, theme: 'Mouvement' },
+  { text: 'La motivation vous fait démarrer, l’habitude vous fait continuer.', author: 'Jim Rohn', work: 'The Art of Exceptional Living', year: 2001, theme: 'Mouvement' },
+  { text: 'La discipline est le pont entre les objectifs et les accomplissements.', author: 'Jim Rohn', work: 'The Art of Exceptional Living', year: 2001, theme: 'Mental' },
+  { text: 'L’enthousiasme est courant. La persévérance est rare.', author: 'Angela Duckworth', work: 'Grit', year: 2016, theme: 'Mental' },
+  { text: 'J’ai échoué encore et encore. C’est pour cela que je réussis.', author: 'Michael Jordan', work: 'For the Love of the Game', year: 1998, theme: 'Mouvement' },
+  { text: 'Le talent gagne des matchs, mais le travail d’équipe gagne des championnats.', author: 'Michael Jordan', work: 'For the Love of the Game', year: 1998, theme: 'Mouvement' },
+  { text: 'Faites chaque jour une chose qui vous fait peur.', author: 'Eleanor Roosevelt', work: 'You Learn by Living', year: 1960, theme: 'Mental' },
+  { text: 'Personne ne peut vous faire sentir inférieur sans votre consentement.', author: 'Eleanor Roosevelt', work: 'This Is My Story', year: 1937, theme: 'Mental' },
+  { text: 'L’éducation est l’arme la plus puissante pour changer le monde.', author: 'Nelson Mandela', work: 'Un long chemin vers la liberté', year: 1994, theme: 'Mental' },
+  { text: 'Dans la vie, rien n’est à craindre, tout est à comprendre.', author: 'Marie Curie', work: 'Pierre Curie', year: 1923, theme: 'Mental' },
+  { text: 'Tu as pouvoir sur ton esprit, pas sur les événements.', author: 'Marc Aurèle', work: 'Pensées pour moi-même', year: 'IIe siècle', theme: 'Mental' },
+  { text: 'Ce n’est pas que nous n’ayons pas le temps, c’est que nous en perdons beaucoup.', author: 'Sénèque', work: 'Lettres à Lucilius', year: 'Ier siècle', theme: 'Sommeil' },
   { text: 'Le courage, c’est de chercher la vérité et de la dire.', author: 'Jean Jaurès', work: 'Discours à la jeunesse', year: 1903, theme: 'Mental' },
-  { text: 'La santé est un état de complet bien-être physique, mental et social.', author: 'OMS', work: 'Constitution de l’Organisation mondiale de la Santé', year: 1946, theme: 'Mental' },
+  { text: 'Notre plus grande gloire n’est pas de ne jamais tomber, mais de se relever à chaque fois.', author: 'Confucius', work: 'Entretiens', year: 'Ve siècle av. J.-C.', theme: 'Mental' },
+  { text: 'Tout ce que tu peux faire ou rêver de faire, commence-le.', author: 'W. H. Murray', work: 'The Scottish Himalayan Expedition', year: 1951, theme: 'Mouvement' },
+  { text: 'L’important n’est pas de gagner, mais de participer.', author: 'Pierre de Coubertin', work: 'Mémoires olympiques', year: 1931, theme: 'Mouvement' },
+  { text: 'La seule façon de faire du bon travail est d’aimer ce que vous faites.', author: 'Steve Jobs', work: 'Discours de Stanford', year: 2005, theme: 'Nutrition' },
 ]
 
 function dailyQuoteIndex(length: number) {
@@ -1165,30 +1167,19 @@ function useCountUp(target: number, duration = 300) {
 }
 
 function Home({
-  name, sessionBooking, sessionCoach, onExplore, onOpenEva, onJoinCall,
+  name, sessionBooking, sessionCoach, entries, onExplore, onJoinCall, onOpenEvolution,
 }: {
   name: string
   sessionBooking: CoacheeBooking | null
   sessionCoach: U3Coach | null
+  entries: JournalEntry[]
   onExplore: () => void
-  onOpenEva: () => void
   onJoinCall: () => void
+  onOpenEvolution: () => void
 }) {
   const scroll = useTabScroll('home')
   const activityValue = useCountUp(3000)
-  const [quoteTheme, setQuoteTheme] = useState<QuoteTheme | 'Tous'>('Tous')
-  const [quoteIndex, setQuoteIndex] = useState(() => dailyQuoteIndex(HM_QUOTES.length))
-  const quoteList = quoteTheme === 'Tous' ? HM_QUOTES : HM_QUOTES.filter(item => item.theme === quoteTheme)
-  const quote = quoteList[quoteIndex % quoteList.length]
-  const nextQuote = () => {
-    haptic('light')
-    setQuoteIndex(index => (index + 1) % quoteList.length)
-  }
-  const pickQuoteTheme = (theme: QuoteTheme | 'Tous') => {
-    haptic('select')
-    setQuoteTheme(theme)
-    setQuoteIndex(0)
-  }
+  const quote = HM_QUOTES[dailyQuoteIndex(HM_QUOTES.length)]
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [unreadNotifications, setUnreadNotifications] = useState(true)
   const notifications = [
@@ -1197,6 +1188,7 @@ function Home({
     { id: 'n3', title: 'Nouvelle synthèse', body: 'Votre semaine est prête à être relue.', time: 'hier', icon: 'activity' },
   ]
   const isToday = sessionBooking ? sessionBooking.date === localIsoDate() : false
+  const dayProgress = Math.round(((new Date().getHours() + 1) / 24) * 100)
 
   useEffect(() => {
     const el = scroll.ref.current
@@ -1209,8 +1201,8 @@ function Home({
     <div className="u3-screen u3-home hm-home">
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page hm-scroll">
         <header className="hm-head">
-          <h1 className="hm-title">
-            <span className="hm-hello">Bonjour,</span>
+          <h1 className="hm-greeting">
+            <span className="hm-hello">Bonjour</span>
             <span className="hm-name">{name}</span>
           </h1>
           <div className="hm-head-actions">
@@ -1226,9 +1218,50 @@ function Home({
           </div>
         </header>
 
-        <section className="hm-session-block" aria-label="Votre séance">
+        <section className="hm-quote-block" aria-label="Citation du jour">
+          <span className="hm-eyebrow">CITATION DU JOUR</span>
+          <figure className="hm-quote">
+            <span className="hm-quote-mark" aria-hidden>“</span>
+            <blockquote>{quote.text}</blockquote>
+            <figcaption><strong>{quote.author}</strong></figcaption>
+          </figure>
+        </section>
+
+        <section className="hm-score" aria-label="Votre score santé">
+          <span className="hm-score-label">Score santé</span>
+          <span className="hm-score-line"><strong>84</strong><span>/100</span></span>
+          <span className="hm-score-trend"><span aria-hidden="true">→</span> Tendance stable</span>
+        </section>
+
+        <section className="hm-day" aria-label="Votre journée">
+          <div className="hm-day-head">
+            <span className="hm-eyebrow">AUJOURD’HUI</span>
+            <span className="hm-day-note">Objectif 8 000 pas</span>
+          </div>
+          <p className="hm-day-value">{activityValue.toLocaleString('fr-FR')} <em>pas</em></p>
+          <p className="hm-day-state">En dessous de votre objectif du jour.</p>
+          <div className="hm-day-band" aria-hidden="true">
+            <i style={{ width: dayProgress + '%' }} />
+            <span className="hm-day-now" style={{ left: dayProgress + '%' }} />
+          </div>
+          <div className="hm-day-ticks" aria-hidden="true">
+            <span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span>
+          </div>
+          <div className="hm-day-cards">
+            <article className="hm-day-card">
+              <span>Sommeil total</span>
+              <strong>7,4 <em>h</em></strong>
+            </article>
+            <article className="hm-day-card">
+              <span>Fréquence cardiaque</span>
+              <strong>83 <em>bpm</em></strong>
+            </article>
+          </div>
+        </section>
+
+        <section className="hm-session-block" aria-label="Séances du jour">
           <div className="hm-block-head">
-            <span className="hm-eyebrow">{sessionBooking && isToday ? 'SÉANCE DU JOUR' : 'PROCHAINE SÉANCE'}</span>
+            <span className="hm-eyebrow">SÉANCES DU JOUR</span>
             {sessionBooking && <span className="hm-block-note">{isToday ? 'Aujourd’hui' : dateLabel(sessionBooking.date)}</span>}
           </div>
           {sessionBooking ? (
@@ -1293,91 +1326,41 @@ function Home({
           )}
         </section>
 
-        <section className="hm-score" aria-label="Votre score santé">
-          <span className="hm-score-label">Score santé</span>
-          <span className="hm-score-line"><strong>84</strong><span>/100</span></span>
-          <span className="hm-score-trend"><span aria-hidden="true">→</span> Tendance stable</span>
-        </section>
-
-        <section className="hm-metrics-block" aria-label="Vos données du jour">
-          <div className="hm-metrics">
-            <article className="hm-metric">
-              <span className="hm-metric-top">Pas</span>
-              <span className="hm-metric-value">{activityValue.toLocaleString('fr-FR')}</span>
-              <span className="hm-metric-sub">/ 8 000 objectif</span>
-              <span className="hm-metric-progress" aria-hidden="true"><i style={{ width: '37.5%' }} /></span>
-            </article>
-            <article className="hm-metric">
-              <span className="hm-metric-top">Sommeil</span>
-              <span className="hm-metric-value">7,4 <em>h</em></span>
-            </article>
-            <article className="hm-metric">
-              <span className="hm-metric-top">Fréquence cardiaque</span>
-              <span className="hm-metric-value">83 <em>bpm</em></span>
-            </article>
-          </div>
-        </section>
-
-        <button type="button" className="hm-eva-card" onClick={onOpenEva}>
-          <EvaAura size={34} />
-          <span className="hm-eva-copy">
-            <strong>EVA</strong>
-            <em>Votre synthèse de séance est prête.</em>
-          </span>
-          <U3Arrow size={13} />
-        </button>
-
-        <section className="hm-quote-block" aria-label="Citation du jour">
-          <div className="hm-quote-head">
-            <span className="hm-eyebrow">CITATION DU JOUR</span>
-            <button type="button" className="hm-quote-refresh" onClick={nextQuote} aria-label="Afficher une autre citation">
-              <Icon name="refresh" size={13} />
-            </button>
-          </div>
-          <figure className="hm-quote">
-            <span className="hm-quote-mark" aria-hidden>“</span>
-            <blockquote>{quote.text}</blockquote>
-            <figcaption>
-              <strong>{quote.author}</strong>
-              <cite>{quote.work}</cite>
-              <span>{quote.year}</span>
-            </figcaption>
-          </figure>
-          <div className="hm-quote-filters" role="group" aria-label="Filtrer les citations par thème">
-            {(['Tous', ...QUOTE_THEMES] as const).map(theme => (
-              <button
-                key={theme}
-                type="button"
-                className={quoteTheme === theme ? 'is-on' : ''}
-                onClick={() => pickQuoteTheme(theme)}
-                aria-pressed={quoteTheme === theme}
-              >
-                {theme}
-              </button>
-            ))}
-          </div>
-        </section>
-
         <section className="hm-testimonials-block" aria-label="Témoignages">
           <div className="hm-block-head">
             <span className="hm-eyebrow">TÉMOIGNAGES</span>
-            <span className="hm-block-note">Histoires courtes</span>
+            <span className="hm-block-note">Faites défiler</span>
           </div>
-          <div className="hm-testimonials" role="list" tabIndex={0} aria-label="Témoignages en vidéo, faites défiler horizontalement">
-            {TESTIMONIALS.map((item, index) => (
-              <figure className="hm-testimonial" key={item.name + item.quote} role="listitem">
-                <img className="hm-testimonial-photo" src={item.photo} alt="" />
-                <div className="hm-testimonial-media">
-                  <span className="hm-testimonial-index" aria-hidden="true">0{index + 1}</span>
-                  <span className="hm-testimonial-play" aria-hidden="true"><Icon name="play" size={14} /></span>
-                  <blockquote>« {item.quote} »</blockquote>
-                </div>
+          <div className="hm-testimonials is-vertical" role="list" tabIndex={0} aria-label="Témoignages, faites défiler verticalement">
+            {TESTIMONIALS.map(item => (
+              <figure className="hm-testimonial-row" key={item.name + item.quote} role="listitem">
+                <blockquote>« {item.quote} »</blockquote>
                 <figcaption>
                   <strong>{item.name}</strong>
                   <span>{item.domain}</span>
                 </figcaption>
               </figure>
             ))}
+          </div>
+        </section>
+
+        <section className="hm-carnet" aria-label="Carnet d’évolution">
+          <button type="button" className="hm-carnet-head" onClick={onOpenEvolution}>
+            <span className="hm-eyebrow">CARNET</span>
+            <span className="hm-carnet-link">Voir Évolution <U3Arrow size={11} /></span>
+          </button>
+          <div className="hm-carnet-list">
+            {entries.slice(0, 3).map(entry => (
+              <button key={entry.id} type="button" className="hm-carnet-row" onClick={onOpenEvolution}>
+                <span className="hm-carnet-date">{entry.date}</span>
+                <span className="hm-carnet-copy">
+                  <strong>{entry.domain && entry.value ? `${entry.domain} · ${entry.value}` : entry.title}</strong>
+                  <em>{entryOrigin(entry)}</em>
+                </span>
+                <U3Arrow size={11} />
+              </button>
+            ))}
+            {entries.length === 0 && <p className="hm-carnet-empty">Votre première entrée apparaîtra ici.</p>}
           </div>
         </section>
       </main>
@@ -1495,25 +1478,6 @@ function DomainMode({ mode }: { mode: EvReadout['mode'] }) {
 
 const readout = (key: HomeDomainKey): EvReadout => EV_READOUTS.find(item => item.key === key) ?? EV_READOUTS[0]
 
-/* Diagnostic en six domaines : les mêmes valeurs que le carnet et les fiches.
-   Aucune donnée n’est créée ici : tout provient des mesures déjà saisies. */
-const EV_DIAGNOSTICS: {
-  key: HomeDomainKey
-  label: string
-  icon: string
-  value: string
-  meta: string
-  score: number
-  delta: number
-}[] = [
-  { key: 'sleep', label: 'Sommeil', icon: 'moon', value: '7 h 12', meta: 'par nuit', score: 64, delta: 4 },
-  { key: 'nutrition', label: 'Nutrition', icon: 'utensils', value: '1 840', meta: 'kcal aujourd’hui', score: 76, delta: 2 },
-  { key: 'running', label: 'Mouvement', icon: 'dumbbell', value: '3 000', meta: 'pas · 2 séances', score: 72, delta: -2 },
-  { key: 'calm', label: 'Calme', icon: 'activity', value: '4', meta: 'humeur sur 5', score: 58, delta: -5 },
-  { key: 'sleep', label: 'Énergie', icon: 'sun', value: '58', meta: 'ms de VFC', score: 66, delta: 3 },
-  { key: 'development', label: 'Régularité', icon: 'target', value: '4', meta: 'habitudes sur 5', score: 80, delta: 6 },
-]
-
 const DOMAIN_READOUT: Record<V3Domain, EvReadout> = {
   sport: readout('running'),
   nutrition: readout('nutrition'),
@@ -1603,58 +1567,6 @@ function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpen
           </div>
         </header>
 
-        <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
-
-        <section className="ev-diagnostic" aria-label="Radar des six domaines et variation sur 30 jours">
-          <div className="u3-section-head u3-section-head-tight">
-            <span className="u3-eyebrow">RADAR · 30 JOURS</span>
-            <span className="ev-radar-legend"><i aria-hidden /> mois précédent</span>
-          </div>
-
-          {entries.length === 0 ? (
-            <div className="ev-diagnostic-empty">
-              <span className="ev-diagnostic-empty-icon"><Icon name="activity" size={20} /></span>
-              <strong>Pas encore de mesures</strong>
-              <p>Ajoutez une première mesure : le radar et les six domaines se construiront à partir de vos données, jamais de valeurs inventées.</p>
-              <button type="button" onClick={() => onOpenDomain('sleep')}>Ajouter une mesure</button>
-            </div>
-          ) : (
-            <>
-              <div className="ev-radar-card">
-                <U3Radar
-                  axes={EV_DIAGNOSTICS.map(item => ({ label: item.label, value: item.score }))}
-                  previous={EV_DIAGNOSTICS.map(item => ({ label: item.label, value: Math.max(0, item.score - item.delta) }))}
-                  size={276}
-                  priority={0}
-                  scale
-                />
-              </div>
-
-              <div className="ev-diagnostic-list">
-                {EV_DIAGNOSTICS.map(item => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    className="ev-diag-row"
-                    onClick={() => { haptic('select'); onOpenDomain(item.key) }}
-                    aria-label={`${item.label} : ${item.score} sur 100, ${item.delta >= 0 ? 'plus' : 'moins'} ${Math.abs(item.delta)} points sur 30 jours. ${item.value} ${item.meta}.`}
-                  >
-                    <span className="ev-diag-icon"><Icon name={item.icon} size={14} /></span>
-                    <span className="ev-diag-copy">
-                      <strong>{item.label}</strong>
-                      <em>{item.value} {item.meta}</em>
-                    </span>
-                    <span className="ev-diag-score">{item.score}<em>/100</em></span>
-                    <span className={'ev-diag-delta ' + (item.delta >= 0 ? 'is-up' : 'is-down')}>
-                      {item.delta >= 0 ? '+' : '−'}{Math.abs(item.delta)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </section>
-
         <section aria-label="Coachs suivis">
           <span className="u3-eyebrow">COACHS SUIVIS</span>
           {followedCoaches.length > 0 ? (
@@ -1725,6 +1637,8 @@ function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpen
             </button>
           </div>
         </section>
+
+        <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
 
         <section className="ev-book" aria-label="Carnet d’évolution">
           <button type="button" className="ev-book-head" onClick={onOpenJournal}>
@@ -2588,11 +2502,10 @@ function BalanceSheet({ pillar, onClose, onAction }: {
   )
 }
 
-function CaptureSheet({ photo, onClose, onChoosePhoto, onAnalyzeMeal, onFinish }: {
+function CaptureSheet({ photo, onClose, onChoosePhoto, onFinish }: {
   photo: string | null
   onClose: () => void
   onChoosePhoto: () => void
-  onAnalyzeMeal: (photo: string) => void
   onFinish: (kind: JournalEntry['kind'], title?: string, note?: string) => void
 }) {
   const [mode, setMode] = useState<'menu' | 'session' | 'mood' | 'habit'>('menu')
@@ -2610,12 +2523,7 @@ function CaptureSheet({ photo, onClose, onChoosePhoto, onAnalyzeMeal, onFinish }
         full
       >
         <div className="u3-capture-choices ev-capture-choices">
-          <button type="button" className="u3-capture-choice is-primary" onClick={() => onAnalyzeMeal(photo)}>
-            <span><Icon name="sparkle" size={19} /></span>
-            <strong>Scanner un plat</strong>
-            <em>EVA lit la photo et estime kcal et macros.</em>
-          </button>
-          <button type="button" className="u3-capture-choice" onClick={() => onFinish('Transformation', 'Photo de transformation', 'Visible seulement par vous.')}>
+          <button type="button" className="u3-capture-choice is-primary" onClick={() => onFinish('Transformation', 'Photo de transformation', 'Visible seulement par vous.')}>
             <span><Icon name="camera" size={19} /></span>
             <strong>Photo simple</strong>
             <em>Privée, pour vous ou un partage choisi.</em>

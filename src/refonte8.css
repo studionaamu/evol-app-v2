@@ -807,3 +807,344 @@ html:not(.dark) .evl .evl-chip {
   .u3 .hm-quote-refresh:active,
   .evl .evl-prompts button:active { transform: none; }
 }
+
+/* ---------- Accueil coaché : ordre du document de référence ---------- */
+
+.u3 .hm-head {
+  align-items: center;
+  margin-bottom: 24px;
+  padding-top: 8px;
+}
+
+.u3 .hm-greeting {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 28px 0 6px;
+  font-family: var(--u3-disp);
+  font-size: clamp(28px, 8.4vw, 32px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.u3 .hm-hello {
+  display: inline;
+  flex: none;
+  color: #B9A8D8;
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: inherit;
+  white-space: nowrap;
+}
+
+.u3 .hm-name {
+  display: inline-block;
+  min-width: 0;
+  max-width: 56vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: linear-gradient(90deg, #6A3FE0, #8A5CF0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: inherit;
+}
+
+.u3 .hm-quote {
+  padding: 18px 18px 16px;
+  border-radius: 24px;
+  background: var(--u3-surface);
+}
+
+.u3 .hm-quote blockquote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  max-width: none;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.u3 .hm-quote figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-quote figcaption strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-day {
+  margin: 24px 0;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--u3-surface);
+}
+
+.u3 .hm-day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.u3 .hm-day-note {
+  font-size: 11px;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-day-value {
+  margin: 12px 0 2px;
+  font-family: var(--u3-disp);
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.u3 .hm-day-value em {
+  font-family: var(--u3-sans);
+  font-size: 17px;
+  font-style: normal;
+  letter-spacing: 0;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-day-state {
+  margin: 0;
+  font-size: 13px;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-day-band {
+  position: relative;
+  height: 6px;
+  margin-top: 18px;
+  border-radius: 999px;
+  background: var(--u3-surface-3);
+}
+
+.u3 .hm-day-band i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #E8A6BC, #F0B49E, #6A3FE0);
+}
+
+.u3 .hm-day-now {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: #FFFFFF;
+}
+
+.u3 .hm-day-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #6E6E80;
+}
+
+.u3 .hm-day-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.u3 .hm-day-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--u3-surface-2);
+}
+
+.u3 .hm-day-card span {
+  font-size: 11px;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-day-card strong {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.u3 .hm-day-card em {
+  font-size: 13px;
+  font-style: normal;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-testimonials.is-vertical {
+  display: block;
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scroll-snap-type: y proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #6E6E80 transparent;
+}
+
+.u3 .hm-testimonials.is-vertical::-webkit-scrollbar { width: 4px; }
+.u3 .hm-testimonials.is-vertical::-webkit-scrollbar-thumb { background: #6E6E80; border-radius: 999px; }
+
+.u3 .hm-testimonial-row {
+  display: block;
+  margin: 0 0 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--u3-surface);
+  scroll-snap-align: start;
+}
+
+.u3 .hm-testimonial-row blockquote {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.u3 .hm-testimonial-row figcaption {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-testimonial-row strong {
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.u3 .hm-carnet {
+  margin: 24px 0 40px;
+}
+
+.u3 .hm-carnet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.u3 .hm-carnet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-carnet-list {
+  margin-top: 10px;
+  border-radius: 24px;
+  background: var(--u3-surface);
+  overflow: hidden;
+}
+
+.u3 .hm-carnet-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--u3-line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.u3 .hm-carnet-row:last-child { border-bottom: 0; }
+
+.u3 .hm-carnet-date {
+  flex: none;
+  width: 64px;
+  font-size: 11px;
+  color: #6E6E80;
+}
+
+.u3 .hm-carnet-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.u3 .hm-carnet-copy strong { font-size: 13px; font-weight: 600; }
+.u3 .hm-carnet-copy em { font-size: 11px; font-style: normal; color: var(--u3-muted); }
+
+.u3 .hm-carnet-empty {
+  padding: 16px;
+  font-size: 13px;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-home .hm-scroll { padding-bottom: 128px; }
+
+/* Score santé : grand chiffre et pilule de tendance, sur une ligne. */
+.u3 .hm-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin: 8px 0 24px;
+}
+
+.u3 .hm-score-label { flex-basis: 100%; }
+
+.u3 .hm-score-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.u3 .hm-score-line strong {
+  font-family: var(--u3-disp);
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.u3 .hm-score-line span {
+  font-size: 17px;
+  color: var(--u3-muted);
+}
+
+.u3 .hm-score-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--u3-surface-2);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--u3-muted);
+}
