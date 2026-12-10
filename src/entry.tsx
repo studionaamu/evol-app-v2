@@ -75,7 +75,7 @@ export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
           <main className="wv4-main">
           <form className="wv4-form" onSubmit={submit} noValidate>
             <label className="wv4-field">
-              <span className="wv4-sr">Adresse e-mail</span>
+              <span className="wv4-label">Adresse e-mail</span>
               <input
                 ref={emailRef}
                 type="email"
@@ -90,7 +90,7 @@ export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
               />
             </label>
             <label className="wv4-field">
-              <span className="wv4-sr">Mot de passe</span>
+              <span className="wv4-label">Mot de passe</span>
               <input
                 type="password"
                 name="password"
