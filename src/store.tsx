@@ -457,28 +457,7 @@ const INITIAL_TANDEMS: CoacheeTandem[] = [
   },
 ]
 
-const INITIAL_SHARES: CoacheeShare[] = [
-  {
-    coachId: 'camille',
-    goal: 'Retrouver de l’énergie',
-    domains: ['Sport', 'Nutrition', 'Bien-être'],
-    metrics: [
-      { key: 'sleep', label: 'Sommeil', value: '7 h 12' },
-      { key: 'nutrition', label: 'Nutrition', value: '1 840 kcal' },
-      { key: 'activity', label: 'Activité', value: '42 min' },
-      { key: 'stress', label: 'Stress', value: 'Modéré' },
-    ],
-  },
-  {
-    coachId: 'nora',
-    goal: 'Mieux dormir',
-    domains: ['Bien-être'],
-    metrics: [
-      { key: 'sleep', label: 'Sommeil', value: '7 h 12' },
-      { key: 'stress', label: 'Stress', value: 'Modéré' },
-    ],
-  },
-]
+const INITIAL_SHARES: CoacheeShare[] = []
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<Role>('coache')
@@ -500,7 +479,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [tab, setTab] = useState<Tab>('hub')
   const [notifications, setNotifications] = useState<SpecNotification[]>(SPEC_NOTIFICATIONS)
   const [threads, setThreads] = useState<Thread[]>(THREADS)
-  const [followedCoachIds, setFollowedCoachIds] = useState<string[]>([])
+  const [followedCoachIds, setFollowedCoachIds] = useState<string[]>(['camille', 'nora'])
   const [selectedRadarAxis, setSelectedRadarAxis] = useState<string | null>('Sommeil')
   const [entries, setEntries] = useState<EntryRecord[]>(initialEntries)
   const [extraCoachIds, setExtraCoachIds] = useState<string[]>(initialExtraCoachIds)

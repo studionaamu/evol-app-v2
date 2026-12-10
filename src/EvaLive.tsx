@@ -282,18 +282,15 @@ export function EvaLive({
         </button>
       </header>
 
-      <p className="evl-legal evl-legal-top">EVA informe et organise. Elle ne prescrit pas et ne pose aucun diagnostic médical.</p>
-
       <div className="evl-body" ref={scrollRef}>
         {!hasChat && (
           <section className="evl-hero" aria-label="EVA, votre assistante">
-            <h1>Bonjour {firstName},<br />comment puis-je vous aider ?</h1>
+            <h1 className="evl-hero-title">Bonjour {firstName}, comment vous aider ?</h1>
             <p className="evl-lead">Votre sommeil, votre assiette, votre énergie : demandez, EVA relie vos données.</p>
             <ul className="evl-prompts">
               {HERO_PROMPTS.map(prompt => (
                 <li key={prompt}>
                   <button type="button" onClick={() => send(prompt)}>
-                    <span className="evl-prompt-dot" aria-hidden />
                     {prompt}
                   </button>
                 </li>
@@ -396,6 +393,7 @@ export function EvaLive({
             </button>
           </div>
         </form>
+        <p className="evl-legal-note">EVA vous oriente. Elle ne remplace pas un professionnel de santé.</p>
       </div>
 
       <input ref={fileRef} className="evl-file" type="file" accept="image/*" onChange={e => { pickFile(e.target.files?.[0]); e.target.value = '' }} aria-hidden tabIndex={-1} />

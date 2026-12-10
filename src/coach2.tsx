@@ -1311,6 +1311,16 @@ function StudentScreen({ student, validated, booking, share, tandem, callPhase, 
                 <h2>Tandem coachs</h2>
                 <span className={tandem?.active ? 'is-on' : ''}>{tandem?.active ? 'Ouvert' : tandem ? 'En attente' : 'Aucun'}</span>
               </div>
+              {tandem && (
+                <div className="c2-tandem-people">
+                  {tandem.coachNames.map((coachName, index) => (
+                    <span key={coachName}>
+                      <img src={index === 0 ? COACH.photo : (COACHES.find(c => c.id === 'nora')?.photo ?? COACH.photo)} alt="" />
+                      <span><strong>{coachName}</strong><em>{index === 0 ? 'Mouvement' : 'Nutrition'}</em></span>
+                    </span>
+                  ))}
+                </div>
+              )}
               <p>
                 {tandem?.active
                   ? 'Un espace commun avec Nora pour coordonner le suivi. Chacun garde son périmètre.'

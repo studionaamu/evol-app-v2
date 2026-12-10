@@ -75,7 +75,8 @@ function Shell() {
 
   if (phase === 'welcome') return (
     <Welcome
-      onLogin={() => {
+      onLogin={(email) => {
+        try { if (email) window.localStorage.setItem('evol-coachee-email', email) } catch { /* stockage indisponible */ }
         const profile = readCoacheeProfile()
         const ready = isCoacheeReady(profile)
         if (ready) setName(profile.name)
@@ -83,7 +84,14 @@ function Shell() {
         setRole('coache')
         setPhase('coachee')
       }}
-      onSignup={() => { clearCoacheeProfile(); setName(''); setCoacheeStart('onboarding'); setRole('coache'); setPhase('coachee') }}
+      onSignup={() => {
+        clearCoacheeProfile()
+        try { window.localStorage.removeItem('evol-coachee-email') } catch { /* stockage indisponible */ }
+        setName('')
+        setCoacheeStart('onboarding')
+        setRole('coache')
+        setPhase('coachee')
+      }}
       onProgramme={() => setPhase('programme')}
       onCoach={() => { setCoachEntry('choose'); setRole('coach'); setPhase('app'); setTab('hub') }}
     />
