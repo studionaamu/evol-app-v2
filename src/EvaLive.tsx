@@ -283,8 +283,7 @@ export function EvaLive({
     <div className={'evl' + (hasChat ? ' is-chat' : '')}>
       <header className="evl-top">
         <div className="evl-title">
-          <EvaAura size={24} />
-          <span><strong>Assistante Evol</strong><em>· IA</em></span>
+          <span><strong>EVA</strong><em>Assistante Evol</em></span>
         </div>
         <button type="button" className="evl-close" onClick={onClose} aria-label="Fermer EVA">
           <Icon name="chevron-down" size={18} />
@@ -295,7 +294,7 @@ export function EvaLive({
         {!hasChat && (
           <section className="evl-hero" aria-label="EVA, votre assistante">
             <h1 className="evl-hero-title">Bonjour {firstName}, comment vous aider ?</h1>
-            <p className="evl-lead">Votre sommeil, votre assiette, votre énergie : demandez, EVA relie vos données.</p>
+            <p className="evl-lead">Posez votre question. EVA relie vos données et vous répond.</p>
             <ul className="evl-prompts">
               {(hasPastSession ? HERO_PROMPTS : HERO_PROMPTS.slice(1)).map(prompt => (
                 <li key={prompt}>

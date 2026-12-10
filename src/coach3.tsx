@@ -2417,6 +2417,7 @@ function Profile({
       <span className="u3-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll">
         <header className="u3-profile-head">
+          <h1 className="u3-profile-title">Profil</h1>
           <span className="u3-profile-avatar">
             {avatar
               ? <img src={avatar} alt={`Photo de ${name}`} />
@@ -2426,7 +2427,7 @@ function Profile({
             </button>
           </span>
           <div className="u3-profile-identity">
-            <h1>{name || 'Votre prénom'}</h1>
+            <p className="u3-profile-name">{name || 'Votre prénom'}</p>
             <p>{email}</p>
           </div>
         </header>
@@ -2457,7 +2458,7 @@ function Profile({
 
         <section className="u3-settings-card u3-profile-group" aria-label="Préférences">
           <span className="u3-group-label">Préférences</span>
-          <button type="button" className="u3-setting-row" onClick={() => setNotif(v => !v)}>
+          <button type="button" className="u3-setting-row" onClick={() => setNotif(v => !v)} aria-pressed={notif}>
             <span>Notifications</span>
             <span className={'u3-switch' + (notif ? ' is-on' : '')} aria-hidden><i /></span>
           </button>
@@ -4127,6 +4128,7 @@ function Confirmation({
             <strong>{coach.name}</strong>
             <em>{dateLabel(booking.date)} · {booking.time}</em>
             <em>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · 1 h · {formatEuro(booking.price)}</em>
+            {booking.modality === 'presentiel' && <em>{booking.address ?? `${coach.city} · Studio EVOL`}</em>}
           </span>
         </div>
 
@@ -5104,6 +5106,10 @@ function CallStage({ coach, onClose }: { coach: U3Coach; onClose: () => void }) 
         {coach.photo
           ? <img src={coach.photo} alt="" />
           : <span className="ev-call-initials">{initials}</span>}
+        <span className="ev-call-local" aria-label="Votre caméra">
+          <b>{initials}</b>
+          <em>Vous</em>
+        </span>
       </div>
 
       <p className="ev-call-wait">En attente du coach</p>
