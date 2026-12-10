@@ -19,18 +19,18 @@ html.dark .welcome-v4 {
 }
 
 html body .screen.auth.welcome-v4 .wv4-body {
-  justify-content: flex-start;
+  justify-content: center;
   padding-top: calc(22px + env(safe-area-inset-top));
   padding-bottom: calc(20px + env(safe-area-inset-bottom));
 }
 
 html body .screen.auth.welcome-v4 .wv4-core {
   display: flex;
-  flex: 1;
+  flex: 0 0 auto;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: 0;
-  padding-bottom: 10px;
+  padding-bottom: 0;
 }
 
 html body .screen.auth.welcome-v4 .wv4-main {
@@ -46,7 +46,7 @@ html body .screen.auth.welcome-v4 .wv4-sep { margin: 22px 0 14px; }
 
 html body .screen.auth.welcome-v4 .wv4-foot {
   margin-top: 0;
-  padding: 24px 0 calc(24px + env(safe-area-inset-bottom));
+  padding: 24px 0 0;
 }
 
 /* Libellés visibles, 13 px, gris, lisibles dans les deux thèmes. */
