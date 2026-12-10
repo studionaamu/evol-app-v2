@@ -943,12 +943,6 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
    ============================================================ */
 
 const ONB_COACHES = COACHES.slice(0, 5)
-const ONB_DOMAINS: { id: V3Domain; label: string; matches: string[] }[] = [
-  { id: 'sport', label: 'Sport', matches: ['Sport', 'Mouvement'] },
-  { id: 'nutrition', label: 'Nutrition', matches: ['Nutrition'] },
-  { id: 'bien-etre', label: 'Bien-être', matches: ['Stress', 'Sommeil'] },
-  { id: 'developpement', label: 'Développement', matches: ['Mental', 'Confiance', 'Organisation'] },
-]
 
 function Onboarding({
   name, onName, initialStep = 0, initialWantsCoach = null, onStep, onFinish, onExit,
@@ -966,7 +960,6 @@ function Onboarding({
   const [scenePhase, setScenePhase] = useState<'idle' | 'out' | 'in'>('idle')
   const [sceneDirection, setSceneDirection] = useState<'next' | 'back'>('next')
   const [wantsCoach, setWantsCoach] = useState<boolean | null>(initialWantsCoach)
-  const [onbDomain, setOnbDomain] = useState<V3Domain | null>(null)
   const [pickedCoachId, setPickedCoachId] = useState<string | null>(null)
   const onStepRef = useRef(onStep)
   const sceneTimer = useRef<number | null>(null)
@@ -1018,12 +1011,6 @@ function Onboarding({
     setSceneDirection('next')
     setScenePhase('out')
     sceneTimer.current = window.setTimeout(() => onFinish(now ? 'explorer' : 'home', false, selectedCoach), 140)
-  }
-
-  const pickDomain = (id: V3Domain) => {
-    haptic('select')
-    setOnbDomain(current => current === id ? null : id)
-    setPickedCoachId(null)
   }
 
   const toggleCoachFace = (id: string) => {
@@ -1082,42 +1069,23 @@ function Onboarding({
         <>
           <main className="onb4-main onb4-main-story">
             <div className="onb4-story">
-              <div className="onb4-domains" role="group" aria-label="Filtrer par domaine">
-                {ONB_DOMAINS.map(domain => (
-                  <button
-                    type="button"
-                    key={domain.id}
-                    className={'onb4-domain' + (onbDomain === domain.id ? ' is-on' : '')}
-                    onClick={() => pickDomain(domain.id)}
-                    aria-pressed={onbDomain === domain.id}
-                  >
-                    {domain.label}
-                  </button>
-                ))}
-              </div>
               <div className="onb4-visual" role="group" aria-label="Choisir un coach">
+                <span className="onb4-halo" aria-hidden />
                 <div className="onb4-arc">
-                  {ONB_COACHES.map((coach, index) => {
-                    const activeDomain = ONB_DOMAINS.find(domain => domain.id === onbDomain)
-                    const matches = !activeDomain || coach.domains.some(domain => activeDomain.matches.includes(domain))
-                    return (
-                      <button
-                        type="button"
-                        className={'onb4-face' + (matches ? '' : ' is-out') + (pickedCoachId === coach.id ? ' is-picked' : '')}
-                        key={coach.id}
-                        style={{ animationDelay: `${Math.abs(index - 2) * 60}ms` }}
-                        onClick={() => toggleCoachFace(coach.id)}
-                        aria-pressed={pickedCoachId === coach.id}
-                        aria-label={`Choisir ${coach.name}`}
-                        tabIndex={matches ? 0 : -1}
-                      >
-                        <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={72} />
-                      </button>
-                    )
-                  })}
+                  {ONB_COACHES.map(coach => (
+                    <button
+                      type="button"
+                      className={'onb4-face' + (pickedCoachId === coach.id ? ' is-picked' : '')}
+                      key={coach.id}
+                      onClick={() => toggleCoachFace(coach.id)}
+                      aria-pressed={pickedCoachId === coach.id}
+                      aria-label={`Choisir ${coach.name}`}
+                    >
+                      <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={72} />
+                    </button>
+                  ))}
                 </div>
               </div>
-              <p className="onb4-story-copy">Un coach, ou plusieurs, <span>autour de vous.</span></p>
             </div>
           </main>
           <footer className="onb4-foot">

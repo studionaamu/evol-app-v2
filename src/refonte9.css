@@ -4375,3 +4375,190 @@ html:not(.dark) .evl .evl-hero-title {
   font-size: 11px;
   color: var(--c2-muted);
 }
+
+/* ============================================================
+   VAGUE 9 — constellation d’onboarding, tagline et pied de page
+   ============================================================ */
+
+/* ---------- 1 · Onboarding : coachs en constellation, centre calme ---------- */
+
+.u3 .onb4-main-story { padding: 8px 0; }
+.u3 .onb4-story { width: 100%; }
+
+.u3 .onb4-visual {
+  position: relative;
+  width: min(88vw, 390px);
+  max-width: 390px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  animation: none;
+}
+
+.u3 .onb4-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 52%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 42% 42%, rgba(247, 168, 184, 0.58) 0%, rgba(247, 168, 184, 0.24) 34%, transparent 64%),
+    radial-gradient(circle at 58% 58%, rgba(182, 156, 255, 0.52) 0%, rgba(138, 92, 240, 0.18) 44%, transparent 72%);
+  filter: blur(11px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+html:not(.dark) .u3 .onb4-halo {
+  opacity: 0.82;
+  filter: blur(12px);
+  background:
+    radial-gradient(circle at 42% 42%, rgba(226, 86, 124, 0.34) 0%, rgba(226, 86, 124, 0.14) 34%, transparent 64%),
+    radial-gradient(circle at 58% 58%, rgba(124, 92, 255, 0.30) 0%, rgba(106, 63, 224, 0.12) 44%, transparent 72%);
+}
+
+.u3 .onb4-arc {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+}
+
+.u3 .onb4-arc .onb4-face {
+  position: absolute;
+  z-index: 2;
+  width: 22%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: #0E0E11;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+  overflow: hidden;
+  translate: -50% -50%;
+  transform: none;
+  animation: onb4-float 7.5s ease-in-out infinite;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  will-change: transform;
+}
+
+.u3 .onb4-arc .onb4-face:nth-child(1) {
+  left: 38%;
+  top: 14%;
+  width: 24%;
+  animation-delay: 0s;
+  z-index: 3;
+}
+.u3 .onb4-arc .onb4-face:nth-child(2) {
+  left: 59%;
+  top: 19%;
+  width: 21%;
+  animation-delay: -2.3s;
+}
+.u3 .onb4-arc .onb4-face:nth-child(3) {
+  left: 84%;
+  top: 52%;
+  width: 23%;
+  animation-delay: -4.6s;
+}
+.u3 .onb4-arc .onb4-face:nth-child(4) {
+  left: 58%;
+  top: 82%;
+  width: 19%;
+  animation-delay: -6.2s;
+}
+.u3 .onb4-arc .onb4-face:nth-child(5) {
+  left: 16%;
+  top: 56%;
+  width: 21%;
+  animation-delay: -1.2s;
+}
+
+.u3 .onb4-arc .onb4-face:focus-visible {
+  outline: 2px solid rgba(201, 180, 255, 0.9);
+  outline-offset: 3px;
+}
+
+.u3 .onb4-arc .onb4-face .avatar {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 1;
+}
+
+.u3 .onb4-arc .onb4-face.is-picked {
+  position: absolute;
+  z-index: 4;
+  border-color: rgba(201, 180, 255, 0.92);
+  box-shadow: 0 0 0 2px rgba(201, 180, 255, 0.55), 0 12px 30px rgba(0, 0, 0, 0.42);
+}
+
+.u3 .onb4-arc .onb4-face.is-picked::after {
+  content: none;
+  display: none;
+}
+
+html:not(.dark) .u3 .onb4-arc .onb4-face {
+  border-color: #FFFFFF;
+  background: #FFFFFF;
+  box-shadow: 0 10px 24px rgba(17, 17, 21, 0.14);
+}
+
+html:not(.dark) .u3 .onb4-arc .onb4-face.is-picked {
+  border-color: rgba(106, 63, 224, 0.9);
+  box-shadow: 0 0 0 2px rgba(106, 63, 224, 0.32), 0 12px 28px rgba(17, 17, 21, 0.16);
+}
+
+@keyframes onb4-float {
+  0%, 100% { transform: translateY(-4px); }
+  50% { transform: translateY(4px); }
+}
+
+@media (max-height: 720px) {
+  .u3 .onb4-visual { width: min(74vw, 300px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u3 .onb4-visual { animation: none !important; }
+  .u3 .onb4-arc .onb4-face {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+/* ---------- 2 · Connexion : tagline rose → lilas, plus present ---------- */
+
+.screen.auth.welcome-v4 .wv4-tagline {
+  background: linear-gradient(100deg, #FF8FAE 0%, #A77BFF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+}
+
+html:not(.dark) .screen.auth.welcome-v4 .wv4-tagline {
+  background-image: linear-gradient(100deg, #B52F5D 0%, #4B1FC8 100%);
+}
+
+/* ---------- 3 · Connexion : le pied ne touche plus le bord ---------- */
+
+.screen.auth.welcome-v4 .wv4-body {
+  padding-bottom: 0;
+}
+
+.screen.auth.welcome-v4 .wv4-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+  padding: 30px 0 calc(24px + env(safe-area-inset-bottom));
+}
+
+.screen.auth.welcome-v4 .wv4-links {
+  margin-top: 0;
+}
