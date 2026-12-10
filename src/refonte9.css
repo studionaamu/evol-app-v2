@@ -3030,3 +3030,216 @@ html:not(.dark) .c2-availbar:not(.is-off) .c2-availbar-switch {
 .c2-pulse { background: var(--c2-risk); }
 .c2-eva-badge { background: var(--c2-accent); color: var(--c2-accent-ink); }
 .c2-eva-badge.is-done { background: var(--c2-surface-2); color: var(--c2-muted); }
+
+/* ============ VAGUE 6 · PARCOURS COACHÉ ============ */
+
+/* Bonjour et prénom sur une seule ligne. */
+.u3 .hm-title {
+  flex-direction: row;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u3 .hm-hello {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  color: var(--u3-muted);
+}
+.u3 .hm-head-actions { gap: 8px; }
+.u3 .hm-eva-btn { color: var(--u3-ink); }
+
+/* Fiche coach : freebies et programmes cliquables. */
+.u3 .xp6-offers-title {
+  display: block;
+  padding: 4px 0 2px;
+  color: var(--u3-dim);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.u3 .xp6-offers-title.xp6-programs-title { margin-top: 14px; }
+.u3 .xp6-offer {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--u3-line);
+  background: none;
+  color: var(--u3-ink);
+  cursor: pointer;
+}
+.u3 .xp6-offer:active { opacity: 0.72; }
+.u3 .xp6-offer-step {
+  flex: none;
+  width: 24px;
+  color: var(--u3-dim);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+.u3 .xp6-offer-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.u3 .xp6-offer > svg { flex: none; color: var(--u3-dim); }
+.u3 .xp6-all-programs {
+  align-self: flex-start;
+  padding: 12px 0 2px;
+  color: var(--u3-ink);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Avis : cartes larges, texte entier, défilement horizontal. */
+.u3 .xp6-reviews {
+  flex-direction: row;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-right: -18px;
+  padding: 0 18px 4px 0;
+}
+.u3 .xp6-reviews::-webkit-scrollbar { display: none; }
+.u3 .xp6-review {
+  flex: 0 0 82%;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  scroll-snap-align: start;
+  padding: 14px;
+  background: var(--u3-surface);
+  border: 1px solid var(--u3-line);
+}
+.u3 .xp6-review-top { display: flex; align-items: center; gap: 10px; }
+.u3 .xp6-review-top > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.u3 .xp6-review-stars { display: inline-flex; gap: 2px; color: var(--u3-grad-b); }
+.u3 .xp6-review-text {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--u3-muted);
+}
+
+/* Feuilles : titre jamais sous le bouton de fermeture. */
+.u3 .u3-sheet-head > div { min-width: 0; padding-right: 6px; }
+.u3 .u3-sheet-head h2 { line-height: 1.15; overflow-wrap: anywhere; }
+.u3 .xp6-sheet-lead { margin-top: 14px; font-size: 12.5px; line-height: 1.6; color: var(--u3-muted); }
+.u3 .xp6-sheet-facts { display: flex; flex-direction: column; gap: 0; margin-top: 16px; }
+.u3 .xp6-sheet-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 0;
+  border-top: 1px solid var(--u3-line);
+}
+.u3 .xp6-sheet-facts span { color: var(--u3-dim); font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+.u3 .xp6-sheet-facts strong { color: var(--u3-ink); font-size: 12px; font-weight: 500; line-height: 1.5; }
+
+/* Confirmation : une coche, un titre, une carte, un bouton. */
+.u3 .u3-confirm-body { padding: 36px 24px 18px; }
+.u3 .u3-confirm-icon {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 18px;
+  background: none;
+  color: var(--u3-grad-b);
+  box-shadow: none;
+}
+.u3 .u3-confirm-body h1 { font-size: 28px; margin: 0 0 22px; }
+.u3 .u3-confirm-card { margin-top: 0; }
+.u3 .u3-confirm-note { margin-top: 18px; color: var(--u3-dim); }
+.u3 .u3-confirm-share-note { margin-top: 7px; color: var(--u3-dim); font-size: 10.5px; line-height: 1.5; }
+.u3 .u3-confirm .u3-footer { padding-top: 10px; }
+
+/* Radar : premier tap sélectionne, second tap ouvre la fiche. */
+.u3 .u3-radar-zone { fill: transparent; cursor: pointer; }
+.u3 .ev-diag-row.is-on {
+  background: var(--u3-surface);
+  border: 1px solid color-mix(in srgb, var(--u3-grad-b) 55%, var(--u3-line));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--u3-grad-b) 20%, transparent);
+}
+.u3 .v4-coach-chip.is-domain > span {
+  border-color: var(--u3-grad-b);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--u3-grad-b) 28%, transparent);
+}
+.u3 .v4-coach-chip.is-domain em { color: var(--u3-ink); }
+
+/* Messagerie : page de liste, recherche, non-lus. */
+.u3 .u3-msg-topbar { margin-bottom: 4px; }
+.u3 .u3-convo-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px 0 14px;
+  padding: 0 13px;
+  min-height: 44px;
+  border: 1px solid var(--u3-line);
+  border-radius: 14px;
+  background: var(--u3-surface);
+  color: var(--u3-dim);
+}
+.u3 .u3-convo-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--u3-ink); font: inherit; font-size: 12.5px; outline: none; }
+.u3 .u3-convo-search button { display: grid; place-items: center; width: 24px; height: 24px; color: var(--u3-dim); }
+.u3 .u3-convo-list { display: flex; flex-direction: column; gap: 8px; }
+.u3 .u3-convo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid var(--u3-line);
+  border-radius: 18px;
+  background: var(--u3-surface);
+  color: var(--u3-ink);
+}
+.u3 .u3-convo-row.is-unread { border-color: color-mix(in srgb, var(--u3-grad-b) 32%, var(--u3-line)); }
+.u3 .u3-convo-row > img { width: 44px; height: 44px; flex: none; border-radius: 50%; object-fit: cover; }
+.u3 .u3-convo-copy { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.u3 .u3-convo-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.u3 .u3-convo-line strong { font-size: 13px; font-weight: 600; }
+.u3 .u3-convo-line em { flex: none; color: var(--u3-dim); font-size: 9.5px; font-style: normal; }
+.u3 .u3-convo-preview { overflow: hidden; color: var(--u3-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.u3 .u3-convo-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--u3-grad-b);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.u3 .hm-title {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--u3-ink);
+  -webkit-text-fill-color: currentColor;
+}
+.u3 .hm-name-grad {
+  display: inline;
+  -webkit-text-fill-color: transparent;
+}
+.u3 .hm-hello {
+  -webkit-text-fill-color: currentColor;
+  font-size: 14px;
+  font-weight: 400;
+}
+.u3 .u3-radar-zone { pointer-events: all; }

@@ -99,6 +99,22 @@ export function U3Radar({
       {ghost && <polygon points={ghost} className="u3-radar-ghost" />}
       <polygon points={data} fill="none" stroke={`url(#${stroke})`} strokeWidth="1.5" strokeLinejoin="round" />
 
+      {onSelect && axes.map((axis, i) => {
+        const a1 = -Math.PI / 2 + (i * 2 * Math.PI) / n
+        const a2 = a1 + (2 * Math.PI) / n
+        const [x1, y1] = [cx + R * Math.cos(a1), cy + R * Math.sin(a1)]
+        const [x2, y2] = [cx + R * Math.cos(a2), cy + R * Math.sin(a2)]
+        return (
+          <path
+            key={`zone-${axis.label}`}
+            d={`M${cx} ${cy} L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z`}
+            className="u3-radar-zone"
+            onClick={event => { event.stopPropagation(); onSelect(i) }}
+            aria-hidden="true"
+          />
+        )
+      })}
+
       {scale && [50, 100].map(value => (
         <text
           key={value}

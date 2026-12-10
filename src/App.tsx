@@ -179,7 +179,6 @@ function Shell() {
     <CoacheeApp
       startAt={coacheeStart}
       onExit={() => { clearCoacheeProfile(); setName(''); setPhase('welcome') }}
-      onOpenCoach={() => { setCoachEntry('agenda'); setRole('coach'); setPhase('app'); setTab('hub') }}
     />
   )
 

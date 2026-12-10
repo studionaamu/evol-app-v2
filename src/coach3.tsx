@@ -8,7 +8,7 @@ import { Avatar } from './bits'
 import { EvaLive, EvaAura } from './EvaLive'
 import { XP_SEEDS, XP_USER, kmBetween, type XPCategory } from './xpCoaches'
 import { XP_PARIS_SEEDS } from './xpParisCoaches'
-import { coachPrograms, coachReviews } from './xpProfile'
+import { coachFreebie, coachPrograms, coachReviews } from './xpProfile'
 import { CoachMap } from './CoachMap'
 import { clearCoacheeProfile, readCoacheeProfile, saveCoacheeProfile } from './session'
 import evaMealBowl from './assets/eva-meal-bowl.jpg'
@@ -36,7 +36,7 @@ function useTabScroll(key: string) {
 type V3Domain = 'sport' | 'nutrition' | 'bien-etre' | 'developpement'
 type Modality = 'visio' | 'presentiel' | 'appel'
 type SlotFormat = 'prive' | 'groupe'
-type Step = 'onboarding' | 'home' | 'carnet' | 'journal' | 'explorer' | 'messages' | 'profile' | 'sharing' | 'coach' | 'share' | 'booking' | 'confirmation'
+type Step = 'onboarding' | 'home' | 'carnet' | 'journal' | 'explorer' | 'messages' | 'profile' | 'sharing' | 'coach' | 'booking' | 'confirmation'
 type Tone = 'up' | 'down' | 'flat'
 type HomeDomainKey = 'running' | 'strength' | 'nutrition' | 'sleep' | 'calm' | 'development' | 'weight'
 
@@ -108,13 +108,6 @@ const DOMAINS: { id: V3Domain; label: string; icon: string; desc: string }[] = [
   { id: 'bien-etre', label: 'Bien-être', icon: 'leaf', desc: 'Sommeil, stress, respiration' },
   { id: 'developpement', label: 'Développement', icon: 'target', desc: 'Habitudes, régularité, humeur' },
 ]
-
-const DOMAIN_LABEL: Record<V3Domain, string> = {
-  sport: 'Sport',
-  nutrition: 'Nutrition',
-  'bien-etre': 'Bien-être',
-  developpement: 'Développement',
-}
 
 const FORMAT_LABEL: Record<SlotFormat, string> = { prive: 'Privé', groupe: 'Groupe' }
 const MODALITY_LABEL: Record<Modality, string> = { visio: 'Visio', presentiel: 'Présentiel', appel: 'Appel' }
@@ -248,7 +241,7 @@ function shareMetricList(keys: string[], mealAdded: boolean, goal: string): Coac
    ROOT
    ============================================================ */
 
-export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { onExit: () => void; onOpenCoach: () => void; startAt?: 'onboarding' | 'home' }) {
+export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => void; startAt?: 'onboarding' | 'home' }) {
   const {
     name, setName, theme, setTheme, avatar, setAvatar,
     coacheeShares, setCoacheeShares, coacheeBooking, setCoacheeBooking,
@@ -274,15 +267,13 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
   const [explorerQuery, setExplorerQuery] = useState('')
   const [pickedSlot, setPickedSlot] = useState<U3Slot | null>(null)
   const [coach, setCoach] = useState<U3Coach | null>(null)
-  const [shareOn, setShareOn] = useState(false)
-  const [shareKeys, setShareKeys] = useState<string[]>([])
   const [slot, setSlot] = useState<U3Slot | null>(null)
   const [bookingFormat, setBookingFormat] = useState<'all' | Modality>('all')
   const [mealAdded, setMealAdded] = useState(false)
   const [mealOpen, setMealOpen] = useState(false)
   const [metricOpen, setMetricOpen] = useState<Metric | null>(null)
   const [radarOpen, setRadarOpen] = useState(false)
-  const [unreadMessages, setUnreadMessages] = useState(1)
+  const [unreadMessages, setUnreadMessages] = useState(coacheeBooking ? 1 : 0)
   const [email] = useState(() => {
     try { return window.localStorage.getItem('evol-coachee-email') ?? '' } catch { return '' }
   })
@@ -296,7 +287,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [paying, setPaying] = useState(false)
   const [confirmedBooking, setConfirmedBooking] = useState<CoacheeBooking | null>(null)
-  const [sentMessages, setSentMessages] = useState<{ id: string; text: string; time: string }[]>([])
+  const [sentMessages, setSentMessages] = useState<Record<string, { id: string; text: string; time: string }[]>>({})
   const [sessionOpen, setSessionOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [domainOpen, setDomainOpen] = useState<HomeDomainKey | null>(null)
@@ -319,10 +310,6 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
   useEffect(() => {
     try { window.localStorage.setItem('evol-domain-shares', JSON.stringify(domainShares)) } catch { /* stockage indisponible */ }
   }, [domainShares])
-
-  useEffect(() => {
-    if (step === 'messages') setUnreadMessages(0)
-  }, [step])
 
   const toggleDomainShare = (domainLabel: string, coachId: string) => {
     haptic('select')
@@ -362,26 +349,13 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       }
       setCoacheeBooking(booking)
       setConfirmedBooking(booking)
-      if (shareOn && shareKeys.length > 0) {
-        setCoacheeShares(prev => [
-          ...prev.filter(s => s.coachId !== coach.id),
-          {
-            coachId: coach.id,
-            goal,
-            domains: domains.map(d => DOMAIN_LABEL[d]),
-            metrics: shareMetricList(shareKeys, mealAdded, goal),
-          },
-        ])
-      } else {
-        setCoacheeShares(prev => prev.filter(s => s.coachId !== coach.id))
-      }
       setPaymentOpen(false)
       setPaying(false)
       setStep('confirmation')
       haptic('success')
     }, 1150)
     return () => clearTimeout(t)
-  }, [paying, coach, slot, shareOn, shareKeys, mealAdded, goal, domains, setCoacheeBooking, setCoacheeShares])
+  }, [paying, coach, slot, setCoacheeBooking])
 
   const finishOnboarding = (destination: 'home' | 'explorer', health: boolean) => {
     haptic('success')
@@ -409,19 +383,11 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
     setStep('coach')
   }
 
-  const openShare = (c: U3Coach) => {
-    setCoach(c)
-    const existing = coacheeShares.find(s => s.coachId === c.id) ?? null
-    setShareOn(Boolean(existing))
-    setShareKeys(existing ? existing.metrics.map(m => m.key) : [])
-    setStep('share')
-  }
-
-  const openBooking = () => {
+  const openBooking = (chosen?: U3Slot) => {
     if (!coach) return
     haptic('light')
     setBookingFormat('all')
-    setSlot(prev => (prev && prev.coachId === coach.id ? prev : coach.u3Slots[0] ?? null))
+    setSlot(chosen ?? (pickedSlot && pickedSlot.coachId === coach.id ? pickedSlot : coach.u3Slots[0] ?? null))
     setStep('booking')
   }
 
@@ -595,6 +561,10 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
 
   const sessionBooking = confirmedBooking ?? currentBooking
   const sessionCoach = sessionBooking ? U3_COACHES.find(c => c.id === sessionBooking.coachId) ?? null : null
+  const hasPastSession = Boolean(
+    (sessionBooking && sessionBooking.date < localIsoDate()) ||
+    journal.some(entry => entry.kind === 'Séance' && entry.origin === 'EVA'),
+  )
 
   return (
     <div className="phone u3">
@@ -619,6 +589,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           onMessages={() => { haptic('light'); setStep('messages') }}
           onExplore={() => { haptic('light'); setStep('explorer') }}
           onOpenEva={() => { haptic('light'); setEvaOpen(true) }}
+          hasPastSession={hasPastSession}
         />
       )}
 
@@ -662,10 +633,15 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       {step === 'messages' && (
         <MessagesScreen
           booking={sessionBooking}
-          coach={sessionCoach}
+          coaches={U3_COACHES.filter(item => item.id === sessionCoach?.id || followedCoachIds.includes(item.id))}
           sent={sentMessages}
-          onSend={text => setSentMessages(prev => [...prev, { id: `m-${Date.now()}`, text, time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }])}
+          unreadCount={unreadMessages}
+          onSend={(coachId, text) => setSentMessages(prev => ({
+            ...prev,
+            [coachId]: [...(prev[coachId] ?? []), { id: `m-${Date.now()}`, text, time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }],
+          }))}
           onExplore={() => setStep('explorer')}
+          onClearUnread={() => setUnreadMessages(0)}
         />
       )}
 
@@ -737,24 +713,8 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           picked={pickedSlot}
           onPick={setPickedSlot}
           onBack={() => { setExplorerPick(null); setStep('explorer') }}
-          onReserve={() => {
-            if (pickedSlot) setSlot(pickedSlot)
-            openShare(coach)
-          }}
-        />
-      )}
-
-      {step === 'share' && coach && (
-        <ShareConsent
-          coach={coach}
-          goal={goal}
-          shareOn={shareOn}
-          shareKeys={shareKeys}
-          mealAdded={mealAdded}
-          onToggle={() => setShareOn(v => !v)}
-          onToggleMetric={key => setShareKeys(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])}
-          onBack={() => setStep('coach')}
-          onContinue={openBooking}
+          onReserve={slot => openBooking(slot)}
+          onClaimFreebie={title => { pushJournal('Note', `Contenu offert · ${title}`, 'Ajouté depuis la fiche coach.', 'Coach'); setNotice('Contenu offert ajouté à votre carnet.') }}
         />
       )}
 
@@ -767,7 +727,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           formats={bookingFormats}
           onFormat={chooseBookingFormat}
           onSelect={setSlot}
-          onBack={() => setStep('share')}
+          onBack={() => setStep('coach')}
           onContinue={() => setPaymentOpen(true)}
         />
       )}
@@ -776,9 +736,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
         <Confirmation
           booking={sessionBooking}
           coach={sessionCoach}
-          share={coacheeShares.find(s => s.coachId === sessionCoach.id) ?? null}
           onHome={() => setStep('home')}
-          onOpenCoach={onOpenCoach}
         />
       )}
 
@@ -819,6 +777,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       {evaOpen && (
         <EvaLive
           name={displayName}
+          hasPastSession={hasPastSession}
           onClose={() => setEvaOpen(false)}
           onPickPhoto={file => {
             const url = URL.createObjectURL(file)
@@ -1165,12 +1124,13 @@ function useCountUp(target: number, duration = 300) {
 }
 
 function Home({
-  name, sessionBooking, sessionCoach, unreadMessages, onMessages, onExplore, onOpenEva,
+  name, sessionBooking, sessionCoach, unreadMessages, hasPastSession, onMessages, onExplore, onOpenEva,
 }: {
   name: string
   sessionBooking: CoacheeBooking | null
   sessionCoach: U3Coach | null
   unreadMessages: number
+  hasPastSession: boolean
   onMessages: () => void
   onExplore: () => void
   onOpenEva: () => void
@@ -1200,7 +1160,7 @@ function Home({
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page hm-scroll">
         <header className="hm-head">
           <h1 className="hm-title">
-            <span className="hm-hello">Bonjour</span>
+            <span className="hm-hello">Bonjour</span>{' '}
             <span className="hm-name hm-name-grad">{name}</span>
           </h1>
           <div className="hm-head-actions">
@@ -1212,6 +1172,14 @@ function Home({
             >
               <Icon name="chat" size={17} />
               {unreadMessages > 0 && <span className="hm-bell-dot" aria-hidden />}
+            </button>
+            <button
+              type="button"
+              className="hm-bell hm-eva-btn"
+              onClick={onOpenEva}
+              aria-label="Ouvrir EVA"
+            >
+              <EvaAura size={19} />
             </button>
           </div>
         </header>
@@ -1326,14 +1294,16 @@ function Home({
           </div>
         </section>
 
-        <button type="button" className="hm-eva-card" onClick={onOpenEva}>
-          <EvaAura size={34} />
-          <span className="hm-eva-copy">
-            <strong>EVA</strong>
-            <em>Votre synthèse de séance est prête.</em>
-          </span>
-          <U3Arrow size={13} />
-        </button>
+        {hasPastSession && (
+          <button type="button" className="hm-eva-card" onClick={onOpenEva}>
+            <EvaAura size={34} />
+            <span className="hm-eva-copy">
+              <strong>EVA</strong>
+              <em>Votre synthèse de séance est prête.</em>
+            </span>
+            <U3Arrow size={13} />
+          </button>
+        )}
 
         <section className="hm-testimonials-block" aria-label="Témoignages">
           <div className="hm-block-head">
@@ -1546,6 +1516,7 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
 }) {
   const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null)
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
+  const [detailOpen, setDetailOpen] = useState(false)
   const scroll = useTabScroll('carnet')
   const followedCoaches = COACHES.filter(c => coachIds.includes(c.id))
   const selectedCoach = followedCoaches.find(c => c.id === selectedCoachId) ?? null
@@ -1554,8 +1525,13 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
 
   const openDomain = (index: number) => {
     haptic('select')
+    if (focusIndex === index) {
+      setDetailOpen(true)
+      return
+    }
     setFocusIndex(index)
   }
+  const focusedCoachIds = focusItem ? domainCoaches(focusItem.label).map(c => c.id) : []
 
   return (
     <div className="u3-screen u3-carnet">
@@ -1579,7 +1555,7 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
                   <button
                     key={c.id}
                     type="button"
-                    className={'v4-coach-chip' + (selectedCoachId === c.id ? ' is-on' : '')}
+                    className={'v4-coach-chip' + (selectedCoachId === c.id ? ' is-on' : '') + (focusedCoachIds.includes(c.id) ? ' is-domain' : '')}
                     onClick={() => { haptic('select'); setSelectedCoachId(selectedCoachId === c.id ? null : c.id) }}
                     aria-pressed={selectedCoachId === c.id}
                     aria-label={`${c.name}${selectedCoachId === c.id ? ' · sélectionné' : ''}`}
@@ -1589,11 +1565,11 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
                   </button>
                 ))}
               </div>
-              <p className="ev-coach-note">
-                {selectedCoach
-                  ? `${firstName(selectedCoach.name)} · ${coachV3Domains(selectedCoach).length} domaine${coachV3Domains(selectedCoach).length > 1 ? 's' : ''} partagé${coachV3Domains(selectedCoach).length > 1 ? 's' : ''}`
-                  : 'Votre équipe, au même endroit.'}
-              </p>
+              {selectedCoach && (
+                <p className="ev-coach-note">
+                  {`${firstName(selectedCoach.name)} · ${coachV3Domains(selectedCoach).length} domaine${coachV3Domains(selectedCoach).length > 1 ? 's' : ''} partagé${coachV3Domains(selectedCoach).length > 1 ? 's' : ''}`}
+                </p>
+              )}
             </div>
           ) : (
             <div className="ev-coach-empty-state">
@@ -1710,13 +1686,13 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
         </section>
       </main>
 
-      {focusItem && (
+      {focusItem && detailOpen && (
         <DomainFocusSheet
           item={focusItem}
           coaches={domainCoaches(focusItem.label)}
-          onClose={() => setFocusIndex(null)}
-          onWork={() => { setFocusIndex(null); onExplore() }}
-          onOpenCoach={coach => { setFocusIndex(null); onOpenCoach(coach) }}
+          onClose={() => setDetailOpen(false)}
+          onWork={() => { setDetailOpen(false); setFocusIndex(null); onExplore() }}
+          onOpenCoach={coach => { setDetailOpen(false); setFocusIndex(null); onOpenCoach(coach) }}
         />
       )}
     </div>
@@ -2170,62 +2146,91 @@ function JournalEntryEditor({ entry, onClose, onSave }: {
   )
 }
 
-function MessagesScreen({ booking, coach, sent, onSend, onExplore }: {
+function MessagesScreen({ booking, coaches, sent, unreadCount, onSend, onExplore, onClearUnread }: {
   booking: CoacheeBooking | null
-  coach: U3Coach | null
-  sent: { id: string; text: string; time: string }[]
-  onSend: (text: string) => void
+  coaches: U3Coach[]
+  sent: Record<string, { id: string; text: string; time: string }[]>
+  unreadCount: number
+  onSend: (coachId: string, text: string) => void
   onExplore: () => void
+  onClearUnread: () => void
 }) {
   const scroll = useTabScroll('messages')
+  const [query, setQuery] = useState('')
+  const [activeId, setActiveId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
+
+  const conversations = coaches.map(c => {
+    const isBooked = booking?.coachId === c.id
+    const mine = sent[c.id] ?? []
+    const last = mine[mine.length - 1]
+    return {
+      coach: c,
+      isBooked,
+      last: last?.text ?? (isBooked && booking ? `Séance prévue le ${dateLabel(booking.date)} à ${booking.time}.` : 'Votre suivi commence ici.'),
+      time: last?.time ?? (isBooked && booking ? booking.time : ''),
+      unread: unreadCount > 0 && isBooked,
+    }
+  }).sort((a, b) => Number(b.unread) - Number(a.unread) || a.coach.name.localeCompare(b.coach.name))
+
+  const q = query.trim().toLowerCase()
+  const visible = conversations.filter(item => !q || `${item.coach.name} ${item.last}`.toLowerCase().includes(q))
+  const active = conversations.find(item => item.coach.id === activeId) ?? null
+
   const start = () => {
     const text = draft.trim()
-    if (!text) return
+    if (!text || !active) return
     haptic('light')
-    onSend(text)
+    onSend(active.coach.id, text)
     setDraft('')
+  }
+
+  const openConversation = (id: string) => {
+    haptic('select')
+    setActiveId(id)
+    onClearUnread()
   }
 
   return (
     <div className="u3-screen u3-messages">
       <span className="u3-halo" aria-hidden />
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll">
-        <header className="u3-page-head">
-          <div>
-            <span className="u3-eyebrow">VOS ÉCHANGES</span>
-            <h1>Messages.</h1>
-          </div>
-        </header>
-
-        {booking && coach ? (
+        {active ? (
           <>
+            <header className="u3-topbar u3-msg-topbar">
+              <button type="button" className="u3-icon-btn" onClick={() => { haptic('light'); setActiveId(null) }} aria-label="Retour aux conversations">
+                <Icon name="chevron-left" size={18} />
+              </button>
+              <span className="u3-topbar-title">{active.coach.name}</span>
+              <span className="u3-icon-btn is-empty" aria-hidden />
+            </header>
+
             <section className="u3-msg-head">
-              <img src={coach.photo} alt="" />
-              <span><strong>{coach.name}</strong><em>Votre coach · {dateLabel(booking.date)} à {booking.time}</em></span>
+              <img src={active.coach.photo} alt="" />
+              <span><strong>{active.coach.name}</strong><em>{active.isBooked && booking ? `Votre coach · ${dateLabel(booking.date)} à ${booking.time}` : 'Coach suivi'}</em></span>
               <span className="u3-status-dot is-on" aria-label="En ligne" />
             </section>
 
-            <section className="u3-msg-thread" aria-label={`Conversation avec ${coach.name}`}>
-              <div className="u3-msg-bubble is-coach">
-                <p>Bonjour, votre séance est bien confirmée. À très vite pour avancer ensemble.</p>
-                <em>{booking.time} · {firstName(coach.name)}</em>
-              </div>
-              {sent.map(m => (
+            <section className="u3-msg-thread" aria-label={`Conversation avec ${active.coach.name}`}>
+              {active.isBooked && booking && (
+                <div className="u3-msg-bubble is-coach">
+                  <p>Bonjour, votre séance est bien confirmée. À très vite pour avancer ensemble.</p>
+                  <em>{booking.time} · {firstName(active.coach.name)}</em>
+                </div>
+              )}
+              {(sent[active.coach.id] ?? []).map(m => (
                 <div className="u3-msg-bubble is-me" key={m.id}>
                   <p>{m.text}</p>
                   <em>{m.time} · Vous</em>
                 </div>
               ))}
+              {!active.isBooked && (sent[active.coach.id] ?? []).length === 0 && (
+                <p className="u3-soft-note">Vous pouvez écrire à {firstName(active.coach.name)} avant votre première séance.</p>
+              )}
             </section>
 
             <form className="u3-msg-form" onSubmit={e => { e.preventDefault(); start() }}>
-              <input
-                value={draft}
-                onChange={e => setDraft(e.target.value)}
-                placeholder="Écrire un message…"
-                aria-label="Votre message"
-              />
+              <input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Écrire un message…" aria-label="Votre message" />
               <button type="submit" className="u3-icon-btn" disabled={!draft.trim()} aria-label="Envoyer le message">
                 <Icon name="send" size={16} />
               </button>
@@ -2233,12 +2238,53 @@ function MessagesScreen({ booking, coach, sent, onSend, onExplore }: {
             <p className="u3-soft-note">Vos messages restent privés. Vous pouvez écrire avant ou après la séance.</p>
           </>
         ) : (
-          <section className="u3-empty u3-msg-empty">
-            <span className="u3-msg-empty-ico"><Icon name="chat" size={22} /></span>
-            <strong>Aucun message pour le moment.</strong>
-            <p>Dès qu’une conversation commence avec un coach, elle apparaît ici. L’onglet reste à portée de main.</p>
-            <button type="button" className="u3-btn is-secondary" onClick={onExplore}>Explorer les coachs <U3Arrow /></button>
-          </section>
+          <>
+            <header className="u3-page-head">
+              <div>
+                <span className="u3-eyebrow">VOS ÉCHANGES</span>
+                <h1>Messages.</h1>
+              </div>
+            </header>
+
+            {conversations.length > 0 ? (
+              <>
+                <label className="u3-convo-search">
+                  <Icon name="search" size={15} />
+                  <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher une conversation" aria-label="Rechercher une conversation" type="search" />
+                  {query && <button type="button" onClick={() => setQuery('')} aria-label="Effacer la recherche"><Icon name="close" size={11} /></button>}
+                </label>
+
+                {visible.length > 0 ? (
+                  <div className="u3-convo-list">
+                    {visible.map(item => (
+                      <button key={item.coach.id} type="button" className={'u3-convo-row' + (item.unread ? ' is-unread' : '')} onClick={() => openConversation(item.coach.id)}>
+                        <img src={item.coach.photo} alt="" />
+                        <span className="u3-convo-copy">
+                          <span className="u3-convo-line"><strong>{item.coach.name}</strong><em>{item.time}</em></span>
+                          <span className="u3-convo-preview">{item.last}</span>
+                        </span>
+                        {item.unread && <span className="u3-convo-badge" aria-label={`${unreadCount} non lu${unreadCount > 1 ? 's' : ''}`}>{unreadCount}</span>}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <section className="u3-empty u3-msg-empty">
+                    <span className="u3-msg-empty-ico"><Icon name="search" size={22} /></span>
+                    <strong>Aucune conversation trouvée.</strong>
+                    <p>Essayez un autre nom ou un autre mot.</p>
+                    <button type="button" className="u3-btn is-secondary" onClick={() => setQuery('')}>Effacer la recherche</button>
+                  </section>
+                )}
+              </>
+            ) : (
+              <section className="u3-empty u3-msg-empty">
+                <span className="u3-msg-empty-ico"><Icon name="chat" size={22} /></span>
+                <strong>Aucune conversation pour le moment.</strong>
+                <p>Réservez une séance ou suivez un coach : votre conversation apparaîtra ici, sans jamais s’ouvrir toute seule.</p>
+                <button type="button" className="u3-btn is-secondary" onClick={onExplore}>Explorer les coachs <U3Arrow /></button>
+              </section>
+            )}
+          </>
         )}
       </main>
     </div>
@@ -3516,21 +3562,35 @@ function shortMonthLabel(iso: string) {
 }
 
 function CoachProfile({
-  coach, picked, onPick, onBack, onReserve,
+  coach, picked, onPick, onBack, onReserve, onClaimFreebie,
 }: {
   coach: U3Coach
   picked: U3Slot | null
   onPick: (s: U3Slot) => void
   onBack: () => void
-  onReserve: () => void
+  onReserve: (slot?: U3Slot) => void
+  onClaimFreebie: (title: string) => void
 }) {
   const allSlots = [...upcomingSlots(coach.u3Slots), ...extraSlots(coach)]
   const reviews = coachReviews(coach.xpCategory, coach.testimonial)
-  const program = coachPrograms(coach.xpCategory, coach.price)[0]
+  const programs = coachPrograms(coach.xpCategory, coach.price)
+  const freebie = coachFreebie(coach.xpCategory, coach.price)
+  const freeLevels = [freebie.content, freebie.plan, freebie.session]
+  const freeCopy = [
+    { eyebrow: 'CONTENU OFFERT', what: 'Un extrait guidé pour découvrir la méthode du coach, sans engagement.', receive: 'L’audio, sa transcription et les consignes de sécurité.', action: 'Obtenir' },
+    { eyebrow: 'PLAN OFFERT', what: 'Un mini-plan de sept jours adapté à votre point de départ.', receive: 'Le plan jour par jour et un bilan de quinze minutes.', action: 'Obtenir' },
+    { eyebrow: 'PREMIÈRE SÉANCE', what: 'Une première séance pour exécuter le plan et l’ajuster avec le coach.', receive: 'Une séance de 45 minutes et un compte rendu écrit.', action: 'Réserver' },
+  ]
+  const [sheet, setSheet] = useState<{ type: 'free'; index: number } | { type: 'program'; index: number } | null>(null)
+  const [claimed, setClaimed] = useState<number[]>([])
+  const [allPrograms, setAllPrograms] = useState(false)
   const heroPhoto = coach.photo.replace(/w=\d+&h=\d+/, 'w=900&h=900')
   const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
   const studentsCount = coach.students > 0 ? coach.students : 320
   const showFooter = coach.available && allSlots.length > 0 && Boolean(picked && picked.coachId === coach.id)
+  const activeFree = sheet?.type === 'free' ? freeLevels[sheet.index] : null
+  const activeFreeCopy = sheet?.type === 'free' ? freeCopy[sheet.index] : null
+  const activeProgram = sheet?.type === 'program' ? programs[sheet.index] : null
 
   const [moreSlots, setMoreSlots] = useState(false)
   const [dateFilter, setDateFilter] = useState<string | null>(null)
@@ -3635,20 +3695,33 @@ function CoachProfile({
           </section>
 
           <section className="xp6-offers" aria-label="Découvrir et programmes">
-            <div className="xp6-offer">
-              <span>
-                <strong>Séance découverte</strong>
-                <em>20 min · offerte</em>
-              </span>
-              <span className="xp6-offer-tag">Offert</span>
-            </div>
-            <div className="xp6-offer">
-              <span>
-                <strong>{program.name}</strong>
-                <em>{program.duration} · suivi personnalisé</em>
-              </span>
-              <span className="xp6-offer-tag">{program.price} €</span>
-            </div>
+            <span className="xp6-offers-title">Découvrir</span>
+            {freeLevels.map((level, index) => (
+              <button key={level.step} type="button" className="xp6-offer" onClick={() => { haptic('light'); setSheet({ type: 'free', index }) }}>
+                <span className="xp6-offer-step">{level.step}</span>
+                <span className="xp6-offer-copy">
+                  <strong>{level.title}</strong>
+                  <em>{level.meta}</em>
+                </span>
+                <span className="xp6-offer-tag">{level.tag}</span>
+                <Icon name="chevron-right" size={13} />
+              </button>
+            ))}
+
+            <span className="xp6-offers-title xp6-programs-title">Programmes</span>
+            {(allPrograms ? programs : programs.slice(0, 1)).map((item, index) => (
+              <button key={item.id} type="button" className="xp6-offer" onClick={() => { haptic('light'); setSheet({ type: 'program', index }) }}>
+                <span className="xp6-offer-copy">
+                  <strong>{item.name}</strong>
+                  <em>{item.duration} · suivi personnalisé</em>
+                </span>
+                <span className="xp6-offer-tag">{item.price} €</span>
+                <Icon name="chevron-right" size={13} />
+              </button>
+            ))}
+            <button type="button" className="xp6-all-programs" onClick={() => { haptic('light'); setAllPrograms(value => !value) }}>
+              {allPrograms ? 'Réduire les programmes' : `Voir tous les programmes (${programs.length})`}
+            </button>
           </section>
 
           <section className="xp6-section xp6-reviews-section">
@@ -3670,14 +3743,19 @@ function CoachProfile({
               <div className="xp6-reviews">
                 {reviews.map(review => (
                   <article key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
-                    <img src={review.photo} alt="" loading="lazy" />
-                    <div>
-                      <p className="xp6-review-name">
-                        <strong>{review.name}</strong>
-                        {review.age ? ` · ${review.age} ans` : ''}
-                      </p>
-                      <p className="xp6-review-text">{review.text}</p>
+                    <div className="xp6-review-top">
+                      <img src={review.photo} alt="" loading="lazy" />
+                      <div>
+                        <p className="xp6-review-name">
+                          <strong>{review.name}</strong>
+                          {review.age ? ` · ${review.age} ans` : ''}
+                        </p>
+                        <span className="xp6-review-stars" aria-label={`${review.rating} sur 5`}>
+                          {[1, 2, 3, 4, 5].map(star => <Icon key={star} name="star" size={10} filled={star <= review.rating} />)}
+                        </span>
+                      </div>
                     </div>
+                    <p className="xp6-review-text">{review.text}</p>
                   </article>
                 ))}
               </div>
@@ -3798,118 +3876,70 @@ function CoachProfile({
             <strong>{selected.price} €</strong>
             <em>{shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}</em>
           </span>
-          <button type="button" className="xp6-cta" onClick={onReserve}>
+          <button type="button" className="xp6-cta" onClick={() => onReserve(selected)}>
             Réserver
           </button>
         </footer>
+      )}
+
+      {sheet?.type === 'free' && activeFree && activeFreeCopy && (
+        <Sheet onClose={() => setSheet(null)} label={`Découvrir · ${activeFree.title}`}>
+          <SheetHead eyebrow={activeFreeCopy.eyebrow} title={activeFree.title} onClose={() => setSheet(null)} />
+          <p className="xp6-sheet-lead">{activeFreeCopy.what}</p>
+          <div className="xp6-sheet-facts">
+            <div><span>Ce que vous recevez</span><strong>{activeFreeCopy.receive}</strong></div>
+            <div><span>Durée</span><strong>{activeFree.meta}</strong></div>
+            <div><span>Prix</span><strong>{activeFree.tag}</strong></div>
+          </div>
+          <button
+            type="button"
+            className="u3-btn u3-sheet-btn"
+            onClick={() => {
+              haptic('success')
+              if (sheet.index === 2) {
+                setSheet(null)
+                if (allSlots[0]) onReserve(allSlots[0])
+                else revealSlots()
+                return
+              }
+              if (claimed.includes(sheet.index)) return
+              onClaimFreebie(activeFree.title)
+              setClaimed(current => current.includes(sheet.index) ? current : [...current, sheet.index])
+            }}
+          >
+            {claimed.includes(sheet.index) ? 'Ajouté à votre carnet' : activeFreeCopy.action}
+            {!claimed.includes(sheet.index) && <U3Arrow size={14} />}
+          </button>
+          <p className="u3-soft-note">{freebie.limit}</p>
+        </Sheet>
+      )}
+
+      {sheet?.type === 'program' && activeProgram && (
+        <Sheet onClose={() => setSheet(null)} label={`Programme · ${activeProgram.name}`}>
+          <SheetHead eyebrow="PROGRAMME" title={activeProgram.name} onClose={() => setSheet(null)} />
+          <p className="xp6-sheet-lead">Un programme construit avec {firstName(coach.name)} pour avancer à votre rythme, avec un point de suivi à chaque étape.</p>
+          <div className="xp6-sheet-facts">
+            <div><span>Contenu</span><strong>Séances guidées, plan personnel et messages avec le coach.</strong></div>
+            <div><span>Durée</span><strong>{activeProgram.duration}</strong></div>
+            <div><span>Prix</span><strong>{activeProgram.price} €</strong></div>
+          </div>
+          <button
+            type="button"
+            className="u3-btn u3-sheet-btn"
+            onClick={() => {
+              setSheet(null)
+              if (allSlots[0]) onReserve(allSlots[0])
+              else revealSlots()
+            }}
+          >
+            Réserver <U3Arrow size={14} />
+          </button>
+        </Sheet>
       )}
     </div>
   )
 }
 
-/* ============================================================
-   5 · PARTAGE & CONSENTEMENT
-   ============================================================ */
-
-function ShareConsent({
-  coach, goal, shareOn, shareKeys, mealAdded, onToggle, onToggleMetric, onBack, onContinue,
-}: {
-  coach: U3Coach
-  goal: string
-  shareOn: boolean
-  shareKeys: string[]
-  mealAdded: boolean
-  onToggle: () => void
-  onToggleMetric: (key: string) => void
-  onBack: () => void
-  onContinue: () => void
-}) {
-  const first = firstName(coach.name)
-  const rows = [
-    { key: 'sleep', label: 'Sommeil', value: '7 h 12', icon: 'moon' },
-    { key: 'nutrition', label: 'Nutrition', value: mealAdded ? '2 460 kcal' : '1 840 kcal', icon: 'utensils' },
-    { key: 'activity', label: 'Activité', value: '42 min', icon: 'dumbbell' },
-    { key: 'stress', label: 'Stress', value: 'Modéré', icon: 'activity' },
-  ]
-
-  return (
-    <div className="u3-screen u3-share">
-      <header className="u3-topbar">
-        <button type="button" className="u3-icon-btn" onClick={onBack} aria-label="Retour au profil">
-          <Icon name="chevron-left" size={18} />
-        </button>
-        <span className="u3-topbar-title">Avant de réserver</span>
-        <span className="u3-icon-btn is-empty" aria-hidden />
-      </header>
-
-      <main className="u3-scroll u3-page">
-        <span className="u3-eyebrow">PARTAGE CONTRÔLÉ</span>
-        <h1 className="u3-onb-title">Ce que {first} <span className="u3-grad-text">verra.</span></h1>
-        <p className="u3-lead">
-          Vous choisissez les données partagées. Sans partage, {first} voit uniquement votre prochaine séance et vos messages.
-        </p>
-
-        <button type="button" className="u3-share-toggle" onClick={onToggle} role="switch" aria-checked={shareOn}>
-          <span>
-            <strong>Partager mes métriques</strong>
-            <em>{shareOn ? 'Vous pouvez tout retirer à tout moment.' : 'Le coach n’aura accès à aucune métrique.'}</em>
-          </span>
-          <span className={'u3-switch' + (shareOn ? ' is-on' : '')} aria-hidden><i /></span>
-        </button>
-
-        {shareOn ? (
-          <div className="u3-share-list">
-            <button
-              type="button"
-              className={'u3-share-row is-goal' + (shareKeys.includes('goal') ? ' is-on' : '')}
-              onClick={() => onToggleMetric('goal')}
-              aria-pressed={shareKeys.includes('goal')}
-            >
-              <span className="u3-share-ico"><Icon name="target" size={16} /></span>
-              <span><strong>Objectif</strong><em>{goal}</em></span>
-              <span className={'u3-check' + (shareKeys.includes('goal') ? '' : ' is-off')}>{shareKeys.includes('goal') ? <U3Check size={11} /> : null}</span>
-            </button>
-            {rows.map(r => {
-              const on = shareKeys.includes(r.key)
-              return (
-                <button
-                  key={r.key}
-                  type="button"
-                  className={'u3-share-row' + (on ? ' is-on' : '')}
-                  onClick={() => onToggleMetric(r.key)}
-                  aria-pressed={on}
-                >
-                  <span className="u3-share-ico"><Icon name={r.icon} size={16} /></span>
-                  <span><strong>{r.label}</strong><em>{r.value}</em></span>
-                  <span className={'u3-check' + (on ? '' : ' is-off')}>{on ? <U3Check size={11} /> : null}</span>
-                </button>
-              )
-            })}
-            {shareKeys.length === 0 && (
-              <p className="u3-share-empty">Aucune métrique sélectionnée. Votre coach verra seulement la séance et les messages.</p>
-            )}
-          </div>
-        ) : (
-          <div className="u3-no-share">
-            <Icon name="shield" size={18} />
-            <p><strong>Aucune donnée partagée.</strong><br />Seules votre prochaine séance et vos messages seront visibles.</p>
-          </div>
-        )}
-
-        <p className="u3-privacy">
-          <Icon name="lock" size={12} /> Consentement explicite · révocable dans Réglages. EVOL ne partage jamais vos données à un autre coach.
-        </p>
-      </main>
-
-      <footer className="u3-footer">
-        <button type="button" className="u3-btn" onClick={onContinue}>
-          {shareOn && shareKeys.length > 0 ? 'Réserver avec ce partage' : 'Réserver sans partager'} <U3Arrow />
-        </button>
-        <p className="u3-small-note">{shareOn && shareKeys.length > 0 ? 'Vous pourrez retirer ce partage avant la séance.' : 'Aucune donnée ne sera transmise au coach.'}</p>
-      </footer>
-    </div>
-  )
-}
 
 /* ============================================================
    6 · RÉSERVATION
@@ -4005,22 +4035,17 @@ function Booking({
    ============================================================ */
 
 function Confirmation({
-  booking, coach, share, onHome, onOpenCoach,
+  booking, coach, onHome,
 }: {
   booking: CoacheeBooking
   coach: U3Coach
-  share: CoacheeShare | null
   onHome: () => void
-  onOpenCoach: () => void
 }) {
   return (
     <div className="u3-screen u3-confirm">
-      <span className="u3-halo" aria-hidden />
       <main className="u3-scroll u3-confirm-body">
         <span className="u3-confirm-icon"><U3Check size={24} /></span>
-        <span className="u3-eyebrow">RÉSERVATION CONFIRMÉE</span>
         <h1>C’est <span className="u3-grad-text">réservé.</span></h1>
-        <p className="u3-confirm-lead">Votre séance est ajoutée à votre agenda et à celui de {firstName(coach.name)}.</p>
 
         <div className="u3-confirm-card">
           <img src={coach.photo} alt="" />
@@ -4031,25 +4056,12 @@ function Confirmation({
           </span>
         </div>
 
-        <div className="u3-share-state">
-          <Icon name={share ? 'eye' : 'lock'} size={15} />
-          <span>
-            {share
-              ? `${firstName(coach.name)} voit ${share.metrics.length} donnée${share.metrics.length > 1 ? 's' : ''} partagée${share.metrics.length > 1 ? 's' : ''}.`
-              : `Vous n’avez rien partagé. ${firstName(coach.name)} voit uniquement votre séance et vos messages.`}
-          </span>
-        </div>
-
-        <p className="u3-confirm-note">
-          <Icon name="calendar" size={12} /> Un rappel vous sera envoyé 24 h avant.
-        </p>
+        <p className="u3-confirm-note">Rappel 24 h avant</p>
+        <p className="u3-confirm-share-note">Vous pouvez partager vos données avec ce coach à tout moment.</p>
       </main>
 
       <footer className="u3-footer">
         <button type="button" className="u3-btn" onClick={onHome}>Retour à mon accueil</button>
-        <button type="button" className="u3-btn is-ghost" onClick={onOpenCoach}>
-          Voir côté coach <U3Arrow size={13} />
-        </button>
       </footer>
     </div>
   )

@@ -25,7 +25,7 @@ const HERO_PROMPTS = [
   'Je manque d’énergie l’après-midi.',
 ]
 
-function evaAnswer(input: string): { text: string; chips?: Chip[] } {
+function evaAnswer(input: string, hasPastSession = true): { text: string; chips?: Chip[] } {
   const t = input.toLowerCase()
 
   if (/somm|dorm|dors|nuit|fatigu|réveil|reveil/.test(t)) {
@@ -47,6 +47,13 @@ function evaAnswer(input: string): { text: string; chips?: Chip[] } {
         { label: 'Analyser une photo', act: 'meal' },
         { label: 'Ouvrir mon journal', act: 'journal' },
       ],
+    }
+  }
+
+  if (/synth|bilan|résumé|resume/.test(t) && !hasPastSession) {
+    return {
+      text: 'Vous n’avez pas encore de séance passée à résumer. Après votre première séance, je pourrai préparer la synthèse et la relire avec vous.',
+      chips: [{ label: 'Explorer les coachs', act: 'explorer' }],
     }
   }
 
@@ -172,6 +179,7 @@ export function EvaAura({ size = 32, className = '' }: { size?: number; classNam
 }
 
 export function EvaLive({
+  hasPastSession = true,
   name,
   onClose,
   onPickPhoto,
@@ -180,6 +188,7 @@ export function EvaLive({
   onOpenExplorer,
 }: {
   name: string
+  hasPastSession?: boolean
   onClose: () => void
   onPickPhoto: (file: File) => void
   onOpenJournal: () => void
@@ -210,7 +219,7 @@ export function EvaLive({
 
   const reply = (question: string) => {
     setThinking(true)
-    const { text, chips } = evaAnswer(question)
+    const { text, chips } = evaAnswer(question, hasPastSession)
     if (replyTimer.current) window.clearTimeout(replyTimer.current)
     replyTimer.current = window.setTimeout(() => {
       setMessages(prev => [
@@ -288,7 +297,7 @@ export function EvaLive({
             <h1 className="evl-hero-title">Bonjour {firstName}, comment vous aider ?</h1>
             <p className="evl-lead">Votre sommeil, votre assiette, votre énergie : demandez, EVA relie vos données.</p>
             <ul className="evl-prompts">
-              {HERO_PROMPTS.map(prompt => (
+              {(hasPastSession ? HERO_PROMPTS : HERO_PROMPTS.slice(1)).map(prompt => (
                 <li key={prompt}>
                   <button type="button" onClick={() => send(prompt)}>
                     {prompt}

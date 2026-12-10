@@ -31,6 +31,7 @@ export type XPStudentReview = {
   age: number | null
   text: string
   photo: string
+  rating: number
 }
 
 const portrait = (id: string) =>
@@ -199,11 +200,13 @@ export function coachReviews(category: XPCategory, seed: XPReview[]): XPStudentR
       ...parsed,
       text: review.text,
       photo: portrait(STUDENTS[(base + 2 + index) % STUDENTS.length]),
+      rating: index % 3 === 1 ? 4 : 5,
     }
   })
   const extra = EXTRA_REVIEWS[category].map((review, index) => ({
     ...review,
     photo: portrait(STUDENTS[(base + index) % STUDENTS.length]),
+    rating: index % 3 === 1 ? 4 : 5,
   }))
   return [...authored, ...extra]
 }
