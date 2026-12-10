@@ -7,6 +7,7 @@ import { useStore, type CoacheeBooking, type CoacheeShare, type CoacheeTandem } 
 import { haptic } from './haptics'
 import { saveCoachStep } from './session'
 import { Segmented } from './Segmented'
+import { GreetingLine } from './Greeting'
 
 /* ============================================================
    EVOL COACH — v2
@@ -270,7 +271,6 @@ export function CoachV2({ onExit }: {
   onExit: () => void
   entry?: 'choose' | 'agenda'
 }) {
-  const [today] = useState(() => new Date())
   const [step, setStep] = useState<Step>('home')
   const [verified, setVerified] = useState(false)
   const [stripe, setStripe] = useState<StripeState>('idle')
@@ -332,7 +332,6 @@ export function CoachV2({ onExit }: {
   const docInput = useRef<HTMLInputElement>(null)
   const docTarget = useRef(0)
 
-  const todayIso = isoDate(today)
   const priceValue = Number.parseInt(price, 10) || 0
   const canPublish = bio.trim().length >= 20 && specs.length > 0 && priceValue > 0
   const showNav = (step === 'home' || step === 'agenda' || step === 'clients' || step === 'business' || step === 'profile') && !thread && !groupThread
@@ -607,7 +606,6 @@ export function CoachV2({ onExit }: {
 
       {step === 'home' && (
         <HomeScreen
-          dateLabel={fullDate(todayIso).toUpperCase()}
           booking={myBooking}
           photo={photo}
           unreadCount={unread.length}
@@ -1285,8 +1283,7 @@ function nextSessionWhen() {
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
-function HomeScreen({ dateLabel, booking, photo, unreadCount, onMessages, validated, callPhase, adminDone, unavailable, synthPending, onToggleAvailability, onOpenCall, onOpenEva, onOpenAgenda, onOpenInvite, onProfile }: {
-  dateLabel: string
+function HomeScreen({ booking, photo, unreadCount, onMessages, validated, callPhase, adminDone, unavailable, synthPending, onToggleAvailability, onOpenCall, onOpenEva, onOpenAgenda, onOpenInvite, onProfile }: {
   booking: CoacheeBooking | null
   photo: string
   unreadCount: number
@@ -1308,8 +1305,7 @@ function HomeScreen({ dateLabel, booking, photo, unreadCount, onMessages, valida
       <main className="c2-scroll c2-home">
         <header className="c2-home-head">
           <div>
-            <span className="c2-eyebrow">{dateLabel}</span>
-            <h1><span className="c2-hello">Bonjour</span> <span className="c2-grad-text">Camille.</span></h1>
+            <GreetingLine name="Camille" />
           </div>
           <div className="c2-home-actions">
             <button type="button" className="c2-head-msg" onClick={onMessages} aria-label={`Messages${unreadCount > 0 ? `, ${unreadCount} non lus` : ''}`}>

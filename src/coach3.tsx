@@ -11,6 +11,7 @@ import { XP_PARIS_SEEDS } from './xpParisCoaches'
 import { coachFreebie, coachPrograms, coachReviews } from './xpProfile'
 import { CoachMap } from './CoachMap'
 import { clearCoacheeProfile, readCoacheeProfile, saveCoacheeProfile } from './session'
+import { GreetingLine } from './Greeting'
 import evaMealBowl from './assets/eva-meal-bowl.jpg'
 
 /* ============================================================
@@ -245,7 +246,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
   const {
     name, setName, theme, setTheme, avatar, setAvatar,
     coacheeShares, setCoacheeShares, coacheeBooking, setCoacheeBooking,
-    coacheeTandems, setCoacheeTandems, followedCoachIds,
+    coacheeTandems, setCoacheeTandems, followedCoachIds, setFollowedCoachIds,
   } = useStore()
 
   const [step, setStep] = useState<Step>(startAt)
@@ -357,11 +358,14 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     return () => clearTimeout(t)
   }, [paying, coach, slot, setCoacheeBooking])
 
-  const finishOnboarding = (destination: 'home' | 'explorer', health: boolean) => {
+  const finishOnboarding = (destination: 'home' | 'explorer', health: boolean, coachId?: string) => {
     haptic('success')
     const finalName = userName.trim() || 'Alex'
     setName(finalName)
     setHealthConnected(health)
+    if (coachId) {
+      setFollowedCoachIds(prev => prev.includes(coachId) ? prev : [...prev, coachId])
+    }
     saveCoacheeProfile({ name: finalName, onboarded: true, step: 3, wantsCoach: destination === 'explorer', domains })
     setStep(destination === 'explorer' ? 'explorer' : 'home')
   }
@@ -927,6 +931,12 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
    ============================================================ */
 
 const ONB_COACHES = COACHES.slice(0, 5)
+const ONB_DOMAINS: { id: V3Domain; label: string; matches: string[] }[] = [
+  { id: 'sport', label: 'Sport', matches: ['Sport', 'Mouvement'] },
+  { id: 'nutrition', label: 'Nutrition', matches: ['Nutrition'] },
+  { id: 'bien-etre', label: 'Bien-être', matches: ['Stress', 'Sommeil'] },
+  { id: 'developpement', label: 'Développement', matches: ['Mental', 'Confiance', 'Organisation'] },
+]
 
 function Onboarding({
   name, onName, initialStep = 0, initialWantsCoach = null, onStep, onFinish, onExit,
@@ -936,33 +946,81 @@ function Onboarding({
   initialStep?: number
   initialWantsCoach?: boolean | null
   onStep?: (step: number, wantsCoach: boolean | null) => void
-  onFinish: (destination: 'home' | 'explorer', health: boolean) => void
+  onFinish: (destination: 'home' | 'explorer', health: boolean, coachId?: string) => void
   onExit: () => void
 }) {
   const [step, setStep] = useState(() => Math.min(2, Math.max(0, initialStep)))
+  const [viewStep, setViewStep] = useState(step)
+  const [scenePhase, setScenePhase] = useState<'idle' | 'out' | 'in'>('idle')
+  const [sceneDirection, setSceneDirection] = useState<'next' | 'back'>('next')
   const [wantsCoach, setWantsCoach] = useState<boolean | null>(initialWantsCoach)
+  const [onbDomain, setOnbDomain] = useState<V3Domain | null>(null)
+  const [pickedCoachId, setPickedCoachId] = useState<string | null>(null)
   const onStepRef = useRef(onStep)
+  const sceneTimer = useRef<number | null>(null)
   onStepRef.current = onStep
 
   useEffect(() => {
     onStepRef.current?.(step, wantsCoach)
   }, [step, wantsCoach])
+
+  useEffect(() => () => {
+    if (sceneTimer.current) window.clearTimeout(sceneTimer.current)
+  }, [])
+
   const canContinue = name.trim().length > 0
 
-  const goBack = () => setStep(value => Math.max(0, value - 1))
+  const goTo = (next: number, direction: 'next' | 'back') => {
+    if (scenePhase !== 'idle') return
+    haptic('select')
+    if (prefersReducedMotion()) {
+      setStep(next)
+      setViewStep(next)
+      setScenePhase('in')
+      sceneTimer.current = window.setTimeout(() => setScenePhase('idle'), 120)
+      return
+    }
+    setSceneDirection(direction)
+    setScenePhase('out')
+    sceneTimer.current = window.setTimeout(() => {
+      setStep(next)
+      setViewStep(next)
+      setScenePhase('in')
+      sceneTimer.current = window.setTimeout(() => setScenePhase('idle'), 170)
+    }, 140)
+  }
+
+  const goBack = () => goTo(Math.max(0, viewStep - 1), 'back')
 
   const close = () => onExit()
 
   const pickCoach = (now: boolean) => {
+    if (scenePhase !== 'idle') return
     haptic('select')
     setWantsCoach(now)
-    onFinish(now ? 'explorer' : 'home', false)
+    if (prefersReducedMotion()) {
+      onFinish(now ? 'explorer' : 'home', false, pickedCoachId ?? undefined)
+      return
+    }
+    setSceneDirection('next')
+    setScenePhase('out')
+    sceneTimer.current = window.setTimeout(() => onFinish(now ? 'explorer' : 'home', false, pickedCoachId ?? undefined), 140)
+  }
+
+  const pickDomain = (id: V3Domain) => {
+    haptic('select')
+    setOnbDomain(current => current === id ? null : id)
+    setPickedCoachId(null)
+  }
+
+  const toggleCoachFace = (id: string) => {
+    haptic('select')
+    setPickedCoachId(current => current === id ? null : id)
   }
 
   const nextFromName = () => {
     if (!canContinue) return
-    haptic('select')
-    setStep(1)
+    goTo(1, 'next')
   }
 
   const nameWidth = `${Math.min(16, Math.max(7, name.length + 2))}ch`
@@ -973,13 +1031,15 @@ function Onboarding({
         {step > 0
           ? <button type="button" className="onb4-nav" onClick={goBack} aria-label="Retour"><Icon name="chevron-left" size={19} /></button>
           : <span className="onb4-mark">EVOL</span>}
-        <div className="onb4-progress" role="group" aria-label={`Étape ${step + 1} sur 3`}>
-          {[0, 1, 2].map(i => <i key={i} className={i <= step ? 'is-on' : ''} />)}
+        <div className="onb4-progress" role="group" aria-label={`Étape ${viewStep + 1} sur 3`}>
+          {[0, 1, 2].map(i => <i key={i} className={i <= viewStep ? 'is-on' : ''} />)}
         </div>
         <button type="button" className="onb4-nav is-close" onClick={close} aria-label="Fermer"><Icon name="close" size={17} /></button>
       </header>
 
-      {step === 0 && (
+      <div className={`onb4-stage is-${scenePhase} is-${sceneDirection}`}>
+
+      {viewStep === 0 && (
         <>
           <main className="onb4-main onb4-main-name">
             <div className="onb4-name-block">
@@ -1005,29 +1065,55 @@ function Onboarding({
         </>
       )}
 
-      {step === 1 && (
+      {viewStep === 1 && (
         <>
           <main className="onb4-main onb4-main-story">
             <div className="onb4-story">
-              <div className="onb4-visual" aria-hidden>
+              <div className="onb4-domains" role="group" aria-label="Filtrer par domaine">
+                {ONB_DOMAINS.map(domain => (
+                  <button
+                    type="button"
+                    key={domain.id}
+                    className={'onb4-domain' + (onbDomain === domain.id ? ' is-on' : '')}
+                    onClick={() => pickDomain(domain.id)}
+                    aria-pressed={onbDomain === domain.id}
+                  >
+                    {domain.label}
+                  </button>
+                ))}
+              </div>
+              <div className="onb4-visual" role="group" aria-label="Choisir un coach">
                 <div className="onb4-arc">
-                  {ONB_COACHES.map(coach => (
-                    <div className="onb4-face" key={coach.id}>
-                      <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={72} />
-                    </div>
-                  ))}
+                  {ONB_COACHES.map((coach, index) => {
+                    const activeDomain = ONB_DOMAINS.find(domain => domain.id === onbDomain)
+                    const matches = !activeDomain || coach.domains.some(domain => activeDomain.matches.includes(domain))
+                    return (
+                      <button
+                        type="button"
+                        className={'onb4-face' + (matches ? '' : ' is-out') + (pickedCoachId === coach.id ? ' is-picked' : '')}
+                        key={coach.id}
+                        style={{ animationDelay: `${Math.abs(index - 2) * 60}ms` }}
+                        onClick={() => toggleCoachFace(coach.id)}
+                        aria-pressed={pickedCoachId === coach.id}
+                        aria-label={`Choisir ${coach.name}`}
+                        tabIndex={matches ? 0 : -1}
+                      >
+                        <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={72} />
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
               <p className="onb4-story-copy">Un coach, ou plusieurs, <span>autour de vous.</span></p>
             </div>
           </main>
           <footer className="onb4-foot">
-            <button type="button" className="onb4-btn is-primary" onClick={() => { haptic('select'); setStep(2) }}>Continuer</button>
+            <button type="button" className="onb4-btn is-primary" onClick={() => goTo(2, 'next')}>Continuer</button>
           </footer>
         </>
       )}
 
-      {step === 2 && (
+      {viewStep === 2 && (
         <main className="onb4-main onb4-main-choice">
           <div className="onb4-choice-block">
             <h1 className="onb4-question-lg">Voulez-vous un coach maintenant ou plus tard ?</h1>
@@ -1046,6 +1132,8 @@ function Onboarding({
           </div>
         </main>
       )}
+
+      </div>
 
     </div>
   )
@@ -1159,10 +1247,7 @@ function Home({
     <div className="u3-screen u3-home hm-home">
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page hm-scroll">
         <header className="hm-head">
-          <h1 className="hm-title">
-            <span className="hm-hello">Bonjour</span>{' '}
-            <span className="hm-name hm-name-grad">{name}</span>
-          </h1>
+          <GreetingLine name={name} />
           <div className="hm-head-actions">
             <button
               type="button"

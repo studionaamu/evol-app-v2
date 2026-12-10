@@ -3361,3 +3361,228 @@ html.dark .phone.c2-phone {
 .c2-biz-secondary > div,
 .c2-balance-card { padding: 16px; }
 .c2-bar-title { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* ============ LIGNE DE SALUTATION PARTAGÉE ============ */
+
+.ev-greeting {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 8px;
+  color: var(--u3-ink, var(--c2-ink));
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-size: clamp(36px, 10.4vw, 46px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.ev-greeting-hello {
+  display: inline;
+  color: var(--u3-muted, var(--c2-muted));
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  -webkit-text-fill-color: currentColor;
+  white-space: nowrap;
+}
+.ev-greeting-name {
+  display: inline;
+  background: linear-gradient(100deg, #F7A8B8 0%, #B69CFF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+}
+html:not(.dark) .ev-greeting-name {
+  background: linear-gradient(100deg, #C24E6C 0%, #5B34C7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.c2-home-head .ev-greeting {
+  padding-bottom: 8px;
+  font-size: clamp(36px, 10.4vw, 46px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+}
+.c2-home-head .ev-greeting-hello {
+  color: var(--c2-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.c2-home-head .ev-greeting-name {
+  color: transparent;
+  font-weight: 600;
+}
+
+/* ============ ONBOARDING COACHÉ · MOUVEMENT ============ */
+
+.u3 .onb4-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.u3 .onb4-stage.is-out.is-next { animation: onb-scene-out-left 140ms cubic-bezier(.4, 0, .2, 1) both; }
+.u3 .onb4-stage.is-out.is-back { animation: onb-scene-out-right 140ms cubic-bezier(.4, 0, .2, 1) both; }
+.u3 .onb4-stage.is-in.is-next { animation: onb-scene-in-right 160ms cubic-bezier(.22, 1, .36, 1) both; }
+.u3 .onb4-stage.is-in.is-back { animation: onb-scene-in-left 160ms cubic-bezier(.22, 1, .36, 1) both; }
+
+@keyframes onb-scene-out-left {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(-26px); }
+}
+@keyframes onb-scene-out-right {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(26px); }
+}
+@keyframes onb-scene-in-right {
+  from { opacity: 0; transform: translateX(26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes onb-scene-in-left {
+  from { opacity: 0; transform: translateX(-26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.u3 .onb4-face:nth-child(1) { --arc-y: 26px; }
+.u3 .onb4-face:nth-child(2) { --arc-y: 12px; }
+.u3 .onb4-face:nth-child(3) { --arc-y: 4px; }
+.u3 .onb4-face:nth-child(4) { --arc-y: 12px; }
+.u3 .onb4-face:nth-child(5) { --arc-y: 26px; }
+.u3 .onb4-face {
+  --arc-y: 0px;
+  animation: onb-face-in 360ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes onb-face-in {
+  from { opacity: 0; transform: translateY(calc(var(--arc-y) + 12px)); }
+  to { opacity: 1; transform: translateY(var(--arc-y)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u3 .onb4-stage.is-out,
+  .u3 .onb4-stage.is-in,
+  .u3 .onb4-face {
+    animation: onb-soft-fade 120ms ease both !important;
+    animation-delay: 0ms !important;
+    transform: translateY(var(--arc-y, 0px));
+  }
+  @keyframes onb-soft-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@media (max-width: 340px) {
+  .ev-greeting,
+  .c2-home-head .ev-greeting { font-size: 32px; gap: 4px; }
+}
+
+/* Domaines et coachs de l’onboarding. */
+.u3 .onb4-domains {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+.u3 .onb4-domain {
+  min-height: 32px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.66);
+  font-family: var(--u3-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  transition: background 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.u3 .onb4-domain.is-on {
+  border-color: #FFFFFF;
+  background: #FFFFFF;
+  color: #111115;
+}
+.u3 .onb4-domain:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+
+.u3 .onb4-face {
+  padding: 0;
+  cursor: pointer;
+  transition: width 260ms cubic-bezier(.22, 1, .36, 1), margin 260ms cubic-bezier(.22, 1, .36, 1), opacity 200ms ease, scale 260ms ease, translate 260ms ease, box-shadow 250ms ease;
+}
+.u3 .onb4-face .avatar { opacity: 0.84; transition: opacity 250ms ease; }
+.u3 .onb4-face.is-picked {
+  z-index: 2;
+  box-shadow: 0 0 0 2px var(--u3-grad-b, #8A5CF0);
+}
+.u3 .onb4-face.is-picked .avatar { opacity: 1; }
+.u3 .onb4-face.is-picked::after {
+  content: '✓';
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--u3-grad-b, #8A5CF0);
+  color: #FFFFFF;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #0E0E11;
+  animation: onb-check-in 250ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes onb-check-in {
+  from { opacity: 0; scale: 0.7; }
+  to { opacity: 1; scale: 1; }
+}
+.u3 .onb4-face.is-out {
+  width: 0;
+  margin-left: 0;
+  border-width: 0;
+  opacity: 0;
+  scale: 0.78;
+  translate: 0 8px;
+  pointer-events: none;
+}
+.u3 .onb4-face.is-picked { position: relative; }
+
+@media (prefers-reduced-motion: reduce) {
+  .u3 .onb4-face,
+  .u3 .onb4-domain { transition: opacity 120ms ease !important; }
+  .u3 .onb4-face.is-out {
+    display: none;
+    scale: none;
+    translate: none;
+  }
+}
+
+/* Même gris que la ligne de salutation du parcours coaché. */
+html:not(.dark) .ev-greeting-hello { color: #5E5E68; }
+html.dark .ev-greeting-hello { color: #A0A0B5; }
+
+.ev-greeting-block { min-width: 0; }
+.ev-greeting-date {
+  display: block;
+  margin-bottom: 14px;
+  color: #5E5E68;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.17em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+html.dark .ev-greeting-date { color: #A0A0B5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .u3 .onb4-face.is-picked::after { animation: onb-soft-fade 100ms ease both; }
+  .u3 .onb4-face { transition: opacity 100ms ease !important; }
+}
