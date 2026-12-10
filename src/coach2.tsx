@@ -119,6 +119,7 @@ const INITIAL_CONTENTS: Content[] = [
 const BUSINESS = {
   pending: 65,
   nextPayout: 1989,
+  unpaidSessions: 4,
   quarterGoal: 7500,
 }
 
@@ -586,8 +587,6 @@ export function CoachV2({ onExit }: {
           programs={contents.filter(c => c.published)}
           theme={theme}
           onTheme={setTheme}
-          unreadCount={unread.length}
-          onMessages={() => { setThread(null); setGroupThread(false); setStep('messages') }}
           verified={verified}
           contentSummary={`${contents.length} contenus · ${contents.filter(c => !c.published).length} brouillon${contents.filter(c => !c.published).length > 1 ? 's' : ''}`}
           onOpenVerification={() => setStep('verify')}
@@ -635,11 +634,8 @@ export function CoachV2({ onExit }: {
           setFilter={setClientFilter}
           share={myShare}
           callPhase={callPhases.group ?? 'upcoming'}
-          unreadCount={unread.length}
-          onMessages={() => { setThread(null); setGroupThread(false); setStep('messages') }}
           onOpenStudent={id => openStudent(id, 'clients')}
           onOpenCall={openCall}
-          onGroupMessage={() => { setGroupThread(true); setStep('messages') }}
         />
       )}
 
@@ -647,8 +643,6 @@ export function CoachV2({ onExit }: {
         <BusinessScreen
           contents={contents}
           price={priceValue}
-          unreadCount={unread.length}
-          onMessages={() => { setThread(null); setGroupThread(false); setStep('messages') }}
           onOpenClients={filter => { setClientFilter(filter); goTab('clients') }}
           onWithdraw={() => { haptic('success'); setToast(`Versement de ${BUSINESS.nextPayout.toLocaleString('fr-FR')} € programmé.`) }}
           onRemind={() => setToast('Relance envoyée par EVA.')}
@@ -872,11 +866,7 @@ function VerifyScreen({ verified, stripe, docs, onBack, onConnect, onPickDoc, on
       />
 
       <main className="c2-scroll c2-page">
-        <div className="c2-page-head">
-          <span className="c2-eyebrow">VÉRIFICATION</span>
-          <h1>Une vérification,<br />quand vous voulez.</h1>
-          <p>Votre espace est déjà ouvert. Complétez ces éléments quand vous êtes prêt. Vos documents ne sont jamais partagés avec vos élèves.</p>
-        </div>
+        <p className="c2-page-sub">Votre espace est déjà ouvert. Complétez ces éléments quand vous êtes prêt. Vos documents ne sont jamais partagés avec vos élèves.</p>
 
         <section className={'c2-status' + (verified ? ' is-ok' : '')} aria-live="polite">
           <span className="c2-status-ico">
@@ -956,7 +946,7 @@ function VerifyScreen({ verified, stripe, docs, onBack, onConnect, onPickDoc, on
    3 · Profil coach
    ============================================================ */
 
-function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideoUrl, location, setLocation, languages, setLanguages, longBio, setLongBio, bio, setBio, specs, toggleSpec, format, setFormat, price, setPrice, published, canPublish, dirty, onPublish, programs, theme, onTheme, unreadCount, onMessages, verified, contentSummary, onOpenVerification, onOpenContents, onOpenBusiness, onOpenInvite, onExit }: {
+function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideoUrl, location, setLocation, languages, setLanguages, longBio, setLongBio, bio, setBio, specs, toggleSpec, format, setFormat, price, setPrice, published, canPublish, dirty, onPublish, programs, theme, onTheme, verified, contentSummary, onOpenVerification, onOpenContents, onOpenBusiness, onOpenInvite, onExit }: {
   photo: string
   onPhoto: (src: string) => void
   gallery: string
@@ -984,8 +974,6 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
   programs: Content[]
   theme: 'light' | 'dark'
   onTheme: (theme: 'light' | 'dark') => void
-  unreadCount: number
-  onMessages: () => void
   verified: boolean
   contentSummary: string
   onOpenVerification: () => void
@@ -1072,15 +1060,12 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
       <main className="c2-scroll c2-page c2-profile">
         <header className="c2-profile-head">
           <div>
-            <span className="c2-eyebrow">PROFIL COACH</span>
             <h1>Votre vitrine.</h1>
+            <p className="c2-page-sub">Ce que vos élèves voient de vous, et vos réglages.</p>
           </div>
-          <div className="c2-profile-head-actions">
-            <C2MessagesButton count={unreadCount} onClick={onMessages} />
-            {published
-              ? <span className="c2-pill is-live">Publié</span>
-              : <span className="c2-step">Brouillon</span>}
-          </div>
+          {published
+            ? <span className="c2-pill is-live">Publié</span>
+            : <span className="c2-step">Brouillon</span>}
         </header>
 
         <button type="button" className="c2-preview-open" onClick={() => setPreview(true)}>
@@ -1236,7 +1221,6 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
         {published && (
           <section className="c2-tools" aria-label="Espace professionnel">
             <button type="button" className="c2-tool" onClick={onOpenContents}>
-              <span className="c2-tool-ico"><Icon name="file" size={17} /></span>
               <span className="c2-tool-copy">
                 <strong>Contenus & programmes</strong>
                 <em>{contentSummary}</em>
@@ -1244,7 +1228,6 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
               <Icon name="chevron-right" size={16} />
             </button>
             <button type="button" className="c2-tool" onClick={onOpenBusiness}>
-              <span className="c2-tool-ico"><Icon name="chart" size={17} /></span>
               <span className="c2-tool-copy">
                 <strong>Business</strong>
                 <em>Revenus, objectifs & paiements</em>
@@ -1252,7 +1235,6 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
               <Icon name="chevron-right" size={16} />
             </button>
             <button type="button" className="c2-tool" onClick={onOpenInvite}>
-              <span className="c2-tool-ico"><Icon name="users" size={17} /></span>
               <span className="c2-tool-copy">
                 <strong>Inviter mes clients</strong>
                 <em>Fidéliser · suivre leur progression</em>
@@ -1293,15 +1275,6 @@ function ProfileScreen({ photo, onPhoto, gallery, setGallery, videoUrl, setVideo
 
 const BOOKING_MODALITY: Record<CoacheeBooking['modality'], string> = { visio: 'Visio', presentiel: 'Présentiel', appel: 'Appel' }
 const BOOKING_FORMAT: Record<CoacheeBooking['format'], string> = { prive: 'Privé', groupe: 'Groupe' }
-
-function C2MessagesButton({ count, onClick }: { count: number; onClick: () => void }) {
-  return (
-    <button type="button" className="c2-head-msg" onClick={onClick} aria-label={`Messages${count > 0 ? `, ${count} non lus` : ''}`}>
-      <Icon name="chat" size={19} />
-      {count > 0 && <span className="c2-head-count">{count}</span>}
-    </button>
-  )
-}
 
 function nextSessionWhen() {
   const d = new Date()
@@ -1404,7 +1377,6 @@ function HomeScreen({ dateLabel, booking, photo, unreadCount, onMessages, valida
         </section>
 
         <button type="button" className="c2-loyalty c2-synth-card" onClick={onOpenEva}>
-          <span className="c2-loyalty-ico"><Icon name="sparkle" size={16} /></span>
           <span>
             <strong>{synthPending > 0 ? 'Synthèses à relire' : 'Synthèses à jour'}</strong>
             <em>
@@ -1417,14 +1389,12 @@ function HomeScreen({ dateLabel, booking, photo, unreadCount, onMessages, valida
         </button>
 
         <button type="button" className="c2-loyalty" onClick={onOpenInvite}>
-          <span className="c2-loyalty-ico"><Icon name="users" size={16} /></span>
           <span><strong>Inviter mes clients existants</strong><em>Suivre leur progression dans EVOL</em></span>
           <Icon name="chevron-right" size={15} />
         </button>
 
         {booking && (
           <button type="button" className="c2-booking-banner" onClick={onOpenAgenda}>
-            <span className="c2-booking-ico"><Icon name="calendar" size={17} /></span>
             <span>
               <em>NOUVELLE RÉSERVATION</em>
               <strong>Alex · {fullDate(booking.date)} · {booking.time}</strong>
@@ -1459,13 +1429,11 @@ function StudentScreen({ student, validated, booking, share, tandem, callPhase, 
 
   return (
     <div className="c2-screen">
-      <C2Bar title="Fiche élève" onBack={onBack} />
+      <C2Bar title={student.name} onBack={onBack} />
 
       <main className="c2-scroll c2-page">
         <section className="c2-student">
           <img className="c2-student-photo" src={student.photo} alt="" />
-          <span className="c2-eyebrow">ÉLÈVE · {student.since.toUpperCase()}</span>
-          <h1>{student.name}</h1>
           <p className="c2-student-meta">{student.program} · dernière activité {student.lastActivity}</p>
         </section>
 
@@ -1635,11 +1603,7 @@ function MessagesScreen({ threads, unread, onOpenThread, onOpenGroup, onBack }: 
     <div className="c2-screen">
       <C2Bar title="Messages" onBack={onBack} right={unread.length > 0 ? <span className="c2-pill is-live">{unread.length} non lu{unread.length > 1 ? 's' : ''}</span> : undefined} />
       <main className="c2-scroll c2-page c2-messages">
-        <div className="c2-page-head">
-          <span className="c2-eyebrow c2-eyebrow-orb"><C2OrbMark size={12} /> MESSAGERIE</span>
-          <h1>Messages</h1>
-          <p>En privé ou avec le groupe, sans quitter le suivi.</p>
-        </div>
+        <p className="c2-page-sub">En privé ou avec le groupe, sans quitter le suivi.</p>
 
         <label className="c2-search c2-msg-search">
           <Icon name="search" size={15} />
@@ -1762,18 +1726,15 @@ function ThreadScreen({ student, messages, draft, setDraft, onSend, onBack }: {
    8 · Clients & groupe
    ============================================================ */
 
-function ClientsScreen({ scope, setScope, filter, setFilter, share, callPhase, unreadCount, onMessages, onOpenStudent, onOpenCall, onGroupMessage }: {
+function ClientsScreen({ scope, setScope, filter, setFilter, share, callPhase, onOpenStudent, onOpenCall }: {
   scope: ClientScope
   setScope: (s: ClientScope) => void
   filter: ClientFilter
   setFilter: (f: ClientFilter) => void
   share: CoacheeShare | null
   callPhase: CallPhase
-  unreadCount: number
-  onMessages: () => void
   onOpenStudent: (id: StudentId) => void
   onOpenCall: (id: CallTarget, time?: string) => void
-  onGroupMessage: () => void
 }) {
   const [query, setQuery] = useState('')
   const allIds = GROUP.members
@@ -1789,9 +1750,7 @@ function ClientsScreen({ scope, setScope, filter, setFilter, share, callPhase, u
   return (
     <div className="c2-screen">
       <main className="c2-scroll c2-page c2-clients">
-        <div className="c2-page-head c2-page-head-msg">
-          <C2MessagesButton count={unreadCount} onClick={onMessages} />
-          <span className="c2-eyebrow c2-eyebrow-orb"><C2OrbMark size={12} /> SUIVI</span>
+        <div className="c2-page-head">
           <h1>Clients</h1>
           <p>Individuels et groupes au même endroit, sans perdre le fil.</p>
         </div>
@@ -1881,9 +1840,7 @@ function ClientsScreen({ scope, setScope, filter, setFilter, share, callPhase, u
               <button type="button" className="c2-btn c2-group-btn" onClick={() => onOpenCall('group', '18:00')}>
                 <Icon name="video" size={16} /> Lancer la visio du groupe
               </button>
-              <button type="button" className="c2-group-msg" onClick={onGroupMessage}>
-                <Icon name="chat" size={15} /> Message au groupe
-              </button>
+
             </section>
 
             <section className="c2-card c2-group-members">
@@ -1939,9 +1896,15 @@ function BusinessCurve({ period }: { period: BusinessPeriod }) {
   return (
     <div className="c2-curve">
       <svg viewBox="0 0 300 104" role="img" aria-label={`Revenus ${data.label}, comparés à la période précédente`}>
+        <defs>
+          <linearGradient id="c2-curve-line" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="var(--c2-accent)" />
+            <stop offset="100%" stopColor="var(--c2-accent)" stopOpacity="0.42" />
+          </linearGradient>
+        </defs>
         <path d={area} className="c2-curve-area" />
         <path d={line(prevDays)} className="c2-curve-prev" fill="none" strokeWidth="1.4" strokeDasharray="4 5" strokeLinecap="round" />
-        <path d={line(days)} className="c2-curve-now" fill="none" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={line(days)} className="c2-curve-now" fill="none" stroke="url(#c2-curve-line)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
         {days.map((v, i) => {
           const [x, y] = xy(v, i, days)
           return i === days.length - 1 ? <circle key={i} cx={x} cy={y} r={3.4} className="c2-curve-dot" /> : null
@@ -1977,12 +1940,18 @@ function BusinessBars({ period }: { period: BusinessPeriod }) {
   return (
     <div className="c2-biz-bars">
       <svg viewBox="0 0 300 104" role="img" aria-label="Revenus des 30 derniers jours">
+        <defs>
+          <linearGradient id="c2-biz-bars" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stopColor="var(--c2-accent)" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="var(--c2-accent)" />
+          </linearGradient>
+        </defs>
         {[0.25, 0.5, 0.75].map(v => (
           <line key={v} x1="0" x2="300" y1={86 - v * 66} y2={86 - v * 66} className="c2-axis-line" />
         ))}
         {days.map((v, i) => {
           const h = Math.max(2, (v / max) * 66)
-          return <rect key={i} x={4 + i * 9.8} y={86 - h} width="5.4" height={h} rx="1.6" className="c2-bar" />
+          return <rect key={i} x={4 + i * 9.8} y={86 - h} width="5.4" height={h} rx="1.6" className="c2-bar" style={{ fill: 'url(#c2-biz-bars)' }} />
         })}
         <line x1="0" x2="300" y1={prevY} y2={prevY} className="c2-prev-line" />
       </svg>
@@ -1995,17 +1964,21 @@ function BusinessBars({ period }: { period: BusinessPeriod }) {
   )
 }
 
-function BusinessScreen({ contents, price, unreadCount, onMessages, onOpenClients, onWithdraw, onRemind }: {
+function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }: {
   contents: Content[]
   price: number
-  unreadCount: number
-  onMessages: () => void
   onOpenClients: (filter: ClientFilter) => void
   onWithdraw: () => void
   onRemind: () => void
 }) {
   const [period, setPeriod] = useState<BusinessPeriod>('month')
   const [reminded, setReminded] = useState(false)
+  const [withdrawRequested, setWithdrawRequested] = useState(() => {
+    try { return localStorage.getItem('evol.coach.withdraw') === '1' } catch { return false }
+  })
+  const [withdrawDate, setWithdrawDate] = useState(() => {
+    try { return localStorage.getItem('evol.coach.withdrawDate') ?? '' } catch { return '' }
+  })
   const data = BUSINESS_PERIODS[period]
   const net = netOf(data.revenue)
   const commission = Math.round(price * COMMISSION_RATE)
@@ -2020,6 +1993,8 @@ function BusinessScreen({ contents, price, unreadCount, onMessages, onOpenClient
   const goalPct = Math.round((monthNet / goal) * 100)
   const sessionsLeft = Math.max(0, Math.ceil((goal - monthNet) / BUSINESS_PERIODS.month.basket))
   const hasHistory = data.sessions > 0 && data.revenue > 0
+  const balance = BUSINESS.nextPayout
+  const balanceLabel = balance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const programs = contents.filter(c => c.price > 0).slice(0, 3)
   const cancelled = Math.max(1, Math.round(data.sessions * 0.06))
   const noShows = Math.max(1, Math.round(data.sessions * 0.03))
@@ -2044,9 +2019,7 @@ function BusinessScreen({ contents, price, unreadCount, onMessages, onOpenClient
   return (
     <div className="c2-screen">
       <main className="c2-scroll c2-page c2-business">
-        <header className="c2-page-head c2-business-head c2-page-head-msg">
-          <C2MessagesButton count={unreadCount} onClick={onMessages} />
-          <span className="c2-eyebrow">BUSINESS</span>
+        <header className="c2-page-head c2-business-head">
           <h1>Votre activité.</h1>
           <p>Ce que vous encaissez, ce qui arrive, ce qui reste à faire.</p>
         </header>
@@ -2078,6 +2051,32 @@ function BusinessScreen({ contents, price, unreadCount, onMessages, onOpenClient
               <p className="c2-biz-net-note">Période précédente · {previousNet.toLocaleString('fr-FR')} € nets</p>
             </section>
 
+            <section className="c2-balance-card" aria-label="Solde à recevoir">
+              <span className="c2-balance-label">Solde à recevoir</span>
+              <strong className="c2-balance-amount">{balanceLabel} €</strong>
+              <p className="c2-balance-detail">{BUSINESS.unpaidSessions} séances terminées non versées</p>
+              <p className="c2-balance-date">Prochain versement automatique : {payoutLabel()}</p>
+              <button
+                type="button"
+                className="c2-btn c2-balance-btn"
+                disabled={withdrawRequested}
+                onClick={() => {
+                  haptic('success')
+                  const dateLabel = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+                  try {
+                    localStorage.setItem('evol.coach.withdraw', '1')
+                    localStorage.setItem('evol.coach.withdrawDate', dateLabel)
+                  } catch { /* état local seulement */ }
+                  setWithdrawDate(dateLabel)
+                  setWithdrawRequested(true)
+                  onWithdraw()
+                }}
+              >
+                {withdrawRequested ? `Versement en cours${withdrawDate ? ` · ${withdrawDate}` : ''}` : `Demander le versement de ${balanceLabel} €`}
+              </button>
+              <p className="c2-balance-note">Versé sur ton compte sous 3 jours ouvrés.</p>
+            </section>
+
             <section className="c2-biz-secondary" aria-label="Chiffres secondaires">
               <div><span>À venir</span><strong>{BUSINESS.pending} €</strong><em>en attente</em></div>
               <div><span>Prochain versement</span><strong>{BUSINESS.nextPayout.toLocaleString('fr-FR')} €</strong><em>{payoutLabel()}</em></div>
@@ -2093,9 +2092,9 @@ function BusinessScreen({ contents, price, unreadCount, onMessages, onOpenClient
             <section className="c2-biz-card" aria-label="Séances">
               <div className="c2-biz-card-head"><h2>Séances</h2><span>{data.sessions} réalisées</span></div>
               <div className="c2-biz-split">
-                <div><strong>{data.sessions}</strong><span>réalisées</span></div>
-                <div><strong>{cancelled}</strong><span>annulées</span></div>
-                <div><strong>{noShows}</strong><span>absences</span></div>
+                <div className="is-paid"><strong>{data.sessions}</strong><span>réalisées</span></div>
+                <div className="is-past"><strong>{cancelled}</strong><span>annulées</span></div>
+                <div className="is-pending"><strong>{noShows}</strong><span>absences</span></div>
               </div>
               <div className="c2-biz-programs">
                 <span className="c2-biz-subtitle">Top 3 des programmes</span>
@@ -2110,10 +2109,10 @@ function BusinessScreen({ contents, price, unreadCount, onMessages, onOpenClient
             <section className="c2-biz-card" aria-label="Clients">
               <div className="c2-biz-card-head"><h2>Clients</h2><span>Ce mois</span></div>
               <div className="c2-biz-clients">
-                <button type="button" onClick={() => onOpenClients('new')}><strong>{NEW_CLIENTS.size}</strong><span>nouveau</span></button>
-                <button type="button" onClick={() => onOpenClients('all')}><strong>{GROUP.members.length}</strong><span>actifs</span></button>
-                <button type="button" onClick={() => onOpenClients('risk')}><strong>{Object.values(DAYS_SINCE_SESSION).filter(days => days > 21).length}</strong><span>à risque</span></button>
-                <button type="button" onClick={() => onOpenClients('all')}><strong>86 %</strong><span>rétention</span></button>
+                <button type="button" className="is-pending" onClick={() => onOpenClients('new')}><strong>{NEW_CLIENTS.size}</strong><span>nouveau</span></button>
+                <button type="button" className="is-paid" onClick={() => onOpenClients('all')}><strong>{GROUP.members.length}</strong><span>actifs</span></button>
+                <button type="button" className="is-pending" onClick={() => onOpenClients('risk')}><strong>{Object.values(DAYS_SINCE_SESSION).filter(days => days > 21).length}</strong><span>à risque</span></button>
+                <button type="button" className="is-past" onClick={() => onOpenClients('all')}><strong>86 %</strong><span>rétention</span></button>
               </div>
               <p className="c2-biz-footnote">À risque : plus de 21 jours sans séance.</p>
             </section>
@@ -2176,10 +2175,6 @@ function BusinessScreen({ contents, price, unreadCount, onMessages, onOpenClient
         )}
       </main>
 
-      <div className="c2-actionbar">
-        <button type="button" className="c2-btn" onClick={onWithdraw}>Demander un versement</button>
-        <p className="c2-cta-hint">EVA prépare le virement · commission et net affichés avant chaque versement.</p>
-      </div>
     </div>
   )
 }
@@ -2216,11 +2211,7 @@ function ContentsScreen({ contents, filter, setFilter, freeUsed, onToggle, onNew
     <div className="c2-screen">
       <C2Bar title="Contenus" onBack={onBack} right={freeUsed >= 3 ? <span className="c2-step">{freeUsed} / 3</span> : undefined} />
       <main className="c2-scroll c2-page c2-contents">
-        <div className="c2-page-head">
-          <span className="c2-eyebrow">CONTENUS & PROGRAMMES</span>
-          <h1>Ce que vous<br /><span className="c2-grad-text">transmettez.</span></h1>
-          <p>Vos programmes et séances types, au même endroit, publiés ou en brouillon.</p>
-        </div>
+        <p className="c2-page-sub">Vos programmes et séances types, au même endroit, publiés ou en brouillon.</p>
 
         {freeUsed >= 3 && (
           <div className="c2-freebar is-full">
@@ -2240,9 +2231,6 @@ function ContentsScreen({ contents, filter, setFilter, freeUsed, onToggle, onNew
         <div className="c2-content-list">
           {filtered.map(c => (
             <article key={c.id} className="c2-content">
-              <span className="c2-content-ico">
-                <Icon name={c.kind === 'Programme' ? 'award' : c.kind === 'Plan' ? 'grid' : 'file'} size={17} />
-              </span>
               <div className="c2-content-main">
                 <span className="c2-content-kicker">{c.kind} · {c.free ? 'Gratuit' : `${c.price} €`}</span>
                 <strong>{c.title}</strong>
@@ -2769,14 +2757,10 @@ function C2Bar({ title, onBack, right }: { title: string; onBack?: () => void; r
           </button>
         )}
       </span>
-      <span className="c2-bar-title"><C2OrbMark size={14} />{title}</span>
+      <span className="c2-bar-title">{title}</span>
       <span className="c2-bar-side c2-bar-right">{right}</span>
     </header>
   )
-}
-
-function C2OrbMark({ size = 15 }: { size?: number }) {
-  return <span className="c2-orb-mark" aria-hidden="true"><EvaOrb size={size} breathe={false} /></span>
 }
 
 function ConfirmSheet({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
@@ -2791,8 +2775,7 @@ function ConfirmSheet({ onConfirm, onClose }: { onConfirm: () => void; onClose: 
       >
         <span className="c2-sheet-grip" />
         <span className="c2-confirm-ico"><Icon name="check" size={22} strokeWidth={2.2} /></span>
-        <span className="c2-eyebrow">SÉANCE · 09:00</span>
-        <h2>Valider la séance<br />avec Alex ?</h2>
+                    <h2>Valider la séance<br />avec Alex ?</h2>
         <p>Elle sera ajoutée à sa fiche et à votre agenda.</p>
         <button type="button" className="c2-btn" onClick={onConfirm}>Oui, valider la séance</button>
         <button type="button" className="c2-btn c2-btn-quiet" onClick={onClose}>Plus tard</button>

@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { AppleIcon, GoogleIcon, Icon } from './Icon'
 import { useStore, type CoacheeBooking } from './store'
 import { haptic } from './haptics'
-import { EvaOrb } from './Eva'
 import { Segmented } from './Segmented'
 
 /* ============================================================
@@ -400,7 +399,7 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
       <main className="c2-scroll ag-scroll">
         <header className="ag-head">
           <div className="ag-head-top">
-            <div className="ag-head-title"><span className="c2-orb-mark" aria-hidden="true"><EvaOrb size={15} breathe={false} /></span><h1>Mon agenda</h1></div>
+            <div className="ag-head-title"><h1>Mon agenda</h1></div>
             <button
               type="button"
               className="ag-sync"
@@ -412,6 +411,8 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
               {connected && <i aria-hidden="true" />}
             </button>
           </div>
+
+          <p className="c2-page-sub ag-sub">Vos séances, vos disponibilités et vos agendas synchronisés.</p>
 
           <Segmented
             label="Vue de l’agenda"

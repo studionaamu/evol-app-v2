@@ -3243,3 +3243,121 @@ html:not(.dark) .c2-availbar:not(.is-off) .c2-availbar-switch {
   font-weight: 400;
 }
 .u3 .u3-radar-zone { pointer-events: all; }
+
+/* ============ VAGUE 7 · ESPACE COACH ============ */
+
+html:not(.dark) .phone.c2-phone {
+  --c2-amber: #8A5A00;
+  --c2-good: #2F7D57;
+  --c2-past: #6B6B75;
+}
+html.dark .phone.c2-phone {
+  --c2-amber: #F2C66D;
+  --c2-good: #7FD0A8;
+  --c2-past: #8A8AA0;
+}
+
+/* Un seul titre par écran, un sous-titre lisible. */
+.c2-page-sub {
+  margin: 8px 0 18px;
+  max-width: 320px;
+  color: var(--c2-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.c2-profile-head .c2-page-sub { margin: 5px 0 0; max-width: 250px; font-size: 11.5px; }
+.ag-head .c2-page-sub { margin: 6px 0 0; font-size: 12px; }
+.c2-page-head { padding-bottom: 22px; }
+.c2-page-head p { max-width: 320px; }
+
+/* Même rayon et même respiration sur les blocs. */
+.c2-card,
+.c2-tool,
+.c2-client,
+.c2-convo,
+.c2-content,
+.c2-today,
+.c2-status,
+.c2-verify-card,
+.c2-biz-card,
+.c2-biz-hero,
+.c2-biz-secondary > div,
+.c2-balance-card {
+  border-radius: var(--c2-radius);
+}
+.c2-tools { gap: 10px; margin-top: 16px; }
+.c2-tool { padding: 15px 16px; border: 0; }
+.c2-loyalty { margin-top: 12px; padding: 14px 16px; border-radius: 18px; }
+.c2-biz-card { margin-top: 12px; padding: 18px; }
+.c2-biz-secondary > div { padding: 14px; border: 0; background: var(--c2-surface-2); }
+.c2-biz-programs { margin-top: 16px; padding-top: 0; border-top: 0; }
+.c2-fin-group { margin-top: 10px; padding-top: 0; border-top: 0; }
+.c2-content { padding: 16px; border: 0; }
+.c2-content-list { gap: 10px; }
+
+/* Business : couleur réservée aux chiffres d’état. */
+.c2-biz-hero .c2-money-value,
+.c2-biz-hero .c2-money-value em,
+.c2-balance-amount { color: var(--c2-accent); }
+.c2-curve-now { stroke: url(#c2-curve-line); }
+.c2-biz-split > div.is-paid strong,
+.c2-biz-clients button.is-paid strong { color: var(--c2-good); }
+.c2-biz-split > div.is-pending strong,
+.c2-biz-clients button.is-pending strong { color: var(--c2-amber); }
+.c2-biz-split > div.is-past strong,
+.c2-biz-clients button.is-past strong { color: var(--c2-past); }
+
+/* Solde à recevoir. */
+.c2-balance-card {
+  margin-top: 12px;
+  padding: 18px;
+  border: 1px solid var(--c2-line);
+  background: var(--c2-surface);
+}
+.c2-balance-amount {
+  display: block;
+  margin-top: 2px;
+  font-size: clamp(36px, 11vw, 44px);
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.c2-balance-detail { margin-top: 8px; color: var(--c2-muted); font-size: 12px; }
+.c2-balance-date { margin-top: 3px; color: var(--c2-dim); font-size: 10.5px; }
+.c2-balance-btn { width: 100%; margin-top: 16px; background: var(--c2-accent); color: var(--c2-accent-ink); }
+.c2-balance-btn:disabled {
+  background: var(--c2-surface-2);
+  color: var(--c2-muted);
+  opacity: 1;
+}
+.c2-balance-note { margin-top: 8px; color: var(--c2-dim); font-size: 9.5px; text-align: center; }
+
+/* La pastille dégradée devant les titres disparaît. */
+.c2-bar-title .c2-orb-mark,
+.ag-head-title .c2-orb-mark,
+.c2-eyebrow .c2-orb-mark { display: none; }
+
+.c2-balance-label { display: block; color: var(--c2-muted); font-size: 12px; font-weight: 600; }
+
+/* Le titre de barre est le grand titre de la sous-page. */
+.c2-bar-title {
+  font-size: clamp(22px, 6.8vw, 27px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  text-align: left;
+  justify-content: flex-start;
+  min-width: 0;
+}
+.c2-bar { padding-bottom: 10px; }
+
+/* Même padding pour les blocs principaux de l’espace coach. */
+.c2-card,
+.c2-tool,
+.c2-loyalty,
+.c2-content,
+.c2-biz-card,
+.c2-biz-secondary > div,
+.c2-balance-card { padding: 16px; }
+.c2-bar-title { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
