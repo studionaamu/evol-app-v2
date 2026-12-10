@@ -170,6 +170,21 @@ html body .u3 .u3-sheet-head .u3-icon-btn {
   z-index: 3;
 }
 
+/* Avis : les actions de la section suivent le thème. */
+html body .u3 .xp6-all-programs {
+  background: var(--ev-card) !important;
+  color: var(--ev-ink) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* La photo se pose sur le repli en initiales. */
+html body .u3 .xp6-photo-img {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+}
+
 /* Avis : une colonne, jamais une carte coupée sur le côté. */
 html body .u3 .xp6-reviews {
   display: flex !important;
@@ -193,6 +208,27 @@ html body .u3 .u3-nav-label {
 html body .u3 .ev-evolution-band .ev-evolution-date {
   font-size: 13px !important;
   font-weight: 500 !important;
+}
+
+/* Profil, réglages, notifications : même titre d'écran. */
+html body .u3 :is(.u3-profile-head h1, .u3-profile-name, .u3-settings-head h1, .u3-notif-head h1) {
+  font-size: 30px !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.02em !important;
+  text-transform: none !important;
+}
+
+/* Champs et boutons sans contour plein, dans tout l'espace élève. */
+html body .u3 :is(input, textarea, select) {
+  border: 0 !important;
+  background: var(--ev-field) !important;
+  box-shadow: none !important;
+}
+
+html body .u3 :is(.u3-btn, .u3-btn-ghost, .u3-sheet-btn) {
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
 /* Une seule couleur d'accent, sur l'état seulement. */

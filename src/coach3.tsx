@@ -3657,7 +3657,6 @@ function CoachProfile({
   const [sheet, setSheet] = useState<{ type: 'free'; index: number } | { type: 'program'; index: number } | null>(null)
   const [claimed, setClaimed] = useState<number[]>([])
   const [allPrograms, setAllPrograms] = useState(false)
-  const [photoBroken, setPhotoBroken] = useState(false)
   const heroPhoto = coach.photo.replace(/w=\d+&h=\d+/, 'w=900&h=900')
   const coachInitials = coach.name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'EV'
   const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
@@ -3745,9 +3744,8 @@ function CoachProfile({
       <main className="u3-scroll xp6-scroll" ref={scrollRef}>
         <header className="xp6-hero">
           <span className="xp6-aura" aria-hidden />
-          {photoBroken || !heroPhoto
-            ? <div className="xp6-photo xp6-photo-fallback" aria-hidden="true">{coachInitials}</div>
-            : <img className="xp6-photo" src={heroPhoto} alt={`Portrait de ${coach.name}`} onError={() => setPhotoBroken(true)} />}
+          <div className="xp6-photo xp6-photo-fallback" aria-hidden="true">{coachInitials}</div>
+          {heroPhoto && <img className="xp6-photo xp6-photo-img" src={heroPhoto} alt={`Portrait de ${coach.name}`} onError={event => { event.currentTarget.style.display = 'none' }} />}
           <span className="xp6-veil" aria-hidden />
           <span className="xp6-verified"><Icon name="shield" size={11} /> Vérifié</span>
         </header>
@@ -5191,8 +5189,6 @@ function PaymentSheet({ coach, slot, paying, onPay, onClose }: {
   const [cardNumber, setCardNumber] = useState('')
   const [cardExpiry, setCardExpiry] = useState('')
   const [cardSaved, setCardSaved] = useState(false)
-  const fee = Math.round(slot.price * 0.18)
-  const sessionPrice = slot.price - fee
   const digits = cardNumber.replace(/\D/g, '')
   const last4 = digits.slice(-4)
 
@@ -5235,11 +5231,9 @@ function PaymentSheet({ coach, slot, paying, onPay, onClose }: {
       )}
 
       <div className="u3-pay-lines">
-        <div><span>Séance</span><strong>{formatEuro(sessionPrice)}</strong></div>
-        <div><span>Frais de service</span><strong>{formatEuro(fee)}</strong></div>
         <div className="is-total"><span>Total</span><strong>{formatEuro(slot.price)}</strong></div>
       </div>
-      <p className="u3-pay-note">Rappel 24 h avant · annulation gratuite jusqu’à 24 h avant.</p>
+      <p className="u3-pay-note">Frais de service inclus. Rappel 24 h avant · annulation gratuite jusqu’à 24 h avant.</p>
 
       <button type="button" className="u3-btn u3-sheet-btn" onClick={onPay} disabled={paying}>
         {paying ? 'Paiement en cours…' : `Payer ${formatEuro(slot.price)}`} {!paying && <U3Arrow />}
