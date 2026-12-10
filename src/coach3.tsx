@@ -405,7 +405,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     if (!coach) return
     haptic('light')
     setBookingFormat('all')
-    setSlot(chosen ?? (pickedSlot && pickedSlot.coachId === coach.id ? pickedSlot : coach.u3Slots[0] ?? null))
+    setSlot(chosen ?? (pickedSlot && pickedSlot.coachId === coach.id ? pickedSlot : null))
     setStep('booking')
   }
 
@@ -413,8 +413,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     if (!coach) return
     haptic('select')
     setBookingFormat(f)
-    const next = coach.u3Slots.find(s => f === 'all' || s.modality === f) ?? null
-    setSlot(next)
+    setSlot(null)
   }
 
   const openMeal = () => {
@@ -3657,6 +3656,7 @@ function CoachProfile({
   const [sheet, setSheet] = useState<{ type: 'free'; index: number } | { type: 'program'; index: number } | null>(null)
   const [claimed, setClaimed] = useState<number[]>([])
   const [allPrograms, setAllPrograms] = useState(false)
+  const [photoLoaded, setPhotoLoaded] = useState(false)
   const heroPhoto = coach.photo.replace(/w=\d+&h=\d+/, 'w=900&h=900')
   const coachInitials = coach.name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'EV'
   const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
@@ -3744,8 +3744,8 @@ function CoachProfile({
       <main className="u3-scroll xp6-scroll" ref={scrollRef}>
         <header className="xp6-hero">
           <span className="xp6-aura" aria-hidden />
-          <div className="xp6-photo xp6-photo-fallback" aria-hidden="true">{coachInitials}</div>
-          {heroPhoto && <img className="xp6-photo xp6-photo-img" src={heroPhoto} alt={`Portrait de ${coach.name}`} onError={event => { event.currentTarget.style.display = 'none' }} />}
+          {!photoLoaded && <div className="xp6-photo xp6-photo-fallback" aria-hidden="true">{coachInitials}</div>}
+          {heroPhoto && <img className="xp6-photo xp6-photo-img" src={heroPhoto} alt={`Portrait de ${coach.name}`} onLoad={() => setPhotoLoaded(true)} onError={event => { event.currentTarget.style.display = 'none' }} />}
           <span className="xp6-veil" aria-hidden />
           <span className="xp6-verified"><Icon name="shield" size={11} /> Vérifié</span>
         </header>

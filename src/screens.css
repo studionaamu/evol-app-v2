@@ -185,6 +185,10 @@ html body .u3 .xp6-photo-img {
   z-index: 1 !important;
 }
 
+html body .u3 .xp6-veil {
+  z-index: 2 !important;
+}
+
 /* Avis : une colonne, jamais une carte coupée sur le côté. */
 html body .u3 .xp6-reviews {
   display: flex !important;
@@ -229,6 +233,13 @@ html body .u3 :is(input, textarea, select) {
 html body .u3 :is(.u3-btn, .u3-btn-ghost, .u3-sheet-btn) {
   border: 0 !important;
   box-shadow: none !important;
+}
+
+/* La barre du bas garde le verre, mais le contenu ne la traverse plus. */
+html body .u3 .u3-nav5 {
+  background: color-mix(in srgb, var(--ev-page) 82%, transparent) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.05) !important;
+  backdrop-filter: blur(24px) saturate(1.05) !important;
 }
 
 /* Une seule couleur d'accent, sur l'état seulement. */
