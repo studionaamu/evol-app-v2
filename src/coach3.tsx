@@ -600,6 +600,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
       {step === 'home' && (
         <Home
           name={displayName}
+          avatar={avatar}
           sessionBooking={sessionBooking}
           sessionCoach={sessionCoach}
           unreadMessages={unreadMessages}
@@ -1194,9 +1195,10 @@ function useCountUp(target: number, duration = 300) {
 }
 
 function Home({
-  name, sessionBooking, sessionCoach, unreadMessages, hasPastSession, onMessages, onExplore, onOpenEva,
+  name, avatar, sessionBooking, sessionCoach, unreadMessages, hasPastSession, onMessages, onExplore, onOpenEva,
 }: {
   name: string
+  avatar: string | null
   sessionBooking: CoacheeBooking | null
   sessionCoach: U3Coach | null
   unreadMessages: number
@@ -1206,6 +1208,7 @@ function Home({
   onOpenEva: () => void
 }) {
   const scroll = useTabScroll('home')
+  const initials = name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'EV'
   const activityValue = useCountUp(3000)
   const quote = HM_QUOTES[dailyQuoteIndex(HM_QUOTES.length)]
   const [playing, setPlaying] = useState<string | null>(null)
@@ -1248,6 +1251,12 @@ function Home({
             >
               <EvaAura size={19} />
             </button>
+            <span className="hm-avatar">
+              {avatar
+                ? <img src={avatar} alt="" />
+                : <span className="hm-avatar-initials" aria-hidden>{initials}</span>}
+              <i className="hm-presence" aria-hidden />
+            </span>
           </div>
         </header>
 
@@ -3119,10 +3128,6 @@ function CaptureSheet({ photo, onClose, onChoosePhoto, onAnalyzeMeal, onFinish }
    3 · EXPLORER
    ============================================================ */
 
-function distanceLabel(km: number) {
-  return km < 10 ? `${km.toFixed(1).replace('.', ',')} km` : `${Math.round(km)} km`
-}
-
 function normalizeText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 }
@@ -3136,10 +3141,6 @@ function upcomingSlots(slots: U3Slot[]) {
 
 function upcomingSlot(slots: U3Slot[]) {
   return upcomingSlots(slots)[0]
-}
-
-function slotDateTimeLabel(slot: U3Slot) {
-  return `${shortDate(slot.date)} · ${slot.time}`
 }
 
 function Explorer({
@@ -3247,7 +3248,6 @@ function Explorer({
   const chip = (on: boolean) => 'xp5-chip' + (on ? ' is-on' : '')
 
   const renderCard = (c: U3Coach) => {
-    const next = upcomingSlot(c.u3Slots)
     const presentiel = c.u3Formats.includes('presentiel')
     return (
       <article
@@ -3275,31 +3275,21 @@ function Explorer({
               />
             </span>
             <span className="xp5-card-id">
-              <strong>{firstName(c.name)}</strong>
+              <span className="xp5-card-line">
+                <strong>{firstName(c.name)}</strong>
+                <span className="xp5-card-price">{formatEuro(c.price)}</span>
+              </span>
               <em>{c.role}</em>
-            </span>
-            {presentiel && <span className="xp5-card-mode">Présentiel</span>}
-          </span>
-
-          <span className="xp5-card-facts">
-            <span>★ {formatRating(c.rating)}</span>
-            <span>{distanceLabel(c.xpDistance)}</span>
-            {c.xpDistance <= 2 && <span>Près de vous</span>}
-            <span className={'xp5-card-state' + (c.available ? ' is-free' : '')}>
-              {c.available ? 'Dispo' : 'Complet'}
+              <span className="xp5-card-meta-line">
+                <span>★ {formatRating(c.rating)}</span>
+                <span>{formatCity(c.city)}</span>
+                <span>{presentiel ? 'Présentiel ou à distance' : 'À distance'}</span>
+              </span>
             </span>
           </span>
-
-          {next && (
-            <span className="xp5-card-next">
-              <Icon name="calendar" size={11} />
-              Prochain créneau {slotDateTimeLabel(next)}
-            </span>
-          )}
         </button>
 
         <span className="xp5-card-foot">
-          <span className="xp5-card-price">{formatEuro(c.price)} <em>/ séance</em></span>
           <button
             type="button"
             className="xp5-card-reserve"
@@ -3749,17 +3739,18 @@ function CoachProfile({
 
         <div className="xp6-content">
           <div className="xp6-id">
-            <h1 className="xp6-name">{firstName(coach.name)}</h1>
-            <p className="xp6-sub">{coach.role} · {formatCity(coach.city)}</p>
-            <p className="xp6-price">À partir de {formatEuro(coach.price)} · 1 h</p>
+            <div className="xp6-id-row">
+              <h1 className="xp6-name">{firstName(coach.name)}</h1>
+              <p className="xp6-price">À partir de {formatEuro(coach.price)}</p>
+            </div>
+            <p className="xp6-sub">{coach.role}</p>
             <p className="xp6-facts">
               <span className="xp6-rating"><Icon name="star" size={11} filled />{formatRating(coach.rating)}</span>
               <i aria-hidden>·</i>
-              <span>{reviews.length} avis</span>
+              <span>{formatCity(coach.city)}</span>
+              <i aria-hidden>·</i>
+              <span>{coach.u3Formats.includes('presentiel') ? 'Présentiel ou à distance' : 'À distance'}</span>
             </p>
-            <ul className="xp6-tags">
-              {coach.tags.slice(0, 3).map(tag => <li key={tag}>{tag}</li>)}
-            </ul>
           </div>
           <section className="xp6-presentation" aria-label="Présentation">
             <span className="xp6-presentation-label">Présentation</span>
