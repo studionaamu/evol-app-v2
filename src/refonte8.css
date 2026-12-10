@@ -1148,3 +1148,74 @@ html:not(.dark) .evl .evl-chip {
   font-weight: 500;
   color: var(--u3-muted);
 }
+
+/* Réservation : créneaux en blocs par jour, format et partage avant le paiement. */
+.u3 .u3-booking-zone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 4px;
+  font-size: 11px;
+  color: var(--u3-dim);
+}
+
+.u3 .u3-book-day { margin-top: 18px; }
+
+.u3 .u3-book-day-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--u3-ink);
+}
+
+.u3 .u3-book-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.u3 .u3-slot-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--u3-line);
+  border-radius: 18px;
+  background: var(--u3-surface);
+  color: var(--u3-ink);
+  font: inherit;
+  text-align: left;
+}
+
+.u3 .u3-slot-block.is-on {
+  border-color: var(--u3-grad-b);
+  background: var(--u3-surface-2);
+}
+
+.u3 .u3-slot-block strong { font-size: 17px; font-weight: 600; }
+.u3 .u3-slot-block em { font-style: normal; font-size: 11px; color: var(--u3-muted); }
+
+.u3 .u3-slot-tick {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--u3-grad-b);
+  color: #FFFFFF;
+}
+
+.u3 .u3-booking-choice { margin: 10px 0 4px; }
+
+.u3 .u3-booking-pick {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--u3-muted);
+}
+
+.u3 .xp6-cta em { font-style: normal; font-weight: 500; opacity: 0.82; }

@@ -256,7 +256,7 @@ function shareMetricList(keys: string[], mealAdded: boolean, goal: string): Coac
    ROOT
    ============================================================ */
 
-export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { onExit: () => void; onOpenCoach: () => void; startAt?: 'onboarding' | 'home' }) {
+export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => void; startAt?: 'onboarding' | 'home' }) {
   const {
     name, setName, theme, setTheme,
     coacheeShares, setCoacheeShares, coacheeBooking, setCoacheeBooking,
@@ -285,7 +285,6 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
   const [shareOn, setShareOn] = useState(false)
   const [shareKeys, setShareKeys] = useState<string[]>([])
   const [slot, setSlot] = useState<U3Slot | null>(null)
-  const [bookingFormat, setBookingFormat] = useState<'all' | Modality>('all')
   const [mealAdded, setMealAdded] = useState(false)
   const [mealOpen, setMealOpen] = useState(false)
   const [metricOpen, setMetricOpen] = useState<Metric | null>(null)
@@ -392,25 +391,9 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
 
   const openShare = (c: U3Coach) => {
     setCoach(c)
-    const existing = coacheeShares.find(s => s.coachId === c.id) ?? null
-    setShareOn(Boolean(existing))
-    setShareKeys(existing ? existing.metrics.map(m => m.key) : [])
+    setShareOn(false)
+    setShareKeys([])
     setStep('share')
-  }
-
-  const openBooking = () => {
-    if (!coach) return
-    haptic('light')
-    setBookingFormat('all')
-    setSlot(null)
-    setStep('booking')
-  }
-
-  const chooseBookingFormat = (f: 'all' | Modality) => {
-    if (!coach) return
-    haptic('select')
-    setBookingFormat(f)
-    setSlot(null)
   }
 
   const openMeal = () => {
@@ -575,7 +558,7 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
       return a.xpDistance - b.xpDistance
     })
 
-  const bookingSlots = coach ? coach.u3Slots.filter(s => bookingFormat === 'all' || s.modality === bookingFormat) : []
+  const bookingSlots = coach ? [...upcomingSlots(coach.u3Slots), ...extraSlots(coach)] : []
   const bookingFormats = coach ? uniqueFormats(coach.u3Slots) : []
 
   const axes = radarAxes(mealAdded)
@@ -700,23 +683,31 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           onPick={setPickedSlot}
           onBack={() => { setExplorerPick(null); setStep('explorer') }}
           onReserve={() => {
-            if (pickedSlot) setSlot(pickedSlot)
-            openShare(coach)
+            setSlot(pickedSlot ?? null)
+            setStep('booking')
           }}
         />
       )}
 
-      {step === 'share' && coach && (
+      {step === 'share' && coach && slot && (
         <ShareConsent
           coach={coach}
+          slot={slot}
+          formats={bookingFormats}
+          onModality={f => {
+            if (slot.modality === f) return
+            const sameDay = coach.u3Slots.find(s => s.modality === f && s.date === slot.date)
+            const next = sameDay ?? coach.u3Slots.find(s => s.modality === f)
+            if (next) setSlot(next)
+          }}
           goal={goal}
           shareOn={shareOn}
           shareKeys={shareKeys}
           mealAdded={mealAdded}
           onToggle={() => setShareOn(v => !v)}
           onToggleMetric={key => setShareKeys(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])}
-          onBack={() => setStep('coach')}
-          onContinue={openBooking}
+          onBack={() => setStep('booking')}
+          onContinue={() => setPaymentOpen(true)}
         />
       )}
 
@@ -725,12 +716,9 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           coach={coach}
           slots={bookingSlots}
           selected={slot}
-          format={bookingFormat}
-          formats={bookingFormats}
-          onFormat={chooseBookingFormat}
           onSelect={setSlot}
-          onBack={() => setStep('share')}
-          onContinue={() => setPaymentOpen(true)}
+          onBack={() => setStep('coach')}
+          onContinue={() => openShare(coach)}
         />
       )}
 
@@ -740,7 +728,6 @@ export function CoacheeApp({ onExit, onOpenCoach, startAt = 'onboarding' }: { on
           coach={sessionCoach}
           share={coacheeShares.find(s => s.coachId === sessionCoach.id) ?? null}
           onHome={() => setStep('home')}
-          onOpenCoach={onOpenCoach}
         />
       )}
 
@@ -1179,6 +1166,7 @@ function Home({
 }) {
   const scroll = useTabScroll('home')
   const activityValue = useCountUp(3000)
+  const displayFirst = name === 'Nadila' ? 'Nana' : name
   const quote = HM_QUOTES[dailyQuoteIndex(HM_QUOTES.length)]
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [unreadNotifications, setUnreadNotifications] = useState(true)
@@ -1203,7 +1191,7 @@ function Home({
         <header className="hm-head">
           <h1 className="hm-greeting">
             <span className="hm-hello">Bonjour</span>
-            <span className="hm-name">{name}</span>
+            <span className="hm-name">{displayFirst}</span>
           </h1>
           <div className="hm-head-actions">
             <button
@@ -2020,7 +2008,7 @@ function Profile({
         <header className="u3-page-head">
           <div>
             <span className="u3-eyebrow">VOTRE ESPACE</span>
-            <h1>Profil.</h1>
+            <h1>{name || 'Profil'}</h1>
           </div>
           <button
             type="button"
@@ -2040,7 +2028,6 @@ function Profile({
             </div>
           ) : (
             <div className="u3-profile-id">
-              <h2>{name || 'Votre prénom'}</h2>
               <p>Membre depuis {memberSince} · {goal ? `Objectif : ${goal.toLowerCase()}` : 'Objectif à définir'}</p>
             </div>
           )}
@@ -2083,7 +2070,7 @@ function Profile({
           </div>
 
           <button type="button" className="u3-setting-row" onClick={() => setHealthOpen(true)} aria-pressed={health}>
-            <span><Icon name="activity" size={15} /> Appareils et montres connectées</span>
+            <span><Icon name="activity" size={15} /> Appareils et montres connectés</span>
             <em>{health ? 'Apple Watch · connectée' : 'Aucun appareil'}</em>
           </button>
           <button type="button" className="u3-setting-row" onClick={onOpenWeight}>
@@ -2128,7 +2115,7 @@ function Profile({
         <span className="u3-field-label ev-section-label">Compte et sécurité</span>
         <section className="u3-settings-card ev-section-card">
           <button type="button" className="u3-setting-row" onClick={onExit}>
-            <span><Icon name="chevron-left" size={15} /> Revenir à l’entrée</span>
+            <span><Icon name="chevron-left" size={15} /> Se déconnecter</span>
           </button>
           <button type="button" className="u3-setting-row is-danger" onClick={() => setDeleteOpen(true)}>
             <span><Icon name="trash" size={15} /> Supprimer mon compte</span>
@@ -3253,7 +3240,7 @@ function CoachProfile({
   const poster = coach.photo.replace(/w=\d+&h=\d+/, 'w=1200&h=675')
   const shortBio = coach.bio.split('. ')[0].replace(/\.$/, '') + '.'
   const studentsCount = coach.students > 0 ? coach.students : 320
-  const showFooter = coach.available && allSlots.length > 0 && Boolean(picked && picked.coachId === coach.id)
+  const showFooter = coach.available && allSlots.length > 0
 
   const [moreSlots, setMoreSlots] = useState(false)
   const [dateFilter, setDateFilter] = useState<string | null>(null)
@@ -3401,34 +3388,6 @@ function CoachProfile({
             </div>
           </section>
 
-          <section className="xp6-section xp6-reviews-section">
-            <div className="xp6-head">
-              <h2>Avis</h2>
-              <button
-                type="button"
-                className="xp6-link"
-                aria-expanded={reviewsOpen}
-                onClick={() => { haptic('light'); setReviewsOpen(open => !open) }}
-              >
-                {reviewsOpen ? 'Réduire' : 'Tous les avis'}
-              </button>
-            </div>
-            <div className="xp6-reviews">
-              {(reviewsOpen ? reviews : reviews.slice(0, 2)).map(review => (
-                <article key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
-                  <img src={review.photo} alt="" loading="lazy" />
-                  <div>
-                    <p className="xp6-review-name">
-                      <strong>{review.name}</strong>
-                      {review.age ? ` · ${review.age} ans` : ''}
-                    </p>
-                    <p className="xp6-review-text">{review.text}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-
           <section className="xp6-section xp6-slots-section" ref={slotsRef} aria-labelledby="xp6-slots">
             <div className="xp6-head">
               <h2 id="xp6-slots">Créneaux</h2>
@@ -3534,13 +3493,42 @@ function CoachProfile({
               <p className="xp6-full"><Icon name="lock" size={11} /> Ce coach est complet pour le moment.</p>
             )}
           </section>
+          <section className="xp6-section xp6-reviews-section">
+            <div className="xp6-head">
+              <h2>Avis</h2>
+              <button
+                type="button"
+                className="xp6-link"
+                aria-expanded={reviewsOpen}
+                onClick={() => { haptic('light'); setReviewsOpen(open => !open) }}
+              >
+                {reviewsOpen ? 'Réduire' : 'Tous les avis'}
+              </button>
+            </div>
+            <div className="xp6-reviews">
+              {(reviewsOpen ? reviews : reviews.slice(0, 2)).map(review => (
+                <article key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
+                  <img src={review.photo} alt="" loading="lazy" />
+                  <div>
+                    <p className="xp6-review-name">
+                      <strong>{review.name}</strong>
+                      {review.age ? ` · ${review.age} ans` : ''}
+                    </p>
+                    <p className="xp6-review-text">{review.text}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
         </div>
       </main>
 
-      {showFooter && selected && (
+      {showFooter && (
         <footer className="u3-footer xp6-footer">
           <button type="button" className="xp6-cta" onClick={onReserve}>
-            Réserver · {shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}
+            Réserver une séance
+            {selected && <em> · {shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}</em>}
           </button>
         </footer>
       )}
@@ -3553,9 +3541,12 @@ function CoachProfile({
    ============================================================ */
 
 function ShareConsent({
-  coach, goal, shareOn, shareKeys, mealAdded, onToggle, onToggleMetric, onBack, onContinue,
+  coach, slot, formats, onModality, goal, shareOn, shareKeys, mealAdded, onToggle, onToggleMetric, onBack, onContinue,
 }: {
   coach: U3Coach
+  slot: U3Slot
+  formats: Modality[]
+  onModality: (f: Modality) => void
   goal: string
   shareOn: boolean
   shareKeys: string[]
@@ -3589,6 +3580,27 @@ function ShareConsent({
         <p className="u3-lead">
           Vous choisissez les données partagées. Sans partage, {first} voit uniquement votre prochaine séance et vos messages.
         </p>
+
+        <div className="u3-booking-choice">
+          <span className="u3-eyebrow">FORMAT</span>
+          <div className="u3-chip-row u3-booking-formats">
+            {formats.map(f => (
+              <button
+                key={f}
+                type="button"
+                className={'u3-chip' + (slot.modality === f ? ' is-on' : '')}
+                onClick={() => onModality(f)}
+                aria-pressed={slot.modality === f}
+              >
+                {MODALITY_LABEL[f]}
+              </button>
+            ))}
+          </div>
+          <p className="u3-booking-pick">
+            {dateLabel(slot.date)} · {slot.time} · {slot.format === 'groupe' ? 60 : 45} min
+            {slot.modality === 'presentiel' ? ' · Lieu à confirmer avec le coach' : ''}
+          </p>
+        </div>
 
         <button type="button" className="u3-share-toggle" onClick={onToggle} role="switch" aria-checked={shareOn}>
           <span>
@@ -3644,7 +3656,7 @@ function ShareConsent({
 
       <footer className="u3-footer">
         <button type="button" className="u3-btn" onClick={onContinue}>
-          {shareOn && shareKeys.length > 0 ? 'Réserver avec ce partage' : 'Réserver sans partager'} <U3Arrow />
+          Continuer <U3Arrow />
         </button>
         <p className="u3-small-note">{shareOn && shareKeys.length > 0 ? 'Vous pourrez retirer ce partage avant la séance.' : 'Aucune donnée ne sera transmise au coach.'}</p>
       </footer>
@@ -3657,22 +3669,30 @@ function ShareConsent({
    ============================================================ */
 
 function Booking({
-  coach, slots, selected, format, formats, onFormat, onSelect, onBack, onContinue,
+  coach, slots, selected, onSelect, onBack, onContinue,
 }: {
   coach: U3Coach
   slots: U3Slot[]
   selected: U3Slot | null
-  format: 'all' | Modality
-  formats: Modality[]
-  onFormat: (f: 'all' | Modality) => void
   onSelect: (s: U3Slot) => void
   onBack: () => void
   onContinue: () => void
 }) {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const ordered = [...slots].sort((a, b) =>
+    new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime()
+  )
+  const groups: { date: string; slots: U3Slot[] }[] = []
+  ordered.forEach(slot => {
+    const group = groups.find(item => item.date === slot.date)
+    if (group) group.slots.push(slot)
+    else groups.push({ date: slot.date, slots: [slot] })
+  })
+
   return (
     <div className="u3-screen u3-booking">
       <header className="u3-topbar">
-        <button type="button" className="u3-icon-btn" onClick={onBack} aria-label="Retour au partage">
+        <button type="button" className="u3-icon-btn" onClick={onBack} aria-label="Retour au profil">
           <Icon name="chevron-left" size={18} />
         </button>
         <span className="u3-topbar-title">Choisir un créneau</span>
@@ -3691,39 +3711,36 @@ function Booking({
           <p><strong>Rappel 24 h avant</strong><em>Notification et e-mail, avec le lien visio ou l’adresse.</em></p>
         </div>
 
-        <span className="u3-eyebrow">FORMAT</span>
-        <div className="u3-chip-row u3-booking-formats">
-          <button type="button" className={'u3-chip' + (format === 'all' ? ' is-on' : '')} onClick={() => onFormat('all')}>Tous</button>
-          {formats.map(f => (
-            <button key={f} type="button" className={'u3-chip' + (format === f ? ' is-on' : '')} onClick={() => onFormat(f)}>
-              {MODALITY_LABEL[f]}
-            </button>
-          ))}
-        </div>
+        <p className="u3-booking-zone"><Icon name="calendar" size={11} /> {new Date().getFullYear()} · {tz}</p>
 
-        <div className="u3-slots">
-          {slots.map(s => {
-            const on = selected?.id === s.id
-            return (
-              <button key={s.id} type="button" className={'u3-slot' + (on ? ' is-on' : '')} onClick={() => onSelect(s)} aria-pressed={on}>
-                <span className="u3-slot-date">
-                  <strong>{s.day}</strong>
-                  <em>{s.time} · {MODALITY_LABEL[s.modality]} · {FORMAT_LABEL[s.format]}</em>
-                </span>
-                <span className="u3-slot-side">
-                  <strong>{s.price} €</strong>
-                  <span className={'u3-check' + (on ? '' : ' is-off')}>{on ? <U3Check size={11} /> : null}</span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
+        {groups.map(group => (
+          <section className="u3-book-day" key={group.date} aria-label={dateLabel(group.date)}>
+            <h2 className="u3-book-day-label">{dateLabel(group.date)}</h2>
+            <div className="u3-book-slots">
+              {group.slots.map(slot => {
+                const on = selected?.id === slot.id
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    className={'u3-slot-block' + (on ? ' is-on' : '')}
+                    onClick={() => onSelect(slot)}
+                    aria-pressed={on}
+                  >
+                    <strong>{slot.time}</strong>
+                    <em>{MODALITY_LABEL[slot.modality]} · {slot.price} €</em>
+                    {on && <span className="u3-slot-tick" aria-hidden><U3Check size={10} /></span>}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
 
         {slots.length === 0 && (
           <div className="u3-empty">
             <span className="u3-empty-ico"><Icon name="calendar" size={21} /></span>
-            <p>Aucun créneau pour ce format.</p>
-            <button type="button" className="u3-link" onClick={() => onFormat('all')}>Voir tous les formats</button>
+            <p>Aucun créneau disponible.</p>
           </div>
         )}
 
@@ -3746,13 +3763,12 @@ function Booking({
    ============================================================ */
 
 function Confirmation({
-  booking, coach, share, onHome, onOpenCoach,
+  booking, coach, share, onHome,
 }: {
   booking: CoacheeBooking
   coach: U3Coach
   share: CoacheeShare | null
   onHome: () => void
-  onOpenCoach: () => void
 }) {
   return (
     <div className="u3-screen u3-confirm">
@@ -3788,9 +3804,6 @@ function Confirmation({
 
       <footer className="u3-footer">
         <button type="button" className="u3-btn" onClick={onHome}>Retour à mon accueil</button>
-        <button type="button" className="u3-btn is-ghost" onClick={onOpenCoach}>
-          Voir côté coach <U3Arrow size={13} />
-        </button>
       </footer>
     </div>
   )
