@@ -4787,3 +4787,339 @@ html:not(.dark) .ev-greeting .ev-greeting-hello {
 .c2-phone .c2-home-head {
   margin-bottom: 42px;
 }
+
+/* ============================================================
+   VAGUE 11 — finitions : zéro glow, zéro bordure pleine,
+   une seule surface de verre, fonds nacrés.
+   ============================================================ */
+
+:root {
+  --ev-edge: rgba(20, 20, 30, 0.06);
+  --ev-edge-strong: rgba(20, 20, 30, 0.08);
+  --ev-card: rgba(255, 255, 255, 0.55);
+  --ev-card-2: rgba(255, 255, 255, 0.42);
+  --ev-active: rgba(255, 255, 255, 0.86);
+  --ev-field: rgba(255, 255, 255, 0.42);
+  --ev-shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+  --ev-accent: #5B34C7;
+  --ev-page:
+    radial-gradient(55% 40% at 92% 8%, rgba(247, 168, 184, 0.10), transparent 66%),
+    radial-gradient(50% 42% at 4% 62%, rgba(182, 156, 255, 0.09), transparent 68%),
+    radial-gradient(65% 40% at 48% 102%, rgba(130, 170, 220, 0.10), transparent 70%),
+    linear-gradient(165deg, #F2F5F9 0%, #E9EEF5 52%, #F1EFF5 100%);
+}
+
+html.dark {
+  --ev-edge: rgba(255, 255, 255, 0.06);
+  --ev-edge-strong: rgba(255, 255, 255, 0.06);
+  --ev-card: rgba(255, 255, 255, 0.06);
+  --ev-card-2: rgba(255, 255, 255, 0.08);
+  --ev-active: rgba(255, 255, 255, 0.12);
+  --ev-field: rgba(255, 255, 255, 0.045);
+  --ev-shadow: 0 8px 32px rgba(0, 0, 0, 0.30);
+  --ev-accent: #B49CFF;
+  --ev-page:
+    radial-gradient(55% 40% at 92% 8%, rgba(247, 168, 184, 0.07), transparent 66%),
+    radial-gradient(50% 42% at 4% 62%, rgba(138, 92, 240, 0.08), transparent 68%),
+    radial-gradient(65% 40% at 48% 102%, rgba(80, 130, 200, 0.07), transparent 70%),
+    linear-gradient(165deg, #0A0E17 0%, #0B1220 52%, #090C14 100%);
+}
+
+/* ---------- A · aucun halo, aucun glow, aucun flou de texte ---------- */
+
+*,
+*::before,
+*::after {
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+.auth-art .aurora,
+.u3 .u3-halo,
+.u3 .u3-screen::before,
+.u3 .hm-home::before,
+.u3 .hm-quote::before,
+.u3 .onb4-halo,
+.u3 .u3-orb-glow,
+.u3 .xp5-loader-halo,
+.u3 .xp6-aura,
+.eva5-orb-halo,
+.ev-glass-wash,
+.evl::before {
+  display: none !important;
+}
+
+.u3 .xp5-pin,
+.u3 .xp5-user-marker span::before {
+  filter: none !important;
+}
+
+.evl {
+  background: #080C14 !important;
+}
+
+/* ---------- B · bordures : filet presque invisible, jamais un trait ---------- */
+
+.u3,
+.u3 .u3,
+.phone.c2-phone,
+.welcome-v4 {
+  --u3-line: var(--ev-edge) !important;
+  --u3-line-2: var(--ev-edge-strong) !important;
+  --u3-field: var(--ev-field) !important;
+  --u3-surface: var(--ev-card) !important;
+  --u3-surface-2: var(--ev-card-2) !important;
+  --u3-surface-3: var(--ev-card-2) !important;
+  --u3-glow-a: transparent !important;
+  --u3-glow-b: transparent !important;
+  --c2-line: var(--ev-edge) !important;
+  --c2-line-strong: var(--ev-edge-strong) !important;
+  --c2-surface: var(--ev-card) !important;
+  --c2-surface-2: var(--ev-card-2) !important;
+}
+
+.u3 :where(div, section, article, header, footer, nav, main, button, label, input, select, textarea, img, figure, blockquote, figcaption, ul, li, a),
+.phone.c2-phone :where(div, section, article, header, footer, nav, main, button, label, input, select, textarea, img, figure, blockquote, figcaption, ul, li, a),
+.welcome-v4 :where(div, section, article, header, footer, nav, main, button, label, input, select, textarea, img, figure, blockquote, figcaption, ul, li, a) {
+  border-color: var(--ev-edge) !important;
+}
+
+img,
+.u3 :is([class*="avatar"], [class*="photo"], [class*="face"], [class*="portrait"]),
+.phone.c2-phone :is([class*="avatar"], [class*="photo"], [class*="face"], [class*="portrait"]),
+.welcome-v4 :is([class*="avatar"], [class*="photo"], [class*="face"]) {
+  border: 0 !important;
+}
+
+.u3 .u3-btn,
+.u3 .u3-icon-btn,
+.u3 .u3-filter-btn,
+.u3 .u3-chip,
+.u3 .u3-seg,
+.u3 .u3-seg button,
+.u3 .hm-quote-filters button,
+.u3 .ev-diag-find,
+.phone.c2-phone .c2-btn,
+.phone.c2-phone .c2-chip,
+.phone.c2-phone .c2-seg,
+.phone.c2-phone .c2-seg button,
+.phone.c2-phone .c2-biz-compare,
+.phone.c2-phone .c2-link-btn,
+.welcome-v4 .wv4-theme,
+.welcome-v4 .wv4-submit,
+.welcome-v4 .wv4-social-btn,
+.welcome-v4 .wv4-field input {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.u3 :is([class*="chip"], [class*="pill"], [class*="badge"], [class$="-tag"]),
+.phone.c2-phone :is([class*="chip"], [class*="pill"], [class*="badge"], [class$="-tag"]) {
+  border: 0 !important;
+  background: var(--ev-card-2) !important;
+  box-shadow: none !important;
+}
+
+.u3 .u3-btn.is-secondary,
+.u3 .u3-btn.is-ghost,
+.phone.c2-phone .c2-btn.c2-btn-quiet,
+.phone.c2-phone .c2-biz-compare,
+.phone.c2-phone .c2-link-btn,
+.welcome-v4 .wv4-theme,
+.welcome-v4 .wv4-social-btn {
+  background: var(--ev-card-2) !important;
+}
+
+.u3 .u3-chip.is-on,
+.u3 .u3-seg button.is-on,
+.phone.c2-phone .c2-chip.is-on,
+.phone.c2-phone .c2-seg button.is-on,
+.u3 .hm-quote-filters button.is-on {
+  background: var(--ev-active) !important;
+  color: var(--u3-ink, var(--c2-ink)) !important;
+  border: 0 !important;
+}
+
+.phone.c2-phone .c2-btn:not(.c2-btn-quiet) {
+  border: 0 !important;
+}
+
+/* Champs : surface au repos, accent uniquement au focus. */
+.u3 :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.phone.c2-phone :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.welcome-v4 :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  border: 0 !important;
+  background: var(--ev-field) !important;
+  box-shadow: none !important;
+  border-radius: 16px !important;
+}
+
+.u3 :is(input, textarea, select):focus,
+.phone.c2-phone :is(input, textarea, select):focus,
+.welcome-v4 :is(input, textarea, select):focus {
+  outline: 1.5px solid var(--ev-accent) !important;
+  outline-offset: 1px !important;
+}
+
+.u3 .xp5-search,
+.u3 .ev-journal-search,
+.phone.c2-phone .c2-search,
+.phone.c2-phone .c2-search input {
+  border: 0 !important;
+  background: var(--ev-field) !important;
+  box-shadow: none !important;
+}
+
+/* Les barres et feuilles posent la même matière, sans contour. */
+.u3 .u3-nav,
+.u3 .u3-nav5,
+.u3 .u3-sheet,
+.phone.c2-phone .c2-nav,
+.phone.c2-phone .c2-bar,
+.phone.c2-phone .c2-sheet,
+.phone.c2-phone .c2-preview-bar {
+  border: 0 !important;
+  background: var(--ev-card) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(1.3) !important;
+  backdrop-filter: blur(30px) saturate(1.3) !important;
+}
+
+/* ---------- C · une seule surface de verre pour toutes les cartes ---------- */
+
+.card,
+[class$="-card"],
+.glass,
+.glass-strong,
+.glass-lite,
+.u3 .u3-action,
+.u3 .u3-radar-card,
+.u3 .u3-choice,
+.u3 .u3-settings-card,
+.u3 .u3-profile-card,
+.u3 .hm-quote,
+.u3 .hm-session,
+.u3 .hm-metric,
+.u3 .hm-testimonial,
+.u3 .hm-eva-card,
+.u3 .ev-radar-card,
+.u3 .ev-diagnostic-list,
+.u3 .ev-coach-empty-state,
+.u3 .ev-entry,
+.u3 .ev-share-domain,
+.u3 .ev-journal-search,
+.u3 .ev-detail-actions,
+.u3 .ev-focus-chart,
+.u3 .ev-focus-tips,
+.u3 .eva-meal-summary,
+.u3 .eva-meal-insight,
+.u3 .xp5-card,
+.u3 .xp5-preview,
+.u3 .u3-checkin,
+.u3 .xp6-offer,
+.u3 .xp6-slot,
+.u3 .xp6-review,
+.u3 .ev-glass-line,
+.u3 .ag-row,
+.u3 .u3-convo-row,
+.u3 .u3-msg-bubble,
+.phone.c2-phone .c2-card,
+.phone.c2-phone .c2-client,
+.phone.c2-phone .c2-convo,
+.phone.c2-phone .c2-group,
+.phone.c2-phone .c2-action,
+.phone.c2-phone .c2-eva,
+.phone.c2-phone .c2-eva-summary,
+.phone.c2-phone .c2-money,
+.phone.c2-phone .c2-loyalty,
+.phone.c2-phone .c2-content,
+.phone.c2-phone .c2-tool,
+.phone.c2-phone .c2-avail,
+.phone.c2-phone .c2-choice,
+.phone.c2-phone .c2-verify-card,
+.phone.c2-phone .c2-biz-hero,
+.phone.c2-phone .c2-balance-card,
+.phone.c2-phone .c2-biz-card,
+.phone.c2-phone .c2-notif-group,
+.phone.c2-phone .c2-biz-secondary > div,
+.phone.c2-phone .c2-fin-group > div,
+.phone.c2-phone .c2-biz-programs > div,
+.phone.c2-phone .c2-transparency-list > div {
+  background: var(--ev-card) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  padding: 20px !important;
+  box-shadow: var(--ev-shadow) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(1.3) !important;
+  backdrop-filter: blur(30px) saturate(1.3) !important;
+}
+
+/* Les groupes de lignes respirent : plus de carte collée à la précédente. */
+.u3 .hm-session-list {
+  gap: 10px;
+  overflow: visible;
+}
+
+.u3 .hm-session-list .hm-session + .hm-session {
+  border-top: 0 !important;
+}
+
+html:not(.dark) .u3 :is(.ev-glass-line, .xp6-review, .xp6-slot, .xp6-offer, .ag-row, .u3-convo-row),
+html:not(.dark) .phone.c2-phone :is(.c2-client, .c2-convo, .c2-notif-group, .c2-fin-group > div, .c2-biz-programs > div, .c2-transparency-list > div) {
+  background: rgba(255, 255, 255, 0.55) !important;
+}
+
+html.dark .u3 :is(.ev-glass-line, .xp6-review, .xp6-slot, .xp6-offer, .ag-row, .u3-convo-row),
+html.dark .phone.c2-phone :is(.c2-client, .c2-convo, .c2-notif-group, .c2-fin-group > div, .c2-biz-programs > div, .c2-transparency-list > div) {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* La sélection ne se fait plus par un anneau lumineux. */
+.u3 .ev-glass-group .xp6-slot.is-on,
+.u3 .ev-glass-group .xp6-slot.is-on:hover,
+html:not(.dark) .u3 .ev-glass-group .xp6-slot.is-on,
+html:not(.dark) .u3 .ev-glass-group .xp6-slot.is-on:hover,
+html.dark .u3 .ev-glass-group .xp6-slot.is-on,
+html.dark .u3 .ev-glass-group .xp6-slot.is-on:hover {
+  background: var(--ev-active) !important;
+  box-shadow: var(--ev-shadow) !important;
+}
+
+.coach-inline-chat {
+  border: 0 !important;
+}
+
+/* ---------- D · fonds nacrés, taches diffuses hors du texte ---------- */
+
+html,
+body {
+  background: var(--ev-page) !important;
+  background-attachment: fixed !important;
+}
+
+.phone,
+.phone.u3,
+.phone.c2-phone,
+.screen,
+.screen.auth,
+.screen.auth.welcome-v4,
+.u3 .u3-screen,
+.phone.c2-phone .c2-screen,
+.phone.c2-phone .c2-preview,
+.phone.c2-phone .c2-scroll,
+.phone.c2-phone .c2-home {
+  background: var(--ev-page) !important;
+  background-attachment: fixed !important;
+}
+
+.u3 .u3-carnet,
+.u3 .xp5,
+.u3 .xp5-list,
+.phone.c2-phone .c2-chat {
+  background: transparent !important;
+}
+
+.screen.auth.welcome-v4::after {
+  opacity: 0.02;
+}
+
