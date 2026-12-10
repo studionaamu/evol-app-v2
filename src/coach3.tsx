@@ -303,6 +303,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
   const [confirmedBooking, setConfirmedBooking] = useState<CoacheeBooking | null>(null)
   const [sentMessages, setSentMessages] = useState<Record<string, { id: string; text: string; time: string }[]>>({})
   const [sessionOpen, setSessionOpen] = useState(false)
+  const [callOpen, setCallOpen] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [domainOpen, setDomainOpen] = useState<HomeDomainKey | null>(null)
   const [balanceOpen, setBalanceOpen] = useState<BalancePillar | null>(null)
@@ -607,6 +608,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           onMessages={() => { haptic('light'); setStep('messages') }}
           onExplore={() => { haptic('light'); setStep('explorer') }}
           onOpenEva={() => { haptic('light'); setEvaOpen(true) }}
+          onJoinCall={() => { haptic('light'); setSessionOpen(false); setCallOpen(true) }}
           hasPastSession={hasPastSession}
         />
       )}
@@ -916,12 +918,20 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           coach={sessionCoach}
           onClose={() => setSessionOpen(false)}
           onOpenCoach={() => { setSessionOpen(false); openCoach(sessionCoach) }}
+          onJoinCall={() => { setSessionOpen(false); setCallOpen(true) }}
           onCancel={() => {
             setCoacheeBooking(null)
             setConfirmedBooking(null)
             setSessionOpen(false)
             setNotice('Séance annulée. L’agenda de votre coach est à jour.')
           }}
+        />
+      )}
+
+      {callOpen && sessionCoach && (
+        <CallStage
+          coach={sessionCoach}
+          onClose={() => { setCallOpen(false); setSessionOpen(true) }}
         />
       )}
 
@@ -1195,10 +1205,11 @@ function useCountUp(target: number, duration = 300) {
 }
 
 function Home({
-  name, avatar, sessionBooking, sessionCoach, unreadMessages, hasPastSession, onMessages, onExplore, onOpenEva,
+  name, avatar, sessionBooking, sessionCoach, unreadMessages, hasPastSession, onMessages, onExplore, onOpenEva, onJoinCall,
 }: {
   name: string
   avatar: string | null
+  onJoinCall: () => void
   sessionBooking: CoacheeBooking | null
   sessionCoach: U3Coach | null
   unreadMessages: number
@@ -1295,17 +1306,15 @@ function Home({
                       </span>
                     </div>
                     {booking.modality === 'visio' ? (
-                      <a
+                      <button
+                        type="button"
                         className="hm-session-action"
-                        href={`https://meet.jit.si/evol-${booking.id}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={() => haptic('light')}
+                        onClick={() => { haptic('light'); onJoinCall() }}
                       >
                         <Icon name="video" size={15} />
                         <span className="hm-session-action-label">Rejoindre la visio</span>
                         <U3Arrow size={12} />
-                      </a>
+                      </button>
                     ) : booking.modality === 'presentiel' ? (
                       <a
                         className="hm-session-action"
@@ -5062,12 +5071,59 @@ export function SettingsSheet({
   )
 }
 
-function SessionSheet({ booking, coach, onClose, onOpenCoach, onCancel }: {
+function CallStage({ coach, onClose }: { coach: U3Coach; onClose: () => void }) {
+  const [micOn, setMicOn] = useState(true)
+  const [camOn, setCamOn] = useState(true)
+  const initials = coach.name.trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase()
+  return (
+    <div className="ev-call" role="dialog" aria-modal="true" aria-label={`Appel avec ${coach.name}`}>
+      <header className="ev-call-head">
+        <strong>{coach.name}</strong>
+        <span>Séance de 1 h</span>
+      </header>
+
+      <div className="ev-call-stage">
+        {coach.photo
+          ? <img src={coach.photo} alt="" />
+          : <span className="ev-call-initials">{initials}</span>}
+      </div>
+
+      <p className="ev-call-wait">En attente du coach</p>
+
+      <div className="ev-call-controls">
+        <button
+          type="button"
+          className={'ev-call-btn' + (micOn ? '' : ' is-off')}
+          onClick={() => setMicOn(value => !value)}
+          aria-pressed={!micOn}
+          aria-label={micOn ? 'Couper le micro' : 'Activer le micro'}
+        >
+          <Icon name="mic" size={22} />
+        </button>
+        <button
+          type="button"
+          className={'ev-call-btn' + (camOn ? '' : ' is-off')}
+          onClick={() => setCamOn(value => !value)}
+          aria-pressed={!camOn}
+          aria-label={camOn ? 'Couper la caméra' : 'Activer la caméra'}
+        >
+          <Icon name="video" size={22} />
+        </button>
+        <button type="button" className="ev-call-btn is-end" onClick={onClose} aria-label="Quitter l’appel">
+          <Icon name="phone" size={22} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function SessionSheet({ booking, coach, onClose, onOpenCoach, onCancel, onJoinCall }: {
   booking: CoacheeBooking
   coach: U3Coach
   onClose: () => void
   onOpenCoach: () => void
   onCancel: () => void
+  onJoinCall: () => void
 }) {
   return (
     <ImmersiveSheet
@@ -5089,7 +5145,7 @@ function SessionSheet({ booking, coach, onClose, onOpenCoach, onCancel }: {
           <U3Arrow size={13} />
         </button>
       ) : booking.modality === 'visio' ? (
-        <button type="button" className="u3-btn u3-sheet-btn" onClick={() => window.open(`https://meet.jit.si/evol-${booking.id}`, '_blank', 'noopener,noreferrer')}>
+        <button type="button" className="u3-btn u3-sheet-btn" onClick={onJoinCall}>
           Rejoindre la visio <U3Arrow />
         </button>
       ) : (

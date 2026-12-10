@@ -353,6 +353,156 @@ html body .u3 .ev-entry-photo {
   object-fit: cover;
 }
 
+/* ---------- Détails ouverts depuis le calendrier : 24 / 40 px ---------- */
+
+html body .u3 .v4-immersive-panel {
+  padding: 0 20px calc(24px + env(safe-area-inset-bottom)) !important;
+}
+
+html body .u3 .v4-immersive-panel > * + * {
+  margin-top: 24px !important;
+}
+
+html body .u3 .v4-immersive-panel section + section {
+  margin-top: 40px !important;
+}
+
+html body .u3 .u3-sheet {
+  padding: 20px 20px calc(24px + env(safe-area-inset-bottom)) !important;
+}
+
+html body .u3 .u3-sheet > * + * {
+  margin-top: 24px !important;
+}
+
+html body .u3 .u3-sheet section + section {
+  margin-top: 40px !important;
+}
+
+html body .u3 .u3-confirm-body {
+  padding: 36px 20px calc(24px + env(safe-area-inset-bottom)) !important;
+}
+
+html body .u3 .u3-confirm-body > * + * {
+  margin-top: 24px !important;
+}
+
+/* ---------- Écran d'appel élève ---------- */
+
+html body .ev-call {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  background: #08080C;
+  color: #F4F4F7;
+}
+
+html body .ev-call-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+html body .ev-call-head strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html body .ev-call-head span {
+  font-size: 13px;
+  color: rgba(244, 244, 247, 0.55);
+}
+
+html body .ev-call-stage {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  width: 100%;
+  max-width: 420px;
+  min-height: 0;
+  margin: 24px 0;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #14141B;
+}
+
+html body .ev-call-stage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html body .ev-call-initials {
+  color: #F4F4F7;
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+html body .ev-call-wait {
+  margin: 0 0 24px;
+  color: rgba(244, 244, 247, 0.55);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+html body .ev-call-controls {
+  display: flex;
+  gap: 16px;
+}
+
+html body .ev-call-btn {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: #1C1C25;
+  color: #F4F4F7;
+}
+
+html body .ev-call-btn.is-off {
+  background: #14141B;
+  color: rgba(244, 244, 247, 0.38);
+}
+
+html body .ev-call-btn.is-end {
+  background: #5A2A2E;
+  color: #F0C9C9;
+}
+
+/* ---------- Libellés : casse normale, jamais de capitales espacées ---------- */
+
+html body :is(
+  .u3-eyebrow, .hm-eyebrow, .c2-eyebrow, .card-kicker, .date-line,
+  .xheader-kicker, .xdomain-label, .prog-kicker, .kicker, .v2-kicker,
+  .metric-top, .eva-reco-label, .eva-adapt-label, .u3-group-label,
+  .xp6-presentation-label, .ev-journal-kicker, .c2-sess-label,
+  .v1-radar-session-kicker, .ev-evolution-date
+) {
+  text-transform: lowercase !important;
+  letter-spacing: 0 !important;
+}
+
+html body :is(
+  .u3-eyebrow, .hm-eyebrow, .c2-eyebrow, .card-kicker, .date-line,
+  .xheader-kicker, .xdomain-label, .prog-kicker, .kicker, .v2-kicker,
+  .metric-top, .eva-reco-label, .eva-adapt-label, .u3-group-label,
+  .xp6-presentation-label, .ev-journal-kicker, .c2-sess-label,
+  .v1-radar-session-kicker, .ev-evolution-date
+)::first-letter {
+  text-transform: uppercase;
+}
+
 /* ---------- Mes coachs : une rangée visible ---------- */
 
 html body .u3 .ev-coach-follow {
