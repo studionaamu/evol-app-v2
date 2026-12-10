@@ -8,6 +8,7 @@ import { haptic } from './haptics'
 import { saveCoachStep } from './session'
 import { Segmented } from './Segmented'
 import { GreetingLine } from './Greeting'
+import { GlassGroup } from './Glass'
 
 /* ============================================================
    EVOL COACH — v2
@@ -1786,7 +1787,7 @@ function ClientsScreen({ scope, setScope, filter, setFilter, share, callPhase, o
         )}
 
         {scope === 'solo' ? (
-          <div className="c2-client-list">
+          <GlassGroup className="c2-client-list">
             {ids.length === 0 && (
             <div className="c2-empty-state">
               <Icon name="users" size={19} />
@@ -1819,7 +1820,7 @@ function ClientsScreen({ scope, setScope, filter, setFilter, share, callPhase, o
                 </button>
               )
             })}
-          </div>
+          </GlassGroup>
         ) : (
           <>
             <section className="c2-group" aria-label={`Groupe ${GROUP.name}`}>
@@ -2051,14 +2052,14 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
                 <div className="is-past"><strong>{cancelled}</strong><span>annulées</span></div>
                 <div className="is-pending"><strong>{noShows}</strong><span>absences</span></div>
               </div>
-              <div className="c2-biz-programs">
+              <GlassGroup className="c2-biz-programs">
                 <span className="c2-biz-subtitle">Meilleurs programmes</span>
                 {programs.length === 0 ? (
                   <p className="c2-biz-empty-line">Aucun programme publié pour l’instant.</p>
                 ) : programs.map((p, i) => (
                   <div key={p.id}><strong>{i + 1}. {p.title}</strong><span>{formatEuro(p.price * 3)}</span></div>
                 ))}
-              </div>
+              </GlassGroup>
             </section>
 
             <section className="c2-biz-card" aria-label="Clients">
@@ -2087,32 +2088,34 @@ function BusinessScreen({ contents, price, onOpenClients, onWithdraw, onRemind }
               <p>{sessionsLeft} séance{sessionsLeft > 1 ? 's' : ''} pour atteindre l’objectif.</p>
             </section>
 
-            <section className="c2-biz-card" aria-label="Détail financier">
+            <section className="c2-biz-card c2-biz-detail" aria-label="Détail financier">
               <div className="c2-biz-card-head"><h2>Détail financier</h2><button type="button" className="c2-link-btn" onClick={exportCsv}>Export CSV</button></div>
-              <div className="c2-fin-group">
+              <GlassGroup className="c2-fin-group">
                 <span className="c2-biz-subtitle">Paiements</span>
                 <div><span>Payé</span><strong>{formatEuro(net)}</strong></div>
                 <div><span>En attente</span><strong>{formatEuro(BUSINESS.pending)}</strong></div>
                 <div><span>Remboursé</span><strong>{formatEuro(0)}</strong></div>
-              </div>
-              <div className="c2-fin-group">
+              </GlassGroup>
+              <GlassGroup className="c2-fin-group">
                 <span className="c2-biz-subtitle">Factures</span>
                 <div><span>À valider</span><strong>1</strong></div>
                 <div><span>Envoyées</span><strong>12</strong></div>
                 <div><span>En retard</span><strong>0</strong></div>
-              </div>
-              <div className="c2-fin-group">
+              </GlassGroup>
+              <GlassGroup className="c2-fin-group">
                 <span className="c2-biz-subtitle">Versements</span>
                 <div><span>Prochain</span><strong>{formatEuro(balance)} · {payoutLabel()}</strong></div>
                 <div><span>Dernier</span><strong>{formatEuro(1820)} · 5 décembre</strong></div>
-              </div>
+              </GlassGroup>
             </section>
 
-            <section className="c2-biz-card c2-transparency" aria-label="Transparence des prix">
+            <section className="c2-biz-card c2-biz-detail c2-transparency" aria-label="Transparence des prix">
               <div className="c2-biz-card-head"><h2>Transparence</h2><span>Par séance</span></div>
-              <div><span>Prix élève</span><strong>{formatEuro(price)}</strong></div>
-              <div><span>Commission EVOL · 20 %</span><strong>{formatEuro(commission)}</strong></div>
-              <div><span>Net coach</span><strong>{formatEuro(sessionNet)}</strong></div>
+              <GlassGroup className="c2-transparency-list">
+                <div><span>Prix élève</span><strong>{formatEuro(price)}</strong></div>
+                <div><span>Commission EVOL · 20 %</span><strong>{formatEuro(commission)}</strong></div>
+                <div><span>Net coach</span><strong>{formatEuro(sessionNet)}</strong></div>
+              </GlassGroup>
             </section>
 
             <section className="c2-biz-actions" aria-label="Paiements en attente">
@@ -2443,7 +2446,7 @@ function NotificationsSheet({ onClose, onAlert }: {
         </div>
         <p className="c2-sheet-sub">Les signaux sont regroupés par élève. Une cause, une action directe.</p>
 
-        <div className="c2-notif-list">
+        <GlassGroup className="c2-notif-list">
           {ALERTS.map(group => (
             <section key={group.id} className="c2-notif-group">
               <div className="c2-notif-person">
@@ -2464,7 +2467,7 @@ function NotificationsSheet({ onClose, onAlert }: {
               ))}
             </section>
           ))}
-        </div>
+        </GlassGroup>
         <p className="c2-sheet-hint"><Icon name="lock" size={11} /> Aucun signal n’est partagé avec un autre coach.</p>
       </div>
     </div>

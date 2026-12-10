@@ -4562,3 +4562,228 @@ html:not(.dark) .screen.auth.welcome-v4 .wv4-tagline {
 .screen.auth.welcome-v4 .wv4-links {
   margin-top: 0;
 }
+
+/* ============================================================
+   VAGUE 10 — lignes de verre, avis directs, bonjour
+   ============================================================ */
+
+/* ---------- 1 · une famille de lignes en verre ---------- */
+
+.ev-glass-group {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ev-glass-wash {
+  position: absolute;
+  z-index: 0;
+  inset: -12px -8px;
+  border-radius: 34px;
+  background:
+    radial-gradient(72% 92% at 14% 4%, rgba(247, 168, 184, 0.30) 0%, transparent 66%),
+    radial-gradient(76% 92% at 88% 96%, rgba(182, 156, 255, 0.32) 0%, transparent 68%);
+  filter: blur(24px);
+  opacity: 0.68;
+  pointer-events: none;
+}
+
+html:not(.dark) .ev-glass-wash {
+  background:
+    radial-gradient(72% 92% at 14% 4%, rgba(226, 86, 124, 0.20) 0%, transparent 66%),
+    radial-gradient(76% 92% at 88% 96%, rgba(124, 92, 255, 0.20) 0%, transparent 68%);
+  opacity: 0.75;
+}
+
+.ev-glass-group > *:not(.ev-glass-wash) {
+  position: relative;
+  z-index: 1;
+}
+
+.ev-glass-group .xp6-slot,
+.ev-glass-group .ag-row,
+.ev-glass-group .c2-client,
+.ev-glass-group .c2-notif-group,
+.ev-glass-group .u3-convo-row,
+.ev-glass-group .xp6-offer,
+.ev-glass-group .c2-biz-programs > div,
+.ev-glass-group .c2-fin-group > div,
+.ev-glass-group .c2-transparency-list > div,
+.ev-glass-line {
+  border: 0 !important;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.05) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+  padding: 16px;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+html:not(.dark) .ev-glass-group .xp6-slot,
+html:not(.dark) .ev-glass-group .ag-row,
+html:not(.dark) .ev-glass-group .c2-client,
+html:not(.dark) .ev-glass-group .c2-notif-group,
+html:not(.dark) .ev-glass-group .u3-convo-row,
+html:not(.dark) .ev-glass-group .xp6-offer,
+html:not(.dark) .ev-glass-group .c2-biz-programs > div,
+html:not(.dark) .ev-glass-group .c2-fin-group > div,
+html:not(.dark) .ev-glass-group .c2-transparency-list > div,
+html:not(.dark) .ev-glass-line {
+  background: rgba(255, 255, 255, 0.70) !important;
+  box-shadow: 0 1px 2px rgba(17, 17, 21, 0.04) !important;
+}
+
+.ev-glass-group .xp6-slot:active,
+.ev-glass-group .ag-row:active,
+.ev-glass-group .c2-client:active,
+.ev-glass-group .u3-convo-row:active,
+.ev-glass-group .xp6-offer:active,
+.ev-glass-line:active {
+  background: rgba(255, 255, 255, 0.10) !important;
+  transform: scale(0.99);
+}
+
+html:not(.dark) .ev-glass-group .xp6-slot:active,
+html:not(.dark) .ev-glass-group .ag-row:active,
+html:not(.dark) .ev-glass-group .c2-client:active,
+html:not(.dark) .ev-glass-group .u3-convo-row:active,
+html:not(.dark) .ev-glass-group .xp6-offer:active,
+html:not(.dark) .ev-glass-line:active {
+  background: rgba(255, 255, 255, 0.92) !important;
+}
+
+.ev-glass-group .c2-transparency-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--c2-muted);
+  font-size: 10.5px;
+}
+
+.ev-glass-group .c2-notif-row {
+  border-top: 0;
+  padding: 6px 0;
+}
+
+.ev-glass-group .c2-notif-row button {
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html:not(.dark) .ev-glass-group .c2-notif-row button {
+  background: rgba(17, 17, 21, 0.06);
+}
+
+.ev-glass-group .xp6-slot.is-on {
+  box-shadow: 0 0 0 1.5px rgba(201, 180, 255, 0.62), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark) .ev-glass-group .xp6-slot.is-on {
+  box-shadow: 0 0 0 1.5px rgba(106, 63, 224, 0.42), 0 1px 2px rgba(17, 17, 21, 0.04) !important;
+}
+
+/* Les groupes de listes existants deviennent des groupes de verre. */
+.ev-glass-group.xp6-slots,
+.ev-glass-group.ag-list,
+.ev-glass-group.c2-client-list,
+.ev-glass-group.u3-convo-list,
+.ev-glass-group.c2-notif-list,
+.ev-glass-group.xp6-reviews,
+.ev-glass-group.c2-biz-programs,
+.ev-glass-group.c2-fin-group {
+  gap: 10px;
+}
+
+/* Le détail financier perd son encart bordé : les lignes portent le verre. */
+.c2-biz-detail {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.c2-biz-detail > .c2-biz-card-head { padding: 0 4px; }
+.c2-biz-detail .c2-fin-group { margin-top: 0; }
+
+/* ---------- 2 · avis directement sous la présentation ---------- */
+
+.u3 .xp6-content > .xp6-reviews-section {
+  order: 1;
+  margin-top: 22px;
+}
+.u3 .xp6-content > .xp6-offers { order: 2; }
+.u3 .xp6-content > .xp6-slots-section { order: 3; }
+
+.u3 .xp6-reviews-section > .xp6-head { margin-bottom: 10px; }
+
+.u3 .xp6-reviews {
+  gap: 10px;
+  margin-top: 0;
+}
+
+.u3 .xp6-reviews .xp6-review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 0;
+  border-radius: 22px;
+}
+
+.u3 .xp6-review-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.u3 .xp6-review-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+  overflow: visible;
+  margin-top: 0;
+}
+
+.u3 .xp6-review-date {
+  display: block;
+  margin-top: 4px;
+  font-size: 9.5px;
+}
+
+.u3 .xp6-reviews-section > .xp6-all-programs {
+  margin-top: 10px;
+}
+
+/* ---------- 3 · le bonjour ---------- */
+
+.ev-greeting-block {
+  padding: 6px 0 12px;
+}
+
+.ev-greeting,
+.c2-home-head .ev-greeting {
+  gap: 5px;
+  font-size: clamp(25px, 7.6vw, 34px);
+  letter-spacing: -0.035em;
+}
+
+html.dark .ev-greeting .ev-greeting-hello,
+.c2-home-head .ev-greeting .ev-greeting-hello {
+  color: #FFFFFF;
+  -webkit-text-fill-color: currentColor;
+}
+
+html:not(.dark) .ev-greeting .ev-greeting-hello {
+  color: #111115;
+  -webkit-text-fill-color: currentColor;
+}
+
+.u3 .hm-head {
+  padding-top: 28px;
+  margin-bottom: 36px;
+}
+
+.c2-phone .c2-home-head {
+  margin-bottom: 42px;
+}

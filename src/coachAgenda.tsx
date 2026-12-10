@@ -4,6 +4,7 @@ import { AppleIcon, GoogleIcon, Icon } from './Icon'
 import { useStore, type CoacheeBooking } from './store'
 import { haptic } from './haptics'
 import { Segmented } from './Segmented'
+import { GlassGroup } from './Glass'
 
 /* ============================================================
    MON AGENDA — disponibilités du coach
@@ -488,7 +489,7 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
 
         {model.view === 'day' && (
           <>
-            <section className="ag-list" aria-label="Créneaux de la journée">
+            <GlassGroup as="section" className="ag-list" label="Créneaux de la journée">
               {model.items.length === 0 ? (
                 <div className="ag-empty">
                   <span className="ag-empty-ico"><Icon name="calendar" size={19} /></span>
@@ -518,7 +519,7 @@ export function AgendaScreen({ model, defaultPrice, onOpenStudent }: {
                   />
                 )
               })}
-            </section>
+            </GlassGroup>
           </>
         )}
       </main>

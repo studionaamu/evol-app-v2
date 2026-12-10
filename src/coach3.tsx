@@ -12,6 +12,7 @@ import { coachFreebie, coachPrograms, coachReviews } from './xpProfile'
 import { CoachMap } from './CoachMap'
 import { clearCoacheeProfile, readCoacheeProfile, saveCoacheeProfile } from './session'
 import { GreetingLine } from './Greeting'
+import { GlassGroup, GlassLine } from './Glass'
 import evaMealBowl from './assets/eva-meal-bowl.jpg'
 
 /* ============================================================
@@ -2326,7 +2327,7 @@ function MessagesScreen({ booking, coaches, sent, unreadCount, onSend, onExplore
                 </label>
 
                 {visible.length > 0 ? (
-                  <div className="u3-convo-list">
+                  <GlassGroup className="u3-convo-list">
                     {visible.map(item => (
                       <button key={item.coach.id} type="button" className={'u3-convo-row' + (item.unread ? ' is-unread' : '')} onClick={() => openConversation(item.coach.id)}>
                         <img src={item.coach.photo} alt="" />
@@ -2337,7 +2338,7 @@ function MessagesScreen({ booking, coaches, sent, unreadCount, onSend, onExplore
                         {item.unread && <span className="u3-convo-badge" aria-label={`${unreadCount} non lu${unreadCount > 1 ? 's' : ''}`}>{unreadCount}</span>}
                       </button>
                     ))}
-                  </div>
+                  </GlassGroup>
                 ) : (
                   <section className="u3-empty u3-msg-empty">
                     <span className="u3-msg-empty-ico"><Icon name="search" size={22} /></span>
@@ -3666,7 +3667,7 @@ function CoachProfile({
   const [dateFilter, setDateFilter] = useState<string | null>(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [calendarMonth, setCalendarMonth] = useState('')
-  const [reviewsOpen, setReviewsOpen] = useState(false)
+  const [visibleReviews, setVisibleReviews] = useState(3)
   const slotsRef = useRef<HTMLElement | null>(null)
   const calendarRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLElement | null>(null)
@@ -3765,7 +3766,7 @@ function CoachProfile({
             <p>{shortBio}</p>
           </section>
 
-          <section className="xp6-offers" aria-label="Découvrir et programmes">
+          <GlassGroup as="section" className="xp6-offers" label="Découvrir et programmes">
             <span className="xp6-offers-title">Découvrir</span>
             {freeLevels.map((level, index) => (
               <button key={level.step} type="button" className="xp6-offer" onClick={() => { haptic('light'); setSheet({ type: 'free', index }) }}>
@@ -3793,44 +3794,41 @@ function CoachProfile({
             <button type="button" className="xp6-all-programs" onClick={() => { haptic('light'); setAllPrograms(value => !value) }}>
               {allPrograms ? 'Réduire les programmes' : `Voir tous les programmes (${programs.length})`}
             </button>
-          </section>
+          </GlassGroup>
 
           <section className="xp6-section xp6-reviews-section">
-            <button
-              type="button"
-              className="xp6-reviews-toggle"
-              aria-expanded={reviewsOpen}
-              onClick={() => { haptic('light'); setReviewsOpen(open => !open) }}
-            >
-              <span>
-                <strong>{reviewsOpen ? 'Réduire les avis' : `Voir les ${reviews.length} avis`}</strong>
-                <em>★ {formatRating(coach.rating)} · {reviews.length} commentaires</em>
-              </span>
-              <span className={'xp6-reviews-chevron' + (reviewsOpen ? ' is-open' : '')}>
-                <Icon name="chevron-down" size={15} />
-              </span>
-            </button>
-            {reviewsOpen && (
-              <div className="xp6-reviews">
-                {reviews.map(review => (
-                  <article key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
-                    <div className="xp6-review-top">
-                      <img src={review.photo} alt="" loading="lazy" />
-                      <div>
-                        <p className="xp6-review-name">
-                          <strong>{review.name}</strong>
-                          {review.age ? ` · ${review.age} ans` : ''}
-                        </p>
-                        <span className="xp6-review-stars" aria-label={`${review.rating} sur 5`}>
-                          {[1, 2, 3, 4, 5].map(star => <Icon key={star} name="star" size={10} filled={star <= review.rating} />)}
-                        </span>
-                      </div>
+            <div className="xp6-head">
+              <h2>Avis</h2>
+              <span className="xp6-count">★ {formatRating(coach.rating)} · {reviews.length} avis</span>
+            </div>
+            <GlassGroup className="xp6-reviews">
+              {reviews.slice(0, visibleReviews).map(review => (
+                <GlassLine as="article" key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
+                  <div className="xp6-review-top">
+                    <img src={review.photo} alt="" loading="lazy" />
+                    <div>
+                      <p className="xp6-review-name">
+                        <strong>{review.name}</strong>
+                        {review.age ? ` · ${review.age} ans` : ''}
+                      </p>
+                      <span className="xp6-review-stars" aria-label={`${review.rating} sur 5`}>
+                        {[1, 2, 3, 4, 5].map(star => <Icon key={star} name="star" size={10} filled={star <= review.rating} />)}
+                      </span>
+                      <time className="xp6-review-date">{review.date}</time>
                     </div>
-                    <p className="xp6-review-text">{review.text}</p>
-                    <time className="xp6-review-date">{review.date}</time>
-                  </article>
-                ))}
-              </div>
+                  </div>
+                  <p className="xp6-review-text">{review.text}</p>
+                </GlassLine>
+              ))}
+            </GlassGroup>
+            {visibleReviews < reviews.length && (
+              <button
+                type="button"
+                className="xp6-all-programs"
+                onClick={() => { haptic('light'); setVisibleReviews(count => count + 3) }}
+              >
+                Afficher plus d’avis
+              </button>
             )}
           </section>
 
@@ -3855,7 +3853,7 @@ function CoachProfile({
                   </div>
                 )}
 
-                <div className="xp6-slots">
+                <GlassGroup className="xp6-slots">
                   {shownSlots.map(slot => {
                     const on = selected?.id === slot.id
                     return (
@@ -3878,7 +3876,7 @@ function CoachProfile({
                       </button>
                     )
                   })}
-                </div>
+                </GlassGroup>
 
                 {daySlots.length === 0 && (
                   <p className="xp6-empty-day">Aucun créneau ce jour.</p>
