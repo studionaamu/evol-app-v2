@@ -124,9 +124,8 @@ html body .u3 .hm-quote {
   overflow: hidden;
 }
 
-/* Le violet ne reste que sur les deux guillemets. */
-html body .u3 .hm-quote::before,
-html body .u3 .hm-quote::after {
+/* Un seul guillemet ouvrant, en accent. */
+html body .u3 .hm-quote::before {
   content: '«';
   position: absolute;
   z-index: 0;
@@ -147,13 +146,6 @@ html body .u3 .hm-quote::after {
   pointer-events: none;
 }
 
-html body .u3 .hm-quote::after {
-  content: '»';
-  top: auto;
-  left: auto;
-  right: 12px;
-  bottom: 0;
-}
 
 html body .u3 .hm-quote blockquote { position: relative; z-index: 1; }
 html body .u3 .hm-quote figcaption { position: relative; z-index: 1; }

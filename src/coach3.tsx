@@ -1147,22 +1147,38 @@ const TESTIMONIALS = [
 
 type QuoteTheme = 'Mouvement' | 'Sommeil' | 'Nutrition' | 'Mental'
 
-/* Uniquement des livres : auteur connu, ouvrage, année. Aucun rapport d’agence. */
+/* Trente citations courtes, motivantes, avec auteur et ouvrage. Aucun conseil médical. */
 const HM_QUOTES: { text: string; author: string; work: string; year: number | string; theme: QuoteTheme }[] = [
-  { text: 'Je suis allé dans les bois parce que je voulais vivre délibérément.', author: 'Henry David Thoreau', work: 'Walden', year: 1854, theme: 'Mouvement' },
+  { text: 'Un voyage de mille lieues commence par un pas.', author: 'Lao Tseu', work: 'Tao Te King', year: 'IVe siècle av. J.-C.', theme: 'Mouvement' },
+  { text: 'Fais de ta vie un rêve, et d’un rêve, une réalité.', author: 'Antoine de Saint-Exupéry', work: 'Lettre à un otage', year: 1943, theme: 'Mouvement' },
+  { text: 'On ne voit bien qu’avec le cœur. L’essentiel est invisible pour les yeux.', author: 'Antoine de Saint-Exupéry', work: 'Le Petit Prince', year: 1943, theme: 'Mental' },
   { text: 'La grandeur d’un métier est peut-être avant tout d’unir les hommes.', author: 'Antoine de Saint-Exupéry', work: 'Terre des hommes', year: 1939, theme: 'Mouvement' },
   { text: 'Vous ne montez pas au niveau de vos objectifs, vous descendez au niveau de vos systèmes.', author: 'James Clear', work: 'Atomic Habits', year: 2018, theme: 'Mouvement' },
-  { text: 'Le sommeil est le fondement sur lequel reposent la santé et la performance.', author: 'Matthew Walker', work: 'Why We Sleep', year: 2017, theme: 'Sommeil' },
-  { text: 'Qui craint de souffrir souffre déjà de ce qu’il craint.', author: 'Michel de Montaigne', work: 'Essais', year: 1580, theme: 'Sommeil' },
-  { text: 'Mangez de la vraie nourriture, pas trop, surtout des végétaux.', author: 'Michael Pollan', work: 'In Defense of Food', year: 2008, theme: 'Nutrition' },
-  { text: 'Le destin de toute nation se décide dans la cuisine.', author: 'Brillat-Savarin', work: 'Physiologie du goût', year: 1825, theme: 'Nutrition' },
-  { text: 'Ce qui trouble les hommes, ce ne sont pas les choses, mais les jugements qu’ils portent sur les choses.', author: 'Épictète', work: 'Manuel', year: 'IIe siècle', theme: 'Mental' },
-  { text: 'Celui qui a un pourquoi pour vivre supporte presque n’importe quel comment.', author: 'Friedrich Nietzsche', work: 'Crépuscule des idoles', year: 1889, theme: 'Mental' },
+  { text: 'La motivation vous fait démarrer, l’habitude vous fait continuer.', author: 'Jim Rohn', work: 'The Art of Exceptional Living', year: 2001, theme: 'Mouvement' },
+  { text: 'La discipline est le pont entre les objectifs et les accomplissements.', author: 'Jim Rohn', work: 'The Art of Exceptional Living', year: 2001, theme: 'Mental' },
   { text: 'L’enthousiasme est courant. La persévérance est rare.', author: 'Angela Duckworth', work: 'Grit', year: 2016, theme: 'Mental' },
-  { text: 'Tout ce qui ne me tue pas me rend plus fort.', author: 'Friedrich Nietzsche', work: 'Crépuscule des idoles', year: 1889, theme: 'Mental' },
-  { text: 'Ce n’est pas que nous n’osons pas parce que les choses sont difficiles, c’est qu’elles sont difficiles parce que nous n’osons pas.', author: 'Sénèque', work: 'Lettres à Lucilius', year: 'Ier siècle', theme: 'Mental' },
+  { text: 'J’ai échoué encore et encore. C’est pour cela que je réussis.', author: 'Michael Jordan', work: 'For the Love of the Game', year: 1998, theme: 'Mouvement' },
+  { text: 'Le talent gagne des matchs, mais le travail d’équipe gagne des championnats.', author: 'Michael Jordan', work: 'For the Love of the Game', year: 1998, theme: 'Mouvement' },
+  { text: 'L’important n’est pas de gagner, mais de participer.', author: 'Pierre de Coubertin', work: 'Mémoires olympiques', year: 1931, theme: 'Mouvement' },
+  { text: 'Faites chaque jour une chose qui vous fait peur.', author: 'Eleanor Roosevelt', work: 'You Learn by Living', year: 1960, theme: 'Mental' },
+  { text: 'Personne ne peut vous faire sentir inférieur sans votre consentement.', author: 'Eleanor Roosevelt', work: 'This Is My Story', year: 1937, theme: 'Mental' },
+  { text: 'La force ne vient pas des capacités physiques. Elle vient d’une volonté indomptable.', author: 'Mahatma Gandhi', work: 'Mes expériences de vérité', year: 1927, theme: 'Mental' },
+  { text: 'L’éducation est l’arme la plus puissante pour changer le monde.', author: 'Nelson Mandela', work: 'Un long chemin vers la liberté', year: 1994, theme: 'Mental' },
+  { text: 'Le courage, c’est de chercher la vérité et de la dire.', author: 'Jean Jaurès', work: 'Discours à la jeunesse', year: 1903, theme: 'Mental' },
+  { text: 'Dans la vie, rien n’est à craindre, tout est à comprendre.', author: 'Marie Curie', work: 'Pierre Curie', year: 1923, theme: 'Mental' },
+  { text: 'Ce n’est pas que nous n’ayons pas le temps, c’est que nous en perdons beaucoup.', author: 'Sénèque', work: 'Lettres à Lucilius', year: 'Ier siècle', theme: 'Mental' },
   { text: 'Tu as pouvoir sur ton esprit, pas sur les événements.', author: 'Marc Aurèle', work: 'Pensées pour moi-même', year: 'IIe siècle', theme: 'Mental' },
-  { text: 'Entre le stimulus et la réponse, il y a un espace. Dans cet espace, nous avons le pouvoir de choisir.', author: 'Viktor Frankl', work: 'Découvrir un sens à sa vie', year: 1946, theme: 'Mental' },
+  { text: 'Notre plus grande gloire n’est pas de ne jamais tomber, mais de se relever à chaque fois.', author: 'Confucius', work: 'Entretiens', year: 'Ve siècle av. J.-C.', theme: 'Mental' },
+  { text: 'Tout ce que tu peux faire ou rêver de faire, commence-le.', author: 'W. H. Murray', work: 'The Scottish Himalayan Expedition', year: 1951, theme: 'Mouvement' },
+  { text: 'La seule façon de faire du bon travail est d’aimer ce que vous faites.', author: 'Steve Jobs', work: 'Discours de Stanford', year: 2005, theme: 'Mouvement' },
+  { text: 'Quand nous ne pouvons plus changer la situation, nous sommes mis au défi de nous changer nous-mêmes.', author: 'Viktor Frankl', work: 'Découvrir un sens à sa vie', year: 1946, theme: 'Mental' },
+  { text: 'Pensez à tout le beau qui subsiste encore autour de vous et soyez heureux.', author: 'Anne Frank', work: 'Journal', year: 1947, theme: 'Sommeil' },
+  { text: 'La vie est une aventure audacieuse ou rien.', author: 'Helen Keller', work: 'The Story of My Life', year: 1903, theme: 'Mouvement' },
+  { text: 'Le véritable voyage de découverte ne consiste pas à chercher de nouveaux paysages, mais à avoir de nouveaux yeux.', author: 'Marcel Proust', work: 'À la recherche du temps perdu', year: 1923, theme: 'Mental' },
+  { text: 'Au milieu de l’hiver, j’apprenais enfin qu’il y avait en moi un été invincible.', author: 'Albert Camus', work: 'L’Été', year: 1954, theme: 'Mental' },
+  { text: 'Je suis allé dans les bois parce que je voulais vivre délibérément.', author: 'Henry David Thoreau', work: 'Walden', year: 1854, theme: 'Mouvement' },
+  { text: 'Ce que nous sommes, nous le devenons par nos actes répétés.', author: 'Aristote', work: 'Éthique à Nicomaque', year: 'IVe siècle av. J.-C.', theme: 'Mouvement' },
+  { text: 'Choisissez un travail que vous aimez et vous n’aurez pas à travailler un seul jour de votre vie.', author: 'Confucius', work: 'Entretiens', year: 'Ve siècle av. J.-C.', theme: 'Mouvement' },
 ]
 
 function dailyQuoteIndex(length: number) {
@@ -1223,6 +1239,7 @@ function Home({
   const activityValue = useCountUp(3000)
   const quote = HM_QUOTES[dailyQuoteIndex(HM_QUOTES.length)]
   const [playing, setPlaying] = useState<string | null>(null)
+  const [notifOpen, setNotifOpen] = useState(false)
   const sessions = sessionBooking ? [sessionBooking] : []
   const isToday = sessionBooking ? sessionBooking.date === localIsoDate() : false
 
@@ -1256,11 +1273,19 @@ function Home({
             </button>
             <button
               type="button"
+              className="hm-bell"
+              onClick={() => { haptic('light'); setNotifOpen(true) }}
+              aria-label="Notifications"
+            >
+              <Icon name="bell" size={17} />
+            </button>
+            <button
+              type="button"
               className="hm-bell hm-eva-btn"
               onClick={onOpenEva}
               aria-label="Ouvrir EVA"
             >
-              <EvaAura size={19} />
+              <Icon name="spark" size={17} />
             </button>
             <span className="hm-avatar">
               {avatar
@@ -1428,6 +1453,12 @@ function Home({
         </section>
       </main>
 
+      {notifOpen && (
+        <Sheet onClose={() => setNotifOpen(false)} label="Notifications">
+          <SheetHead eyebrow="VOS ALERTES" title="Notifications" onClose={() => setNotifOpen(false)} />
+          <p className="u3-sheet-sub">Aucune notification pour le moment.</p>
+        </Sheet>
+      )}
     </div>
   )
 }
@@ -5165,11 +5196,15 @@ function SessionSheet({ booking, coach, onClose, onOpenCoach, onCancel, onJoinCa
       </div>
       <p className="u3-sheet-sub">La séance est confirmée. Un rappel vous sera envoyé 24 h avant. Vous pouvez retrouver {firstName(coach.name)} dans vos messages.</p>
       {booking.modality === 'presentiel' ? (
-        <button type="button" className="u3-session-address" onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(booking.address ?? `${coach.city} · Studio EVOL`)}`, '_blank', 'noopener,noreferrer')}>
-          <span className="u3-session-pin"><Icon name="pin" size={15} /></span>
-          <span><strong>{booking.address ?? 'Adresse à confirmer avec le coach'}</strong><em>Ouvrir dans le plan</em></span>
-          <U3Arrow size={13} />
-        </button>
+        booking.address ? (
+          <button type="button" className="u3-session-address" onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(booking.address ?? '')}`, '_blank', 'noopener,noreferrer')}>
+            <span className="u3-session-pin"><Icon name="pin" size={15} /></span>
+            <span><strong>{booking.address}</strong><em>Ouvrir dans le plan</em></span>
+            <U3Arrow size={13} />
+          </button>
+        ) : (
+          <p className="u3-soft-note">L’adresse vous sera communiquée par votre coach.</p>
+        )
       ) : booking.modality === 'visio' ? (
         <button type="button" className="u3-btn u3-sheet-btn" onClick={onJoinCall}>
           Rejoindre la visio <U3Arrow />

@@ -305,6 +305,85 @@ html body .ev-call-local em {
   color: var(--ev-muted);
 }
 
+/* Accueil : quatre ronds d'en-tête, même diamètre, même écart, même trait. */
+html body .u3 .hm-head-actions {
+  gap: 8px !important;
+}
+
+html body .u3 .hm-bell,
+html body .u3 .hm-bell.hm-eva-btn {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  border: 1px solid var(--ev-edge) !important;
+  color: var(--ev-muted) !important;
+  box-shadow: none !important;
+}
+
+html body .u3 .hm-bell:hover,
+html body .u3 .hm-bell.hm-eva-btn:hover {
+  background: var(--ev-card-2) !important;
+  color: var(--ev-ink) !important;
+}
+
+html body .u3 .hm-avatar {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+/* À 390 px, le bonjour passe sur deux lignes plutôt que de se glisser sous les ronds. */
+html body .u3 .hm-head .ev-greeting {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+html body .u3 .hm-head .ev-greeting-name {
+  white-space: normal;
+}
+
+/* Citation : 17 px, auteur à 13 px, un seul bloc à gauche. */
+html body .u3 .hm-quote blockquote {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+  max-width: none !important;
+  color: var(--ev-ink) !important;
+  font-size: 17px !important;
+  line-height: 1.6 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html body .u3 .hm-quote figcaption {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin-top: 12px !important;
+}
+
+html body .u3 .hm-quote figcaption :is(strong, cite, span) {
+  font-size: 13px !important;
+  font-style: normal !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  color: var(--ev-muted) !important;
+}
+
+/* Bonjour : fondu de 8 px, une seule fois par session. */
+@keyframes evGreetingIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+html body .ev-greeting-block.is-enter {
+  animation: evGreetingIn 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .ev-greeting-block.is-enter { animation: none; }
+}
+
 /* Une seule couleur d'accent, sur l'état seulement. */
 html body .tab-page :is(.btn-primary, .tab.on, .chip.on, .seg button.on) {
   background: var(--ev-accent) !important;

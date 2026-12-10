@@ -169,6 +169,12 @@ export function Icon({ name, size = 22, strokeWidth = 1.5, filled = false }: {
           <path d="m11.5 14.5 4-4.5" />
         </svg>
       )
+    case 'spark':
+      return (
+        <svg {...common}>
+          <path d="M12 3.5c.5 4.4 2.1 6.8 7 7.5-4.9.7-6.5 3.1-7 7.5-.5-4.4-2.1-6.8-7-7.5 4.9-.7 6.5-3.1 7-7.5Z" />
+        </svg>
+      )
     case 'sparkle':
       return (
         <svg {...common} fill="currentColor" stroke="none" width={size * 0.85} height={size * 0.85}>
