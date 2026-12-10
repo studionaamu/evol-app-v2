@@ -1,69 +1,66 @@
 # EVOL — Règles de style
 
-Ces règles s’appliquent à tous les écrans. La couche finale est dans `src/refonte9.css`, section « VAGUE 11 ».
+Ces règles s’appliquent à tous les écrans. La couche finale est dans `src/theme.css`, importée en dernier.
 
-## Surfaces
+## Typographie
 
-- Une seule surface de carte, partout :
-  - sombre : `background: rgba(255, 255, 255, 0.06)` ;
-  - clair : `background: rgba(255, 255, 255, 0.55)` ;
-  - `backdrop-filter: blur(30px) saturate(1.3)` ;
-  - rayon `24px`, padding `20px`, aucune bordure.
-- Une ligne de liste est une carte de cette même famille. Elle garde le même fond, le même flou et le même rayon.
-- Ne jamais ajouter un dégradé local, un lavis de couleur ou un halo derrière une carte.
-- Les feuilles, barres et champs utilisent la même matière, avec un rayon adapté à leur taille.
+- Une seule famille : **General Sans** (Fontshare). Repli : Inter, puis la pile système.
+- Trois graisses seulement : 400 pour le texte, 500 pour les libellés, 600 pour les titres.
+- Titre d’écran : 30 px, graisse 600, interligne 1.1, interlettrage -0.02em. Jamais en majuscules.
+- Titre de section : 15 px, graisse 600, interlettrage -0.01em.
+- Chiffre clé : 34 px, graisse 600, interlettrage -0.03em. L’unité à côté : 14 px, graisse 500, en gris.
+- Texte courant : 15 px, interligne 1.5. Texte secondaire : 13 px, en gris.
+- Aucun sur-titre en majuscules espacées. Un titre suffit ; le contexte se met dans une ligne grise sous le titre.
+- Aucun interlettrage positif, aucune majuscule décorative sur les libellés d’interface.
 
-## Couches flottantes
+## Trois plans
 
-Trois niveaux de surface, jamais mélangés :
+Une seule teinte de base. La valeur monte du fond vers l’avant.
 
-1. Le fond de page : le dégradé nacré, presque uni.
-2. Les cartes dans la page : la surface de verre translucide. Elles sont seules sur le fond.
-3. Tout ce qui flotte au-dessus du contenu : opaque, sans flou.
+Sombre :
 
-Sont opaques : feuilles du bas, menus d’actions, confirmations, sélecteurs de date et de créneau, filtres, avis, paiement, barre du bas et en-têtes collants.
+1. Fond : `#0B0B10`, avec deux taches très diffuses : rose à 5 % en haut à droite, bleu à 4 % en bas à gauche.
+2. Carte posée : `#14141B`, opaque, sans bordure.
+3. Élément dans la carte : `#1C1C25`.
+4. Élément flottant : `#22222C`.
 
-- Sombre : `#14141B`. Clair : `#FFFFFF`.
-- Voile sur le reste de l’écran : `rgba(0, 0, 0, 0.55)` en sombre, `rgba(10, 10, 20, 0.35)` en clair. Le contenu derrière disparaît.
-- Ombre neutre large : `0 24px 64px rgba(0, 0, 0, 0.35)`. Aucune bordure.
-- Rayon `28px` sur les feuilles, `20px` sur les menus et les confirmations.
-- La poignée de préhension reste en haut des feuilles.
+Clair :
 
-La définition unique est dans `src/surfaces.css`, importé en dernier. Ne jamais rendre translucide une couche qui couvre du contenu.
+1. Fond : `#F4F4F7`.
+2. Carte : `#FFFFFF`.
+3. Élément dans la carte : `#F7F7FA`.
+4. Flottant : `#FFFFFF`.
 
-## Bordures
+## Lumière et ombres
 
-- Aucune bordure pleine de 1 px, ni grise, ni blanche, ni colorée.
-- Pas de bordure sur les cartes, les images, les avatars, les pastilles, les boutons secondaires et les champs au repos.
-- Si une limite est nécessaire, utiliser seulement un filet à faible opacité :
-  - sombre : `1px solid rgba(255, 255, 255, 0.06)` ;
-  - clair : `1px solid rgba(20, 20, 30, 0.06)`.
-- Un champ montre l’accent uniquement au focus. Un bouton secondaire se distingue par un fond de surface, jamais par un contour.
+- Liseré de lumière en haut des cartes seulement : `inset 0 1px 0 rgba(255,255,255,0.06)` en sombre, `inset 0 1px 0 rgba(255,255,255,0.9)` en clair.
+- Ombre sous chaque carte posée : `0 1px 2px rgba(0,0,0,0.20), 0 12px 32px rgba(0,0,0,0.28)` en sombre ; `0 1px 2px rgba(16,16,32,0.06), 0 12px 32px rgba(16,16,32,0.08)` en clair.
+- Aucune bordure pleine, aucun glow coloré, aucun `text-shadow`, aucun `drop-shadow` teinté.
+- L’élément flottant a une ombre basse et large.
 
-## Ombres et lumière
+## Verre
 
-- Aucun glow, halo, `drop-shadow` coloré ou ombre teintée.
-- Aucun `text-shadow`, aucun flou sur le texte.
-- Seule ombre autorisée : `0 8px 32px rgba(0, 0, 0, 0.06)` en clair, `0 8px 32px rgba(0, 0, 0, 0.30)` en sombre.
-- La profondeur vient du flou, de la transparence et de l’écart entre les surfaces.
+- Le verre translucide ne sert plus qu’à la barre de navigation et aux en-têtes collants.
+- Les cartes de contenu sont opaques, en plan 2.
+- Une feuille ou un menu qui couvre du contenu reste opaque : `#FFFFFF` en clair, `#14141B` en sombre, avec un voile sombre sur le reste de l’écran.
 
-## Fond de page
+## Accueil
 
-- Clair : gris bleuté nacré, presque uni, avec deux ou trois taches diffuses rose, lilas et bleu entre 6 et 10 % d’opacité.
-- Sombre : bleu nuit très sombre, avec les mêmes taches très faibles.
-- Les taches restent dans le fond, hors des zones de texte. Aucun lavis local derrière les cartes.
-- Pas de dégradé saturé, pas de bande nette, pas de bord visible entre deux zones.
+- Une seule colonne centrée sur un axe.
+- 20 px de marge de chaque côté.
+- 24 px entre deux blocs d’une même section, 40 px entre deux sections.
+- Le bloc titre reste aligné à gauche. Les actions terminent l’écran, à la même distance du bas.
+
+## Carnet
+
+- Une seule colonne, filet vertical de 1 px à 6 % d’opacité, point de 6 px par entrée.
+- Heure à gauche en 12 px gris, titre en 15 px graisse 500, une ligne de détail en 13 px gris tronquée.
+- Le domaine s’écrit en petit texte coloré à la fin du détail.
+- Repères « Aujourd’hui » et « Hier » : petits libellés collants de 12 px gris.
+- Une entrée est une ligne, pas une carte.
 
 ## Couleur
 
-- Un seul accent par écran.
-- Le dégradé de marque reste réservé à l’action principale et au prénom.
+- Un seul accent par écran. Le dégradé de marque reste réservé à l’action principale.
 - Les états utilisent une surface plus claire, pas un anneau lumineux.
-- Les photos, les icônes et les actions restent visibles.
-
-## Contrôle avant livraison
-
-1. Chercher `border:`, `box-shadow:`, `text-shadow:` et `drop-shadow`.
-2. Vérifier qu’aucune carte n’a de bordure pleine ni d’ombre colorée.
-3. Vérifier qu’un seul style de carte est visible.
-4. Vérifier que le fond reste doux et que les taches ne passent pas derrière le texte.
+- Le fond reste presque uni ; les taches restent hors des zones de texte.

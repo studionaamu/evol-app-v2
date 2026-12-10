@@ -1667,8 +1667,8 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
           ))}
         </section>}
 
-        <section className="ev-coach-follow" aria-label="Coachs suivis">
-          <span className="u3-eyebrow">COACHS SUIVIS</span>
+        <section className="ev-coach-follow" aria-label="Mes coachs">
+          <h2 className="ev-coach-title">Mes coachs</h2>
           {followedCoaches.length > 0 ? (
             <div className="ev-coach-head">
               <div className="v4-coach-filter">
@@ -1683,6 +1683,7 @@ function Carnet({ entries, coachIds, onOpenJournal, onExplore, onOpenCoach }: {
                   >
                     <span><img src={c.photo} alt="" /></span>
                     <em>{firstName(c.name)}</em>
+                    <span className="ev-coach-role">{c.role}</span>
                   </button>
                 ))}
               </div>
@@ -2023,7 +2024,7 @@ function EvolutionJournal({ entries, onAdd, onUpdate, onDelete, onShare, onBack 
 
         <div className="u3-page-head ev-journal-title">
           <div>
-            <span className="u3-eyebrow">FAITS DATÉS</span>
+            <span className="ev-journal-kicker">Faits datés</span>
             <h1>Carnet d’évolution</h1>
           </div>
           <span className="ev-journal-count">{filtered.length}</span>
@@ -2064,15 +2065,16 @@ function EvolutionJournal({ entries, onAdd, onUpdate, onDelete, onShare, onBack 
               return (
                 <button type="button" className="ev-entry" key={entry.id} onClick={() => { haptic('light'); setDetail(entry) }}>
                   <span className="ev-entry-time">{entry.time}</span>
+                  <span className="ev-entry-node" aria-hidden />
                   <span className="ev-entry-body">
-                    <span className="ev-entry-top">
-                      <em className={'ev-pill is-' + journalPill(entry.domain)}>{entry.domain ?? entry.kind}</em>
-                      <span className="ev-source" role="img" aria-label={`Source : ${source}`} title={source}>
-                        <Icon name={sourceIcon(source)} size={12} />
-                      </span>
-                    </span>
                     <strong>{entry.value ?? entry.title}</strong>
-                    {entry.note && <small>{entry.note}</small>}
+                    <span className="ev-entry-line">
+                      <span className="ev-entry-detail">{entry.note ?? entry.kind}</span>
+                      <em className={'ev-entry-domain is-' + journalPill(entry.domain)}>{entry.domain ?? entry.kind}</em>
+                    </span>
+                  </span>
+                  <span className="ev-source" role="img" aria-label={`Source : ${source}`} title={source}>
+                    <Icon name={sourceIcon(source)} size={12} />
                   </span>
                   {entry.photo && <img className="ev-entry-photo" src={entry.photo} alt="" />}
                 </button>

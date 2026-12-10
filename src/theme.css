@@ -1,0 +1,423 @@
+/* ============================================================
+   THÈME 2026 — General Sans, trois plans, lumière en haut.
+   1 · fond de page · 2 · carte posée · 3 · élément dans la carte
+   Le verre ne sert plus qu'à la navigation et aux en-têtes.
+   ============================================================ */
+
+:root,
+html.dark,
+html:not(.dark) {
+  --sans: 'General Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --disp: var(--sans);
+  --u3-sans: var(--sans);
+  --u3-disp: var(--sans);
+  --c2-sans: var(--sans);
+  --c2-disp: var(--sans);
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--sans) !important;
+}
+
+/* ---------- Les trois plans ---------- */
+
+:root {
+  --ev-page:
+    radial-gradient(58% 42% at 100% 0%, rgba(247, 168, 184, 0.05), transparent 70%),
+    radial-gradient(52% 44% at 0% 100%, rgba(80, 130, 200, 0.04), transparent 72%),
+    #F4F4F7;
+  --ev-plan-1: #FFFFFF;
+  --ev-plan-2: #F7F7FA;
+  --ev-card: #FFFFFF;
+  --ev-card-2: #F7F7FA;
+  --ev-active: #FFFFFF;
+  --ev-field: #F7F7FA;
+  --ev-float: #FFFFFF;
+  --ev-lift:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(16, 16, 32, 0.06),
+    0 12px 32px rgba(16, 16, 32, 0.08);
+  --ev-shadow: var(--ev-lift);
+  --ev-float-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 4px rgba(16, 16, 32, 0.06),
+    0 24px 64px rgba(16, 16, 32, 0.12);
+}
+
+html.dark {
+  --ev-page:
+    radial-gradient(55% 38% at 100% 0%, rgba(247, 168, 184, 0.05), transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgba(80, 130, 200, 0.04), transparent 72%),
+    #0B0B10;
+  --ev-plan-1: #14141B;
+  --ev-plan-2: #1C1C25;
+  --ev-card: #14141B;
+  --ev-card-2: #1C1C25;
+  --ev-active: #1C1C25;
+  --ev-field: #1C1C25;
+  --ev-float: #22222C;
+  --ev-lift:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.20),
+    0 12px 32px rgba(0, 0, 0, 0.28);
+  --ev-shadow: var(--ev-lift);
+  --ev-float-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 2px 4px rgba(0, 0, 0, 0.18),
+    0 24px 64px rgba(0, 0, 0, 0.35);
+}
+
+*,
+*::before,
+*::after {
+  text-transform: none !important;
+}
+
+/* ---------- Typographie : une famille, trois graisses ---------- */
+
+html body * {
+  letter-spacing: normal !important;
+}
+
+/* Titre d'écran : 30 px, 600, 1.1, -0.02em. */
+html body .u3 :is(.u3-page-head h1, .ev-journal-title h1, .ev-evolution-band h1, .u3-sheet-head h2, .u3-confirm-body h1, .ev-greeting, .xp6-name),
+html body .phone.c2-phone :is(.c2-page-head h1, .c2-bar-title, .c2-choose h1, .c2-sheet h2, .c2-group h2, .ev-greeting),
+html body .welcome-v4 :is(.auth-slogan, h1) {
+  font-family: var(--sans) !important;
+  font-size: 30px !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.02em !important;
+  text-transform: none !important;
+}
+
+/* Titre de section : 15 px, 600, -0.01em. */
+html body .u3 :is(.hm-eyebrow, .u3-section-head h2, .ev-book-head strong, .xp6-head h2, .ev-coach-title, .u3-group-label, .ev-detail-title),
+html body .phone.c2-phone :is(.c2-sec-head, .c2-sec-head h2, .c2-eyebrow, .c2-group-label),
+html body .u3 .ev-evolution-band .ev-evolution-date {
+  font-family: var(--sans) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--u3-ink, var(--c2-ink, currentColor)) !important;
+  text-transform: none !important;
+}
+
+/* Contexte : une ligne grise, sans capitales espacées. */
+html body .u3 :is(.u3-eyebrow, .xp6-presentation-label, .ev-journal-kicker, .xp6-content .xp6-eyebrow),
+html body .phone.c2-phone .c2-eyebrow {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--u3-muted, var(--c2-muted, currentColor)) !important;
+}
+
+/* Chiffre clé : 34 px, 600, -0.03em. Unité en 14 px grise. */
+html body .u3 :is(.hm-metric-value, .hm-score-line strong),
+html body .phone.c2-phone :is(.c2-balance-amount, .c2-money-value) {
+  font-family: var(--sans) !important;
+  font-size: 34px !important;
+  font-weight: 600 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.03em !important;
+}
+
+html body .u3 :is(.hm-metric-value em, .hm-score-line span),
+html body .phone.c2-phone :is(.c2-balance-amount em, .c2-money-value em) {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: var(--u3-muted, var(--c2-muted, currentColor)) !important;
+}
+
+/* Texte courant : 15 px, interligne 1.5. Secondaire : 13 px gris. */
+html body .u3 :is(.hm-scroll, .ev-journal-scroll, .u3-sheet, .xp6-content, .ev-evolution-band) p,
+html body .phone.c2-phone :is(.c2-home, .c2-scroll) p {
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+}
+
+html body .u3 :is(.u3-sheet-sub, .u3-soft-note, .hm-block-note, .ev-journal-kicker, .ev-coach-role, .ev-entry-detail),
+html body .phone.c2-phone :is(.c2-sheet-sub, .c2-page-sub, .c2-muted, .c2-dim) {
+  font-size: 13px !important;
+  color: var(--u3-muted, var(--c2-muted, currentColor)) !important;
+}
+
+/* Les libellés d'interface restent en bas de casse. */
+html body .u3 :is(.u3-nav-label, .u3-chip, .u3-btn, .u3-eyebrow),
+html body .phone.c2-phone :is(.tab-label, .c2-chip, .c2-btn, .c2-eyebrow) {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* ---------- Cartes : plan 1 opaque, liseré de lumière, ombre posée ---------- */
+
+html body .u3 :is(
+  .card, [class$="-card"], .glass, .glass-strong, .glass-lite,
+  .u3-action, .u3-radar-card, .u3-choice, .u3-settings-card, .u3-profile-card,
+  .hm-quote, .hm-session, .hm-metric, .hm-testimonial, .hm-eva-card,
+  .ev-radar-card, .ev-diagnostic-list, .ev-coach-empty-state,
+  .ev-share-domain, .ev-focus-chart, .ev-focus-tips,
+  .eva-meal-summary, .eva-meal-insight,
+  .xp5-card, .xp5-preview, .u3-checkin, .xp6-offer, .xp6-slot, .xp6-review,
+  .ev-glass-line, .ag-row, .u3-convo-row, .u3-msg-bubble
+),
+html body .phone.c2-phone :is(
+  .c2-card, .c2-client, .c2-convo, .c2-group, .c2-action, .c2-eva,
+  .c2-eva-summary, .c2-money, .c2-loyalty, .c2-content, .c2-tool, .c2-avail,
+  .c2-choice, .c2-verify-card, .c2-biz-hero, .c2-balance-card, .c2-biz-card,
+  .c2-notif-group, .c2-biz-secondary > div, .c2-fin-group > div,
+  .c2-biz-programs > div, .c2-transparency-list > div
+) {
+  background: var(--ev-card) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: var(--ev-lift) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Champs du carnet : plats, sur le plan 2. */
+html body .u3 .ev-journal-search,
+html body .u3 .ev-journal-domain select {
+  min-height: 44px;
+  padding: 0 12px !important;
+  border-radius: 12px !important;
+}
+
+/* Élément dans la carte : plan 2, plat. */
+html body .u3 :is(.u3-chip, .u3-seg, .u3-field, .hm-metric-progress, .ev-journal-search, .ev-journal-domain select, .xp5-search, .xp5-filter-menu),
+html body .phone.c2-phone :is(.c2-chip, .c2-seg, .c2-search, input, select, textarea) {
+  background: var(--ev-field) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Le verre est réservé à la navigation et aux en-têtes collants. */
+html body .u3 :is(.u3-nav, .u3-nav5, .u3-nav4, .xp5-listbar, .xp-list-top, .xp6-topbar),
+html body .phone.c2-phone :is(.c2-nav, .c2-bar, .c2-preview-bar),
+html body .tabbar {
+  background: var(--ev-float) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: var(--ev-float-shadow) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(1.2) !important;
+  backdrop-filter: blur(30px) saturate(1.2) !important;
+}
+
+/* ---------- Carnet : une ligne de temps, pas des pavés ---------- */
+
+html body .u3 .ev-day-group {
+  position: relative;
+  margin-top: 6px;
+}
+
+html body .u3 .ev-day-group .ev-month {
+  position: sticky;
+  top: calc(env(safe-area-inset-top) + 4px);
+  z-index: 3;
+  margin: 0;
+  padding: 8px 0 6px;
+  background: var(--u3-bg, #0B0B10);
+  color: var(--u3-muted, #8A8A99) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+html body .u3 .ev-day-group .ev-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 12px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 0 !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--u3-ink);
+  text-align: left;
+}
+
+html body .u3 .ev-day-group .ev-entry::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 55px;
+  width: 1px;
+  background: var(--ev-edge);
+  pointer-events: none;
+}
+
+html body .u3 .ev-day-group .ev-entry:first-of-type::before { top: 50%; }
+html body .u3 .ev-day-group .ev-entry:last-of-type::before { bottom: 50%; }
+
+html body .u3 .ev-day-group .ev-entry:hover,
+html body .u3 .ev-day-group .ev-entry:focus-visible {
+  background: var(--ev-card-2) !important;
+}
+
+html body .u3 .ev-day-group .ev-entry:active {
+  background: var(--ev-card-2) !important;
+}
+
+html body .u3 .ev-entry-time {
+  flex: none;
+  width: 40px;
+  padding: 0;
+  color: var(--u3-muted);
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html body .u3 .ev-entry-node {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--u3-dim);
+}
+
+html body .u3 .ev-entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+html body .u3 .ev-entry-body > strong {
+  overflow: hidden;
+  color: var(--u3-ink);
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html body .u3 .ev-entry-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+html body .u3 .ev-entry-detail {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--u3-muted);
+  font-size: 13px !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html body .u3 .ev-entry-domain {
+  flex: none;
+  font-style: normal;
+  font-size: 11.5px !important;
+  font-weight: 500;
+  color: var(--u3-grad-b);
+}
+
+html body .u3 .ev-entry-domain.is-nutrition { color: #D99A6C; }
+html body .u3 .ev-entry-domain.is-sport { color: #7FB2E8; }
+html body .u3 .ev-entry-domain.is-mental { color: #B9A0F0; }
+html body .u3 .ev-entry-domain.is-sommeil { color: #9C9CE8; }
+
+html body .u3 .ev-entry .ev-source {
+  color: var(--u3-dim);
+}
+
+html body .u3 .ev-entry-photo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+/* ---------- Mes coachs : une rangée visible ---------- */
+
+html body .u3 .ev-coach-follow {
+  margin: 32px 0 8px;
+}
+
+html body .u3 .ev-coach-title {
+  margin: 0 0 12px;
+  color: var(--u3-ink);
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+}
+
+html body .u3 .ev-coach-head {
+  margin-top: 0;
+}
+
+html body .u3 .ev-coach-head .v4-coach-filter {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 2px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+html body .u3 .ev-coach-head .v4-coach-filter::-webkit-scrollbar { display: none; }
+
+html body .u3 .v4-coach-chip {
+  width: 72px;
+  gap: 6px;
+  padding: 0;
+}
+
+html body .u3 .v4-coach-chip > span {
+  width: 56px;
+  height: 56px;
+  border: 0 !important;
+  background: var(--ev-card-2);
+}
+
+html body .u3 .v4-coach-chip em {
+  max-width: 72px;
+  color: var(--u3-ink);
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+html body .u3 .v4-coach-chip > span.ev-coach-role {
+  display: block;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  max-width: 72px;
+  overflow: hidden;
+  color: var(--u3-muted);
+  font-size: 11px !important;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html body .u3 .v4-coach-chip.is-on > span {
+  box-shadow: inset 0 0 0 2px var(--ev-accent) !important;
+}

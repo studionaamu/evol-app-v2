@@ -12,6 +12,7 @@ import './refonte8.css'
 import './refonte9.css'
 import './surfaces.css'
 import './accueil.css'
+import './theme.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
