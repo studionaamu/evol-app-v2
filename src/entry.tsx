@@ -68,7 +68,7 @@ export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
         </button>
         <header className="wv4-top">
           <img className="wv4-logo" src={logoUrl} alt="EVOL" />
-          <p className="wv4-tagline">Votre évolution, vos succès</p>
+          <p className="wv4-tagline">votre évolution, vos succès</p>
         </header>
 
         <main className="wv4-main">
@@ -118,10 +118,8 @@ export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
         <footer className="wv4-foot">
           <p className="wv4-account">Pas encore de compte ? <button type="button" onClick={onSignup}>Créer un compte</button></p>
           <div className="wv4-links">
-            <button type="button" onClick={onProgramme}>Programmes Evolia</button>
-            <button type="button" onClick={onCoach}>
-              <span>Vous êtes coach ?</span>{' '}<span className="wv4-links-soft">Accéder à votre espace</span>
-            </button>
+            <button type="button" onClick={onCoach}>Vous êtes coach ?</button>
+            <button type="button" className="wv4-links-programme" onClick={onProgramme}>Programmes Evolia</button>
           </div>
         </footer>
       </div>
