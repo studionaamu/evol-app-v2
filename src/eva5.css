@@ -1524,6 +1524,16 @@ html:not(.dark) .u3 .u3-screen.hm-home {
   filter: none;
 }
 
+/* Sombre : le bouton de connexion est la surface la plus claire de l’écran. */
+html.dark .welcome-v4 .wv4-submit,
+html.dark .welcome-v4 .wv4-submit:hover {
+  background: #F2F2F7;
+  background-image: none;
+  color: #0B0B12;
+  box-shadow: none;
+  filter: none;
+}
+
 html:not(.dark) .welcome-v4 .wv4-submit,
 html:not(.dark) .welcome-v4 .wv4-submit:hover {
   box-shadow: none;

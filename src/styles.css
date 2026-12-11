@@ -10400,9 +10400,7 @@ html:not(.dark) .phone.c2-phone {
   overflow-x: hidden;
   overflow-y: auto;
   color: #FFFFFF;
-  background:
-    radial-gradient(118% 66% at 50% 74%, rgba(96, 72, 200, 0.20), rgba(96, 72, 200, 0.06) 46%, transparent 74%),
-    #0B0B12;
+  background: #0B0B12;
 }
 .screen.auth.welcome-v4::after {
   content: '';
@@ -10424,7 +10422,7 @@ html:not(.dark) .phone.c2-phone {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(46px + env(safe-area-inset-top)) 28px calc(26px + env(safe-area-inset-bottom));
+  padding: calc(46px + env(safe-area-inset-top)) 28px calc(28px + env(safe-area-inset-bottom));
 }
 .wv4-top { text-align: center; }
 .wv4-theme {
@@ -10442,9 +10440,9 @@ html:not(.dark) .phone.c2-phone {
   background: rgba(255, 255, 255, 0.04);
   color: #C9C9D6;
   font-family: var(--sans);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   line-height: 1;
   text-transform: uppercase;
   transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
@@ -10462,9 +10460,9 @@ html:not(.dark) .phone.c2-phone {
 }
 .wv4-tagline {
   margin-top: 14px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   background: linear-gradient(100deg, #F2A2B5 0%, #B49CFF 100%);
   -webkit-background-clip: text;
@@ -10474,16 +10472,15 @@ html:not(.dark) .phone.c2-phone {
 }
 html.dark .wv4-logo { filter: none; }
 @media (max-width: 340px) {
-  .wv4-tagline { font-size: 8.5px; letter-spacing: 0.14em; }
+  .wv4-tagline { font-size: 11px; letter-spacing: 0.12em; }
 }
 
 .wv4-main {
   position: relative;
-  top: -54px;
   display: flex;
   flex-direction: column;
-  margin: auto 0;
-  padding: 44px 0 36px;
+  margin: auto 0 0;
+  padding: 44px 0 28px;
 }
 .wv4-form { display: flex; flex-direction: column; }
 .wv4-field { display: block; }
@@ -10520,7 +10517,7 @@ html.dark .wv4-logo { filter: none; }
   margin-top: 12px;
   padding: 2px 0;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 13px;
   color: #A0A0B5;
   transition: color 0.18s ease;
 }
@@ -10564,7 +10561,7 @@ html.dark .wv4-logo { filter: none; }
   align-items: center;
   gap: 14px;
   margin: 30px 0 18px;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.02em;
   color: #A0A0B5;
 }
@@ -10598,9 +10595,9 @@ html.dark .wv4-logo { filter: none; }
 .wv4-social-btn:active { transform: scale(0.985); }
 .wv4-social-btn svg { flex: none; }
 
-.wv4-foot { text-align: center; }
+.wv4-foot { margin-top: 32px; text-align: center; }
 .wv4-account {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.5;
   color: #A0A0B5;
@@ -10608,31 +10605,34 @@ html.dark .wv4-logo { filter: none; }
 .wv4-account button {
   padding: 0;
   font-family: var(--sans);
-  font-size: 12px;
-  font-weight: 500;
-  color: #A0A0B5;
+  font-size: 13px;
+  font-weight: 600;
+  color: #FFFFFF;
   transition: color 0.18s ease;
 }
 .wv4-account button:hover { color: #C9C9D6; }
 .wv4-links {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px 9px;
-  margin-top: 16px;
-  font-size: 10px;
-  color: rgba(160, 160, 181, 0.45);
+  gap: 16px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #A0A0B5;
 }
 .wv4-links button {
+  display: inline-flex;
+  gap: 4px;
   padding: 2px 0;
   font-family: var(--sans);
-  font-size: 10px;
-  font-weight: 400;
+  font-size: 13px;
+  font-weight: 500;
   color: #A0A0B5;
   transition: color 0.18s ease;
 }
 .wv4-links button:hover { color: #C9C9D6; }
+.wv4-links .wv4-links-soft { color: #C9C9D6; }
 .wv4-sr {
   position: absolute;
   width: 1px;
@@ -10648,9 +10648,7 @@ html.dark .wv4-logo { filter: none; }
 /* Mode clair : les teintes exactes du reste de l’app. */
 html:not(.dark) .screen.auth.welcome-v4 {
   color: #111115;
-  background:
-    radial-gradient(120% 62% at 50% 92%, rgba(91, 52, 199, 0.055), transparent 72%),
-    #F5F6F8;
+  background: #F5F6F8;
 }
 html:not(.dark) .screen.auth.welcome-v4::after {
   opacity: 0.02;
@@ -10702,11 +10700,12 @@ html:not(.dark) .wv4-social-btn {
 }
 html:not(.dark) .wv4-social-btn:hover { background: #FBFBFD; border-color: rgba(17, 17, 21, 0.15); }
 html:not(.dark) .wv4-account { color: #6B6B75; }
-html:not(.dark) .wv4-account button { color: #111115; }
+html:not(.dark) .wv4-account button { color: #0B0B12; }
 html:not(.dark) .wv4-account button:hover { color: #6A3FE0; }
-html:not(.dark) .wv4-links { color: rgba(17, 17, 21, 0.35); }
+html:not(.dark) .wv4-links { color: #6B6B75; }
 html:not(.dark) .wv4-links button { color: #6B6B75; }
 html:not(.dark) .wv4-links button:hover { color: #111115; }
+html:not(.dark) .wv4-links .wv4-links-soft { color: #8B8B95; }
 html:not(.dark) .wv4-submit:focus-visible,
 html:not(.dark) .wv4-forgot:focus-visible,
 html:not(.dark) .wv4-social-btn:focus-visible,
@@ -10737,7 +10736,7 @@ html .onboarding .btn-primary:hover {
 }
 @media (max-height: 700px) {
   .wv4-body { padding-top: calc(30px + env(safe-area-inset-top)); }
-  .wv4-main { top: -24px; padding: 30px 0 26px; }
+  .wv4-main { padding: 26px 0 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wv4-tagline {

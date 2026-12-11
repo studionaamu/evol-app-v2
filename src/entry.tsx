@@ -119,8 +119,9 @@ export function Welcome({ onLogin, onSignup, onCoach, onProgramme }: {
           <p className="wv4-account">Pas encore de compte ? <button type="button" onClick={onSignup}>Créer un compte</button></p>
           <div className="wv4-links">
             <button type="button" onClick={onProgramme}>Programmes Evolia</button>
-            <span aria-hidden>·</span>
-            <button type="button" onClick={onCoach}>Vous êtes coach ? Accéder à votre espace</button>
+            <button type="button" onClick={onCoach}>
+              <span>Vous êtes coach ?</span>{' '}<span className="wv4-links-soft">Accéder à votre espace</span>
+            </button>
           </div>
         </footer>
       </div>
