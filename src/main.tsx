@@ -10,6 +10,7 @@ import './evaChat.css'
 import './ux6.css'
 import './refonte8.css'
 import './refonte9.css'
+import './final10.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -600,9 +600,11 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           sessionBooking={sessionBooking}
           sessionCoach={sessionCoach}
           entries={journal}
+          hasCoach={followedCoachIds.length > 0 || Boolean(sessionBooking)}
           onExplore={() => { haptic('light'); setStep('explorer') }}
           onJoinCall={() => { haptic('light'); setSessionOpen(false); setCallOpen(true) }}
           onOpenEvolution={() => { haptic('light'); setStep('carnet') }}
+          onMessages={() => { haptic('light'); setStep('messages') }}
         />
       )}
 
@@ -744,7 +746,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
       )}
 
       {showNav && (
-        <nav className="u3-nav u3-nav6" aria-label="Navigation principale">
+        <nav className="u3-nav u3-nav5" aria-label="Navigation principale">
           <button type="button" className={'u3-nav-btn' + (step === 'home' ? ' is-on' : '')} onClick={() => setStep('home')} aria-label="Accueil" aria-current={step === 'home' ? 'page' : undefined}>
             <Icon name="home" size={20} strokeWidth={1.7} />
             <span className="u3-nav-label">Accueil</span>
@@ -752,10 +754,6 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           <button type="button" className={'u3-nav-btn' + (step === 'carnet' ? ' is-on' : '')} onClick={() => setStep('carnet')} aria-label="Évolution" aria-current={step === 'carnet' ? 'page' : undefined}>
             <Icon name="activity" size={20} strokeWidth={1.7} />
             <span className="u3-nav-label">Évolution</span>
-          </button>
-          <button type="button" className={'u3-nav-btn' + (step === 'messages' ? ' is-on' : '')} onClick={() => setStep('messages')} aria-label="Messages" aria-current={step === 'messages' ? 'page' : undefined}>
-            <Icon name="chat" size={20} strokeWidth={1.7} />
-            <span className="u3-nav-label">Messages</span>
           </button>
           <button
             type="button"
@@ -768,8 +766,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
             onContextMenu={e => e.preventDefault()}
             aria-label="Prendre une photo. Appui long pour écrire une note."
           >
-            <span><Icon name="camera" size={20} strokeWidth={1.7} /></span>
-            <span className="u3-nav-label u3-cam-spacer" aria-hidden="true" />
+            <span><Icon name="camera" size={21} strokeWidth={1.7} /></span>
           </button>
           <button type="button" className={'u3-nav-btn' + (step === 'explorer' ? ' is-on' : '')} onClick={() => setStep('explorer')} aria-label="Explorer" aria-current={step === 'explorer' ? 'page' : undefined}>
             <Icon name="compass" size={20} strokeWidth={1.7} />
@@ -952,16 +949,15 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
    1 · ONBOARDING
    ============================================================ */
 
-const ONB_COACHES = COACHES.slice(0, 5)
-const ONB_POINTS = [
-  { left: '50%', top: '15%' },
-  { left: '82%', top: '39%' },
-  { left: '68%', top: '76%' },
-  { left: '32%', top: '76%' },
-  { left: '18%', top: '39%' },
+/* Orbite : trois anneaux (200, 270, 335 px) et six visages (48, 34, 26 px). */
+const ONB_ORBIT = [
+  { coach: COACHES[0], size: 48, left: '89.4%', top: '80.8%', duration: '9s', delay: '-1.2s' },
+  { coach: COACHES[1], size: 48, left: '10.6%', top: '80.8%', duration: '7.6s', delay: '-3.4s' },
+  { coach: COACHES[2], size: 34, left: '70.2%', top: '15.1%', duration: '11s', delay: '-0.6s' },
+  { coach: COACHES[3], size: 34, left: '29.8%', top: '15.1%', duration: '8.4s', delay: '-4.8s' },
+  { coach: COACHES[4], size: 26, left: '78.4%', top: '40.8%', duration: '10.2s', delay: '-2.2s' },
+  { coach: COACHES[5], size: 26, left: '21.6%', top: '40.8%', duration: '7.2s', delay: '-5.6s' },
 ] as const
-const ONB_LINES = ONB_POINTS.map(p => [Number.parseFloat(p.left) * 3.2, Number.parseFloat(p.top) * 3.2] as const)
-const ONB_POLYGON = ONB_LINES.map(([x, y]) => `${x},${y}`).join(' ')
 
 function Onboarding({
   name, onName, initialStep = 0, initialWantsCoach = null, onStep, onFinish, onExit,
@@ -1007,9 +1003,9 @@ function Onboarding({
       <header className="onb4-top">
         {step > 0
           ? <button type="button" className="onb4-nav" onClick={goBack} aria-label="Retour"><Icon name="chevron-left" size={19} /></button>
-          : <span className="onb4-mark">EVOL</span>}
+          : <span className="onb4-top-slot" aria-hidden="true" />}
         <div className="onb4-progress" role="group" aria-label={`Étape ${step + 1} sur 3`}>
-          {[0, 1, 2].map(i => <i key={i} className={i <= step ? 'is-on' : ''} />)}
+          {[0, 1, 2].map(i => <i key={i} className={i === step ? 'is-on' : ''} />)}
         </div>
         <button type="button" className="onb4-nav is-close" onClick={close} aria-label="Fermer"><Icon name="close" size={17} /></button>
       </header>
@@ -1044,19 +1040,22 @@ function Onboarding({
         <>
           <main className="onb4-main onb4-main-story">
             <div className="onb4-story">
-              <div className="onb4-visual" aria-hidden>
-                <svg className="onb4-links" viewBox="0 0 320 320">
-                  <polygon points={ONB_POLYGON} />
-                  {ONB_LINES.map(([x, y], i) => <line key={i} x1="160" y1="160" x2={x} y2={y} />)}
-                </svg>
-                <span className="onb4-core" />
-                {ONB_COACHES.map((coach, i) => (
-                  <div className="onb4-avatar" key={coach.id} style={{ left: ONB_POINTS[i].left, top: ONB_POINTS[i].top }}>
-                    <Avatar hue={coach.hue} initials={coach.initials} photo={coach.photo} size={44} />
-                  </div>
+              <div className="onb4-orbit">
+                <span className="onb4-ring is-outer" aria-hidden="true" />
+                <span className="onb4-ring is-mid" aria-hidden="true" />
+                <span className="onb4-ring is-inner" aria-hidden="true" />
+                {ONB_ORBIT.map(face => (
+                  <span
+                    key={face.coach.id}
+                    className={'onb4-face is-' + face.size}
+                    style={{ left: face.left, top: face.top, animationDuration: face.duration, animationDelay: face.delay }}
+                    aria-hidden="true"
+                  >
+                    <Avatar hue={face.coach.hue} initials={face.coach.initials} photo={face.coach.photo} size={face.size} />
+                  </span>
                 ))}
+                <p className="onb4-orbit-copy">Un coach,<br />ou <span>plusieurs</span>,<br />autour de vous.</p>
               </div>
-              <p className="onb4-story-copy">Un coach, ou plusieurs, <span>autour de vous.</span></p>
             </div>
           </main>
           <footer className="onb4-foot">
@@ -1066,21 +1065,36 @@ function Onboarding({
       )}
 
       {step === 2 && (
-        <main className="onb4-main onb4-main-choice">
-          <div className="onb4-choice-block">
-            <h1 className="onb4-question-lg">Voulez-vous un coach maintenant ou plus tard ?</h1>
-            <div className="onb4-choices">
-              <button type="button" className="onb4-choice" onClick={() => pickCoach(true)}>
-                <span className="onb4-choice-icon"><Icon name="compass" size={18} /></span>
-                <span className="onb4-choice-label">Maintenant</span>
-              </button>
-              <button type="button" className="onb4-choice" onClick={() => pickCoach(false)}>
-                <span className="onb4-choice-icon"><Icon name="clock" size={18} /></span>
-                <span className="onb4-choice-label">Plus tard</span>
-              </button>
+        <>
+          <main className="onb4-main onb4-main-choice">
+            <div className="onb4-choice-block">
+              <h1 className="onb4-question-lg">Voulez-vous un coach maintenant ou plus tard ?</h1>
+              <div className="onb4-choices" role="group" aria-label="Choisir le moment">
+                <button
+                  type="button"
+                  className={'onb4-choice' + (wantsCoach === true ? ' is-on' : '')}
+                  aria-pressed={wantsCoach === true}
+                  onClick={() => { haptic('select'); setWantsCoach(true) }}
+                >
+                  <span className="onb4-choice-icon" aria-hidden="true"><Icon name="compass" size={18} /></span>
+                  <span className="onb4-choice-label">Maintenant</span>
+                </button>
+                <button
+                  type="button"
+                  className={'onb4-choice' + (wantsCoach === false ? ' is-on' : '')}
+                  aria-pressed={wantsCoach === false}
+                  onClick={() => { haptic('select'); setWantsCoach(false) }}
+                >
+                  <span className="onb4-choice-icon" aria-hidden="true"><Icon name="clock" size={18} /></span>
+                  <span className="onb4-choice-label">Plus tard</span>
+                </button>
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+          <footer className="onb4-foot">
+            <button type="button" className="onb4-btn is-primary" disabled={wantsCoach === null} onClick={() => pickCoach(wantsCoach === true)}>Continuer</button>
+          </footer>
+        </>
       )}
 
     </div>
@@ -1166,21 +1180,24 @@ function useCountUp(target: number, duration = 300) {
 }
 
 function Home({
-  name, sessionBooking, sessionCoach, entries, onExplore, onJoinCall, onOpenEvolution,
+  name, sessionBooking, sessionCoach, entries, hasCoach, onExplore, onJoinCall, onOpenEvolution, onMessages,
 }: {
   name: string
   sessionBooking: CoacheeBooking | null
   sessionCoach: U3Coach | null
   entries: JournalEntry[]
+  hasCoach: boolean
   onExplore: () => void
   onJoinCall: () => void
   onOpenEvolution: () => void
+  onMessages: () => void
 }) {
   const scroll = useTabScroll('home')
   const activityValue = useCountUp(3000)
   const displayFirst = name === 'Nadila' ? 'Nana' : name
   const quote = HM_QUOTES[dailyQuoteIndex(HM_QUOTES.length)]
-  const [playing, setPlaying] = useState<string | null>(null)
+  const rawDate = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const todayLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [unreadNotifications, setUnreadNotifications] = useState(true)
   const notifications = [
@@ -1198,15 +1215,118 @@ function Home({
     el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
   }, [scroll.ref])
 
+  const sessionCard = (
+    <section className="hm-session-block" aria-label="Prochaine séance">
+      <div className="hm-block-head">
+        <span className="hm-eyebrow">PROCHAINE SÉANCE</span>
+        {sessionBooking && <span className="hm-block-note">{isToday ? 'Aujourd’hui' : dateLabel(sessionBooking.date)}</span>}
+      </div>
+      {sessionBooking ? (
+        <div className="hm-session">
+          <div className="hm-session-row">
+            <span className="hm-session-time">{sessionBooking.time}</span>
+            <span className="hm-session-who">
+              {sessionCoach && <img src={sessionCoach.photo} alt="" />}
+              <span>
+                <strong>{sessionBooking.coachName}</strong>
+                <em>{MODALITY_LABEL[sessionBooking.modality]} · {sessionBooking.duration} min</em>
+              </span>
+            </span>
+          </div>
+          {sessionBooking.modality === 'visio' ? (
+            <button
+              type="button"
+              className="hm-session-action"
+              onClick={() => { haptic('light'); onJoinCall() }}
+            >
+              <Icon name="video" size={15} />
+              <span className="hm-session-action-label">Rejoindre la visio</span>
+              <U3Arrow size={12} />
+            </button>
+          ) : sessionBooking.modality === 'presentiel' ? (
+            sessionBooking.address ? (
+              <a
+                className="hm-session-action"
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sessionBooking.address)}`}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => haptic('light')}
+              >
+                <Icon name="pin" size={15} />
+                <span className="hm-session-action-label">{sessionBooking.address}</span>
+                <U3Arrow size={12} />
+              </a>
+            ) : (
+              <p className="hm-session-call">Adresse à confirmer avec votre coach.</p>
+            )
+          ) : (
+            <p className="hm-session-call">Votre coach vous appellera à l’heure prévue.</p>
+          )}
+        </div>
+      ) : (
+        <div className="hm-session is-empty">
+          <div className="hm-session-row">
+            <span className="hm-session-empty-icon"><Icon name="calendar" size={18} /></span>
+            <span className="hm-session-who">
+              <span>
+                <strong>Aucune séance planifiée</strong>
+                <em>Choisissez un coach quand vous le souhaitez.</em>
+              </span>
+            </span>
+          </div>
+          <button type="button" className="hm-session-action is-quiet" onClick={onExplore}>
+            <Icon name="compass" size={15} />
+            <span className="hm-session-action-label">Trouver un coach</span>
+            <U3Arrow size={12} />
+          </button>
+        </div>
+      )}
+    </section>
+  )
+
+  const testimonialBlock = (
+    <section className="hm-testimonials-block" aria-label="Témoignages">
+      <div className="hm-block-head">
+        <span className="hm-eyebrow">TÉMOIGNAGES</span>
+        <span className="hm-block-note">Histoires courtes</span>
+      </div>
+      <div className="hm-testimonials" role="list" tabIndex={0} aria-label="Témoignages, faites défiler horizontalement">
+        {TESTIMONIALS.map(item => {
+          return (
+            <article
+              className="hm-testimonial"
+              key={item.name + item.quote}
+              role="listitem"
+              aria-label={`Témoignage de ${item.name}`}
+            >
+              <img src={item.photo} alt="" loading="lazy" />
+              <span className="hm-testimonial-shade" aria-hidden="true" />
+              <div className="hm-testimonial-copy">
+                <blockquote>{item.quote}</blockquote>
+                <p><strong>{item.name}</strong><span>{item.domain}</span></p>
+              </div>
+            </article>
+          )
+        })}
+      </div>
+    </section>
+  )
+
   return (
     <div className="u3-screen u3-home hm-home">
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page hm-scroll">
         <header className="hm-head">
-          <h1 className="hm-greeting">
-            <span className="hm-hello">Bonjour</span>
-            <span className="hm-name">{displayFirst}</span>
-          </h1>
+          <div className="hm-head-id">
+            <p className="hm-date">{todayLabel}</p>
+            <h1 className="hm-greeting">
+              <span className="hm-hello">Bonjour</span>
+              <span className="hm-name">{displayFirst}</span>
+            </h1>
+          </div>
           <div className="hm-head-actions">
+            <button type="button" className="hm-bell" onClick={() => { haptic('light'); onMessages() }} aria-label="Messages">
+              <Icon name="chat" size={17} />
+            </button>
             <button
               type="button"
               className="hm-bell"
@@ -1228,11 +1348,7 @@ function Home({
           </figure>
         </section>
 
-        <section className="hm-score" aria-label="Votre score santé">
-          <span className="hm-score-label">Score santé</span>
-          <span className="hm-score-line"><strong>84</strong><span>/100</span></span>
-          <span className="hm-score-trend"><span aria-hidden="true">→</span> Tendance stable</span>
-        </section>
+        {hasCoach ? sessionCard : testimonialBlock}
 
         <section className="hm-day" aria-label="Votre journée">
           <div className="hm-day-head">
@@ -1260,105 +1376,7 @@ function Home({
           </div>
         </section>
 
-        <section className="hm-session-block" aria-label="Séances du jour">
-          <div className="hm-block-head">
-            <span className="hm-eyebrow">SÉANCES DU JOUR</span>
-            {sessionBooking && <span className="hm-block-note">{isToday ? 'Aujourd’hui' : dateLabel(sessionBooking.date)}</span>}
-          </div>
-          {sessionBooking ? (
-            <div className="hm-session">
-              <div className="hm-session-row">
-                <span className="hm-session-time">{sessionBooking.time}</span>
-                <span className="hm-session-who">
-                  {sessionCoach && <img src={sessionCoach.photo} alt="" />}
-                  <span>
-                    <strong>{sessionBooking.coachName}</strong>
-                    <em>{MODALITY_LABEL[sessionBooking.modality]} · {sessionBooking.duration} min</em>
-                  </span>
-                </span>
-              </div>
-              {sessionBooking.modality === 'visio' ? (
-                <button
-                  type="button"
-                  className="hm-session-action"
-                  onClick={() => { haptic('light'); onJoinCall() }}
-                >
-                  <Icon name="video" size={15} />
-                  <span className="hm-session-action-label">Rejoindre la visio</span>
-                  <U3Arrow size={12} />
-                </button>
-              ) : sessionBooking.modality === 'presentiel' ? (
-                sessionBooking.address ? (
-                  <a
-                    className="hm-session-action"
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sessionBooking.address)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => haptic('light')}
-                  >
-                    <Icon name="pin" size={15} />
-                    <span className="hm-session-action-label">{sessionBooking.address}</span>
-                    <U3Arrow size={12} />
-                  </a>
-                ) : (
-                  <p className="hm-session-call">Adresse à confirmer avec votre coach.</p>
-                )
-              ) : (
-                <p className="hm-session-call">Votre coach vous appellera à l’heure prévue.</p>
-              )}
-            </div>
-          ) : (
-            <div className="hm-session is-empty">
-              <div className="hm-session-row">
-                <span className="hm-session-empty-icon"><Icon name="calendar" size={18} /></span>
-                <span className="hm-session-who">
-                  <span>
-                    <strong>Aucune séance planifiée</strong>
-                    <em>Choisissez un coach quand vous le souhaitez.</em>
-                  </span>
-                </span>
-              </div>
-              <button type="button" className="hm-session-action is-quiet" onClick={onExplore}>
-                <Icon name="compass" size={15} />
-                <span className="hm-session-action-label">Trouver un coach</span>
-                <U3Arrow size={12} />
-              </button>
-            </div>
-          )}
-        </section>
-
-        <section className="hm-testimonials-block" aria-label="Témoignages">
-          <div className="hm-block-head">
-            <span className="hm-eyebrow">TÉMOIGNAGES</span>
-            <span className="hm-block-note">Histoires courtes</span>
-          </div>
-          <div className="hm-testimonials" role="list" tabIndex={0} aria-label="Témoignages en vidéo, faites défiler horizontalement">
-            {TESTIMONIALS.map(item => {
-              const active = playing === item.name
-              return (
-                <figure className={'hm-testimonial' + (active ? ' is-playing' : '')} key={item.name + item.quote} role="listitem">
-                  <div className="hm-testimonial-media">
-                    <img src={item.photo} alt="" loading="lazy" />
-                    <button
-                      type="button"
-                      className="hm-testimonial-play"
-                      onClick={() => { haptic('light'); setPlaying(active ? null : item.name) }}
-                      aria-label={active ? `Arrêter le témoignage de ${item.name}` : `Lire le témoignage de ${item.name}`}
-                    >
-                      <Icon name={active ? 'pause' : 'play'} size={13} />
-                    </button>
-                    {active && <span className="hm-testimonial-progress" aria-hidden><i /></span>}
-                  </div>
-                  <blockquote>« {item.quote} »</blockquote>
-                  <figcaption>
-                    <strong>{item.name}</strong>
-                    <span>{item.domain}</span>
-                  </figcaption>
-                </figure>
-              )
-            })}
-          </div>
-        </section>
+        {hasCoach && testimonialBlock}
 
         <section className="hm-carnet" aria-label="Carnet d’évolution">
           <button type="button" className="hm-carnet-head" onClick={onOpenEvolution}>
