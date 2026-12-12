@@ -1276,3 +1276,514 @@ html:not(.dark) .u3 .hm-notif-copy > span { color: #5E5E68; }
   .hm-player { animation: none; }
   .hm-player-progress i { transition-duration: 150ms; }
 }
+
+/* ============================================================
+   TÉMOIGNAGES — carte 244 px, photo en haut, texte dessous
+   ============================================================ */
+
+.u3 .tst-rail {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.u3 .tst-rail::-webkit-scrollbar { display: none; }
+
+.u3 .tst-card {
+  display: flex;
+  flex: 0 0 244px;
+  flex-direction: column;
+  width: 244px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: var(--u3-surface);
+  color: var(--u3-ink);
+  font-family: 'Inter Tight', var(--u3-sans);
+}
+
+.u3 .tst-photo {
+  position: relative;
+  width: 100%;
+  height: 168px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 18px 18px 0 0;
+  background: var(--u3-surface-2);
+}
+
+.u3 .tst-photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.u3 .tst-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #111115;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.u3 .tst-duration {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #FFFFFF;
+  font-size: 10px;
+  line-height: 1.2;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.u3 .tst-body { padding: 12px 14px 14px; }
+
+.u3 .tst-quote {
+  display: -webkit-box;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--u3-ink);
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.u3 .tst-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  margin: 9px 0 0;
+}
+
+.u3 .tst-person strong {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.u3 .tst-person span {
+  color: var(--u3-muted);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.u3 .tst-stars {
+  display: flex;
+  gap: 1px;
+  margin-top: 8px;
+  opacity: 0.75;
+}
+
+.u3 .hm-home .hm-tst-rail {
+  margin: 10px -22px 0;
+  padding: 2px 22px 6px;
+}
+
+.u3 .xp6-tst-rail {
+  margin-top: 14px;
+  padding-bottom: 4px;
+}
+
+/* ============================================================
+   NOTIFICATIONS — une carte par ligne, 8 px entre les cartes
+   ============================================================ */
+
+.u3 .u3-sheet:has(.hm-notif-list) {
+  --sf: var(--u3-surface-2);
+  --sf2: var(--u3-surface-3);
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .u3-sheet-head h2,
+.u3 .u3-sheet:has(.hm-notif-list) .u3-sheet-sub,
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif-all,
+.u3 .u3-sheet:has(.hm-notif-list) .u3-privacy {
+  font-family: 'Inter Tight', var(--u3-sans);
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif,
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif.is-unread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 14px 15px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--sf);
+  color: var(--u3-ink);
+  font: inherit;
+  font-family: 'Inter Tight', var(--u3-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif-ico {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sf2);
+  color: var(--u3-muted);
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif.is-unread .hm-notif-ico {
+  color: var(--u3-ink);
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif-main {
+  min-width: 0;
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif-top strong {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--u3-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif-time {
+  flex: none;
+  padding-top: 1px;
+  color: var(--u3-dim);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif-body {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--u3-muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif:not(.is-unread) {
+  opacity: 0.72;
+}
+
+.u3 .u3-sheet:has(.hm-notif-list) .hm-notif-dot {
+  position: absolute;
+  top: 32px;
+  right: 15px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #B996F5;
+}
+
+/* ============================================================
+   FICHE DU PLAT · signature Eva, trois cartes, deux actions
+   ============================================================ */
+
+.u3 .eva-plate-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(6, 6, 10, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.u3 .eva-plate-sheet {
+  --sf: var(--u3-surface);
+  --sf2: var(--u3-surface-2);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 94%;
+  overflow: hidden;
+  border-radius: 30px 30px 0 0;
+  background: var(--u3-bg);
+  color: var(--u3-ink);
+  font-family: 'Inter Tight', var(--u3-sans);
+}
+
+.u3 .eva-plate-photo {
+  position: relative;
+  flex: 0 0 250px;
+  height: 250px;
+  margin: 12px 14px 0;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--sf2);
+}
+
+.u3 .eva-plate-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.u3 .eva-plate-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #FFFFFF;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.u3 .eva-plate-tag {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #FFFFFF;
+  font-size: 10px;
+  line-height: 1.2;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.u3 .eva-plate-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 22px calc(24px + env(safe-area-inset-bottom));
+  scrollbar-width: none;
+}
+
+.u3 .eva-plate-body::-webkit-scrollbar { display: none; }
+
+.u3 .eva-plate-signature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.u3 .eva-plate-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sf2);
+  color: var(--u3-ink);
+}
+
+.u3 .eva-plate-mark svg { opacity: 0.75; }
+
+.u3 .eva-plate-word {
+  color: var(--u3-ink);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.u3 .eva-plate-analysis {
+  margin: 10px 0 0;
+  color: var(--u3-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.u3 .eva-plate-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.u3 .eva-plate-stats > div {
+  min-width: 0;
+  padding: 13px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--sf);
+}
+
+.u3 .eva-plate-stats span {
+  display: block;
+  color: var(--u3-muted);
+  font-size: 9.5px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.u3 .eva-plate-stats strong {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin-top: 7px;
+  color: var(--u3-ink);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.u3 .eva-plate-stats em {
+  color: var(--u3-muted);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.u3 .eva-plate-rows { margin-top: 12px; }
+
+.u3 .eva-plate-rows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--u3-line);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.u3 .eva-plate-rows > div:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.u3 .eva-plate-rows span { color: var(--u3-muted); }
+
+.u3 .eva-plate-rows strong {
+  color: var(--u3-ink);
+  font-weight: 500;
+  text-align: right;
+}
+
+.u3 .eva-plate-correct {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--sf2);
+  color: var(--u3-muted);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.u3 .eva-plate-correct > div { display: flex; gap: 4px; }
+
+.u3 .eva-plate-correct button {
+  min-width: 42px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--u3-field);
+  color: var(--u3-ink);
+  font: inherit;
+  font-size: 9.5px;
+  cursor: pointer;
+}
+
+.u3 .eva-plate-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.u3 .eva-plate-btn,
+.u3 .eva-plate-action {
+  height: 52px;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.u3 .eva-plate-btn.is-ghost {
+  background: var(--sf);
+  color: var(--u3-ink);
+}
+
+.u3 .eva-plate-btn.is-primary,
+.u3 .eva-plate-action {
+  background: var(--u3-ink);
+  color: var(--u3-bg);
+}
+
+.u3 .eva-plate-action {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.u3 .eva-plate-note {
+  margin: 10px 0 0;
+  color: var(--u3-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}

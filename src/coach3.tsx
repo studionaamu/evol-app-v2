@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 import { useStore, getUpcomingBookings, type CoacheeBooking, type CoacheeBookingRecord, type CoacheeShare } from './store'
 import { haptic } from './haptics'
 import { COACHES, type Coach } from './data'
-import { U3Arrow, U3Check, U3Orb, U3Radar, type RadarAxis } from './design3'
+import { U3Arrow, U3Check, U3Radar, type RadarAxis } from './design3'
 import { Avatar } from './bits'
 import { EvaLive } from './EvaLive'
 import { XP_SEEDS, XP_USER, kmBetween, type XPCategory } from './xpCoaches'
@@ -709,9 +709,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     haptic('light')
     setReadNotifications(prev => prev.includes(notification.id) ? prev : [...prev, notification.id])
     if (notification.target.startsWith('chat:')) {
-      const coachId = notification.target.slice(5)
-      markThreadRead(coachId)
-      setMessagesInitial(coachId)
+      setMessagesInitial(null)
       setStep('messages')
       return
     }
@@ -798,10 +796,9 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           healthConnected={healthConnected}
           onToggleSource={toggleSource}
           onClose={() => { haptic('light'); setCockpit(null) }}
-          onChat={coachId => {
+          onChat={() => {
             setCockpit(null)
-            markThreadRead(coachId)
-            setMessagesInitial(coachId)
+            setMessagesInitial(null)
             setStep('messages')
           }}
           onCapture={kind => {
@@ -1346,6 +1343,41 @@ const TESTIMONIAL_VIDEOS: Record<string, { src: string; poster: string; duration
   Karim: { src: 'videos/temoignage-4.mp4', poster: 'videos/temoignage-4.jpg', duration: '0:30' },
 }
 
+function TestimonialCard({ quote, name, domain, photo, duration, onPlay }: {
+  quote: string
+  name: string
+  domain: string
+  photo: string
+  duration?: string
+  onPlay?: () => void
+}) {
+  return (
+    <article className="tst-card" role="listitem" aria-label={`Témoignage de ${name}`}>
+      <div className="tst-photo">
+        <img src={photo} alt="" loading="lazy" />
+        {onPlay && (
+          <button
+            type="button"
+            className="tst-play"
+            onClick={onPlay}
+            aria-label={`Lire le témoignage de ${name}`}
+          >
+            <Icon name="play" size={16} />
+          </button>
+        )}
+        {duration && <span className="tst-duration">{duration}</span>}
+      </div>
+      <div className="tst-body">
+        <blockquote className="tst-quote">{quote}</blockquote>
+        <p className="tst-person"><strong>{name}</strong><span>{domain}</span></p>
+        <span className="tst-stars" aria-label="5 étoiles">
+          {[0, 1, 2, 3, 4].map(star => <Icon key={star} name="star" size={10} filled />)}
+        </span>
+      </div>
+    </article>
+  )
+}
+
 type HomeNotification = { id: string; title: string; body: string; time: string; icon: string; target: string; unread: boolean }
 
 function Home({
@@ -1455,37 +1487,20 @@ function Home({
       <div className="hm-block-head">
         <span className="hm-eyebrow">TÉMOIGNAGES</span>
       </div>
-      <div className="hm-testimonials" role="list" tabIndex={0} aria-label="Témoignages, faites défiler horizontalement">
+      <div className="tst-rail hm-tst-rail" role="list" tabIndex={0} aria-label="Témoignages, faites défiler horizontalement">
         {TESTIMONIALS.map(item => {
           const video = TESTIMONIAL_VIDEOS[item.name]
           const videoIndex = videoTestimonials.findIndex(entry => entry.name === item.name)
           return (
-            <article
-              className={'hm-testimonial' + (video ? ' has-video' : '')}
+            <TestimonialCard
               key={item.name + item.quote}
-              role="listitem"
-              aria-label={`Témoignage de ${item.name}`}
-            >
-              <img src={video ? video.poster : item.photo} alt="" loading="lazy" />
-              <span className="hm-testimonial-shade" aria-hidden="true" />
-              {video && (
-                <>
-                  <span className="hm-testimonial-duration">{video.duration}</span>
-                  <button
-                    type="button"
-                    className="hm-testimonial-play"
-                    onClick={() => { haptic('light'); setPlayerIndex(videoIndex) }}
-                    aria-label={`Lire le témoignage de ${item.name}`}
-                  >
-                    <Icon name="play" size={16} />
-                  </button>
-                </>
-              )}
-              <div className="hm-testimonial-copy">
-                <blockquote>{item.quote}</blockquote>
-                <p><strong>{item.name}</strong><span>{item.domain}</span></p>
-              </div>
-            </article>
+              quote={item.quote}
+              name={item.name}
+              domain={item.domain}
+              photo={video ? video.poster : item.photo}
+              duration={video?.duration}
+              onPlay={video ? () => { haptic('light'); setPlayerIndex(videoIndex) } : undefined}
+            />
           )
         })}
       </div>
@@ -1557,11 +1572,13 @@ function Home({
                 onClick={() => { setNotificationsOpen(false); onNotification(notification) }}
               >
                 <span className="hm-notif-ico"><Icon name={notification.icon} size={14} /></span>
-                <span className="hm-notif-copy">
-                  <strong>{notification.title}</strong>
-                  <span>{notification.body}</span>
+                <span className="hm-notif-main">
+                  <span className="hm-notif-top">
+                    <strong>{notification.title}</strong>
+                    <span className="hm-notif-time">{notification.time}</span>
+                  </span>
+                  <span className="hm-notif-body">{notification.body}</span>
                 </span>
-                <span className="hm-notif-time">{notification.time}</span>
                 {notification.unread && <span className="hm-notif-dot" aria-hidden />}
               </button>
             ))}
@@ -4363,18 +4380,15 @@ function CoachProfile({
                 {reviewsOpen ? 'Réduire' : 'Tous les avis'}
               </button>
             </div>
-            <div className="xp6-reviews">
+            <div className="tst-rail xp6-tst-rail" role="list" aria-label="Avis vérifiés">
               {(reviewsOpen ? reviews : reviews.slice(0, 2)).map(review => (
-                <article key={`${review.name}-${review.text.slice(0, 12)}`} className="xp6-review">
-                  <img src={review.photo} alt="" loading="lazy" />
-                  <div>
-                    <p className="xp6-review-name">
-                      <strong>{review.name}</strong>
-                      {review.age ? ` · ${review.age} ans` : ''}
-                    </p>
-                    <p className="xp6-review-text">{review.text}</p>
-                  </div>
-                </article>
+                <TestimonialCard
+                  key={`${review.name}-${review.text.slice(0, 12)}`}
+                  quote={review.text}
+                  name={review.name}
+                  domain={DOMAIN_LABEL[coach.u3Domain]}
+                  photo={review.photo}
+                />
               ))}
             </div>
           </section>
@@ -5236,131 +5250,106 @@ function MealSheet({ added, photo, autoAnalyze, onClose, onAdd, onSeeJournal }: 
 }) {
   const [state, setState] = useState<'idle' | 'analyzing' | 'done'>(autoAnalyze ? 'analyzing' : added ? 'done' : 'idle')
   const [kcal, setKcal] = useState(620)
-  const title = state === 'done' ? 'Votre assiette analysée' : state === 'analyzing' ? 'EVA analyse votre plat' : 'Votre assiette, à portée de photo'
+  const [correcting, setCorrecting] = useState(false)
 
-  const photoOverlay = state === 'analyzing'
-    ? <span className="eva-meal-scanline" aria-hidden="true" />
-    : state === 'done'
-      ? (
-        <div className="eva-meal-detect" aria-hidden="true">
-          <span className="eva-meal-ai-badge"><Icon name="sparkle" size={11} /> EVA · 4 aliments</span>
-          <svg className="eva-meal-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <line x1="23" y1="43" x2="49" y2="48" />
-            <line x1="76" y1="26" x2="67" y2="40" />
-            <line x1="26" y1="69" x2="37" y2="64" />
-            <circle cx="49" cy="48" r=".8" />
-            <circle cx="67" cy="40" r=".8" />
-            <circle cx="37" cy="64" r=".8" />
-          </svg>
-          <span className="eva-food-tag is-salmon"><i />Saumon<em>98 %</em></span>
-          <span className="eva-food-tag is-quinoa"><i />Quinoa<em>96 %</em></span>
-          <span className="eva-food-tag is-avocat"><i />Avocat<em>93 %</em></span>
-        </div>
-      )
-      : null
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   return (
-    <ImmersiveSheet
-      image={photo}
-      alt="Assiette photographiée pour l’analyse EVA"
-      eyebrow="EVA · ANALYSE DU PLAT"
-      title={title}
-      onClose={onClose}
-      photoOverlay={photoOverlay}
-    >
-      <p className="eva-meal-legal"><Icon name="shield" size={11} /> EVA informe et organise. Elle ne prescrit pas et ne pose aucun diagnostic médical.</p>
+    <div className="eva-plate-backdrop" onClick={onClose}>
+      <div className="eva-plate-sheet" role="dialog" aria-modal="true" aria-label="Analyse du plat" onClick={event => event.stopPropagation()}>
+        <div className="eva-plate-photo">
+          <img src={photo} alt="Photo du plat analysé" />
+          <span className="eva-plate-tag">Déjeuner · 12:30</span>
+          <button type="button" className="eva-plate-close" onClick={onClose} aria-label="Fermer">
+            <Icon name="close" size={18} />
+          </button>
+        </div>
 
-      <div className="eva-meal-meta">
-        <span className="v4-photo-caption">
-          <Icon name={state === 'done' ? 'check' : state === 'analyzing' ? 'sparkle' : 'camera'} size={12} />
-          {state === 'done' ? 'Analyse terminée · 4 aliments' : state === 'analyzing' ? 'EVA lit votre assiette…' : 'Déjeuner · prêt à analyser'}
-        </span>
+        <div className="eva-plate-body">
+          <div className="eva-plate-signature">
+            <span className="eva-plate-mark" aria-hidden>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3.2" />
+                <path d="M4 12c0-3.2 3.6-5.6 8-5.6s8 2.4 8 5.6-3.6 5.6-8 5.6S4 15.2 4 12Z" />
+              </svg>
+            </span>
+            <span className="eva-plate-word">Eva</span>
+          </div>
+
+          {state === 'done' ? (
+            <>
+              <p className="eva-plate-analysis">Bonne densité de protéines et de fibres. Un fruit frais suffit pour compléter les glucides.</p>
+
+              <div className="eva-plate-stats">
+                <div>
+                  <span>Calories</span>
+                  <strong>{kcal}<em>kcal</em></strong>
+                </div>
+                <div>
+                  <span>Protéines</span>
+                  <strong>38<em>g</em></strong>
+                </div>
+                <div>
+                  <span>Glucides</span>
+                  <strong>58<em>g</em></strong>
+                </div>
+              </div>
+
+              <div className="eva-plate-rows">
+                <div><span>Lipides</span><strong>24 g</strong></div>
+                <div><span>Part de l’apport du jour</span><strong>26 %</strong></div>
+                <div><span>Repas</span><strong>Déjeuner</strong></div>
+              </div>
+
+              {correcting && (
+                <div className="eva-plate-correct">
+                  <span>Estimation modifiable · ± 15 %</span>
+                  <div>
+                    <button type="button" onClick={() => { haptic('light'); setKcal(value => Math.max(100, value - 20)) }} aria-label="Retirer vingt kilocalories">− 20</button>
+                    <button type="button" onClick={() => { haptic('light'); setKcal(value => value + 20) }} aria-label="Ajouter vingt kilocalories">+ 20</button>
+                  </div>
+                </div>
+              )}
+
+              <div className="eva-plate-actions">
+                <button
+                  type="button"
+                  className="eva-plate-btn is-ghost"
+                  onClick={() => setCorrecting(value => !value)}
+                  aria-expanded={correcting}
+                >Corriger</button>
+                <button
+                  type="button"
+                  className="eva-plate-btn is-primary"
+                  onClick={() => added ? onSeeJournal() : onAdd(kcal)}
+                >Enregistrer</button>
+              </div>
+
+              <p className="eva-plate-note">Eva estime à partir de la photo, on peut corriger la portion avant d’enregistrer.</p>
+            </>
+          ) : (
+            <>
+              <p className="eva-plate-analysis">
+                {state === 'analyzing'
+                  ? 'EVA lit votre assiette…'
+                  : 'EVA reconnaît les aliments, estime les calories et répartit les macronutriments. Vous ajustez la portion avant d’enregistrer.'}
+              </p>
+              {state === 'idle' && (
+                <button type="button" className="eva-plate-action" onClick={() => setState('analyzing')}>
+                  Lancer l’analyse EVA
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
-      {state === 'idle' && (
-        <>
-          <p className="u3-sheet-sub">EVA reconnaît les aliments, estime les calories et répartit les macronutriments. Vous ajustez la portion avant d’enregistrer.</p>
-          <div className="eva-meal-promises">
-            <span><Icon name="sparkle" size={12} /> Calories</span>
-            <span><Icon name="activity" size={12} /> Macros</span>
-            <span><Icon name="leaf" size={12} /> Fibres</span>
-          </div>
-          <button type="button" className="u3-btn u3-sheet-btn" onClick={() => setState('analyzing')}>
-            <Icon name="sparkle" size={17} /> Lancer l’analyse EVA
-          </button>
-        </>
-      )}
-
-      {state === 'analyzing' && (
-        <div className="eva-meal-analyzing">
-          <U3Orb size={54} />
-          <p>EVA lit votre assiette…</p>
-          <span>Reconnaissance des aliments · calcul des apports</span>
-        </div>
-      )}
-
-      {state === 'done' && (
-        <>
-          <div className="eva-meal-summary">
-            <div className="eva-meal-summary-top">
-              <div className="eva-meal-summary-copy">
-                <span className="eva-meal-source"><Icon name="sparkle" size={11} /> Estimé par EVA</span>
-                <strong className="eva-meal-total">{kcal}<em>kcal</em></strong>
-                <span className="eva-meal-portion">Déjeuner · portion 420 g</span>
-              </div>
-              <div className="eva-meal-daily" aria-label="26 pour cent des apports du jour">
-                <svg viewBox="0 0 64 64" aria-hidden="true">
-                  <circle className="eva-meal-ring-track" cx="32" cy="32" r="27" />
-                  <circle className="eva-meal-ring-value" cx="32" cy="32" r="27" pathLength="100" strokeDasharray="26 100" />
-                </svg>
-                <span><strong>26</strong><em>%</em></span>
-                <small>du jour</small>
-              </div>
-            </div>
-
-            <div className="eva-meal-macros">
-              <div><span><i className="is-protein" />Protéines</span><strong>38<em>g</em></strong></div>
-              <div><span><i className="is-carb" />Glucides</span><strong>58<em>g</em></strong></div>
-              <div><span><i className="is-fat" />Lipides</span><strong>24<em>g</em></strong></div>
-            </div>
-
-            <div className="eva-meal-micros">
-              <span><i className="is-fiber" />Fibres<strong>9 g</strong></span>
-              <span><i className="is-calcium" />Calcium<strong>275 mg</strong></span>
-            </div>
-
-            <div className="eva-meal-found">
-              <span>4 aliments reconnus</span>
-              <div>
-                <b><i className="is-salmon" />Saumon</b>
-                <b><i className="is-quinoa" />Quinoa</b>
-                <b><i className="is-avocat" />Avocat</b>
-                <b><i className="is-tomato" />Tomate</b>
-              </div>
-            </div>
-          </div>
-
-          <div className="eva-meal-insight">
-            <span className="eva-meal-insight-ico"><Icon name="sparkle" size={14} /></span>
-            <div><strong>Le conseil EVA</strong><p>Bonne densité de protéines et de fibres. Un fruit frais suffit pour compléter les glucides.</p></div>
-          </div>
-
-          <div className="v4-meal-adjust">
-            <span>Estimation modifiable · ± 15 %</span>
-            <div>
-              <button type="button" onClick={() => { haptic('light'); setKcal(value => Math.max(100, value - 20)) }} aria-label="Retirer vingt kilocalories">− 20</button>
-              <button type="button" onClick={() => { haptic('light'); setKcal(value => value + 20) }} aria-label="Ajouter vingt kilocalories">+ 20</button>
-            </div>
-          </div>
-
-          <button type="button" className="u3-btn u3-sheet-btn" onClick={() => added ? onSeeJournal() : onAdd(kcal)}>
-            {added ? 'Voir mon évolution' : 'Ajouter à mon suivi'}
-          </button>
-        </>
-      )}
-
       {state === 'analyzing' && <AnalyzeTimer onDone={() => setState('done')} />}
-    </ImmersiveSheet>
+    </div>
   )
 }
 
