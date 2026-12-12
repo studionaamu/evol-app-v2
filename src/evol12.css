@@ -908,6 +908,9 @@ html.dark .ev3-source-ico { background: rgba(255, 255, 255, 0.08); }
   opacity: 0.45;
 }
 
+/* `.u3 p` remet toutes les marges à zéro : on rétablit l’alignement du cockpit. */
+.u3 .ev3-nosource { margin: 8px 22px 0; }
+
 .ev3-manual {
   display: inline-block;
   margin: 12px 22px 0;
