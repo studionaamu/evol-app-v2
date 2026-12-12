@@ -764,3 +764,157 @@ html:not(.dark) .u3 .u3-sheet:has(.hm-notif-list) .hm-notif.is-unread .hm-notif-
 html:not(.dark) .u3 .u3-sheet:has(.hm-notif-list) .hm-notif-copy strong { color: #111115; }
 html:not(.dark) .u3 .u3-sheet:has(.hm-notif-list) .hm-notif-time { color: #6B6B75; }
 html:not(.dark) .u3 .u3-sheet:has(.hm-notif-list) .u3-privacy { color: #6B6B75; }
+
+/* ============================================================
+   LISIBILITÉ — EXPLORER ET PRÉNOM EN CLAIR
+   En clair, une surface claire va avec du texte sombre. Seules
+   restent sombres : les épingles de la carte, le rond caméra et
+   le bouton principal.
+   ============================================================ */
+
+/* ---------- Prénom : placeholder et filet visibles ---------- */
+
+.u3 .onb4-name-input {
+  color: #F2F2F7;
+  border-bottom-width: 1.5px;
+  border-bottom-color: rgba(255, 255, 255, 0.22);
+}
+.u3 .onb4-name-input::placeholder {
+  color: #8A8A99;
+  opacity: 1;
+  -webkit-text-fill-color: #8A8A99;
+}
+.u3 .onb4-name-input:focus { border-bottom-color: rgba(255, 255, 255, 0.22); }
+html:not(.dark) .u3 .onb4-name-input {
+  color: #111115;
+  border-bottom-color: rgba(138, 92, 240, 0.55);
+}
+html:not(.dark) .u3 .onb4-name-input::placeholder {
+  color: #8A8A93;
+  opacity: 1;
+  -webkit-text-fill-color: #8A8A93;
+}
+html:not(.dark) .u3 .onb4-name-input:focus { border-bottom-color: rgba(138, 92, 240, 0.55); }
+
+/* ---------- Explorer en clair : en-tête, recherche, cartes ---------- */
+
+html:not(.dark) body .u3 .xp5-top {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  color: #111115 !important;
+  border: 1px solid rgba(17, 17, 21, 0.08) !important;
+  box-shadow: 0 18px 42px rgba(17, 17, 21, 0.10) !important;
+}
+html:not(.dark) body .u3 .xp5-top h1 { color: #111115 !important; }
+html:not(.dark) body .u3 .xp5-sub { color: #5E5E68 !important; }
+html:not(.dark) body .u3 .xp5-seg {
+  background: #F0F1F4 !important;
+  border: 1px solid rgba(17, 17, 21, 0.08) !important;
+}
+html:not(.dark) body .u3 .xp5-seg button { color: #5E5E68 !important; }
+html:not(.dark) body .u3 .xp5-seg button.is-on {
+  background: #FFFFFF !important;
+  color: #111115 !important;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 21, 0.08) !important;
+}
+html:not(.dark) body .u3 .xp5-search {
+  background: #F0F1F4 !important;
+  color: #5E5E68 !important;
+  border: 0 !important;
+}
+html:not(.dark) body .u3 .xp5-search input { color: #111115 !important; }
+html:not(.dark) body .u3 .xp5-search input::placeholder {
+  color: #8A8A93 !important;
+  opacity: 1;
+  -webkit-text-fill-color: #8A8A93;
+}
+html:not(.dark) body .u3 .xp5-search-clear {
+  background: rgba(17, 17, 21, 0.06) !important;
+  color: #5E5E68 !important;
+}
+html:not(.dark) body .u3 .xp5-view { background: #F0F1F4 !important; }
+html:not(.dark) body .u3 .xp5-view button { color: #5E5E68 !important; }
+html:not(.dark) body .u3 .xp5-view button.is-on {
+  background: #FFFFFF !important;
+  color: #111115 !important;
+}
+html:not(.dark) body .u3 .xp5-chip {
+  background: #FFFFFF !important;
+  color: #111115 !important;
+  border: 1px solid rgba(17, 17, 21, 0.10) !important;
+}
+html:not(.dark) body .u3 .xp5-chip.is-on {
+  background: #FFFFFF !important;
+  border-color: #8A5CF0 !important;
+  color: #111115 !important;
+}
+html:not(.dark) body .u3 .xp5-card {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  color: #111115 !important;
+  border: 1px solid rgba(17, 17, 21, 0.08) !important;
+  box-shadow: 0 1px 2px rgba(17, 17, 21, 0.04) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html:not(.dark) body .u3 .xp5-card :is(strong, .xp5-card-price, .xp5-card-line .xp5-card-price) {
+  color: #111115 !important;
+}
+html:not(.dark) body .u3 .xp5-card :is(em, .xp5-card-role, .xp5-card-meta, .xp5-card-meta-line, .xp5-card-id em) {
+  color: #5E5E68 !important;
+}
+html:not(.dark) body .u3 .xp5-card .xp5-card-reserve {
+  background: #141420 !important;
+  color: #FFFFFF !important;
+}
+html:not(.dark) body .u3 .xp5-list {
+  background: #F5F6F8 !important;
+  background-image: none !important;
+  color: #111115 !important;
+  box-shadow: none !important;
+}
+html:not(.dark) body .u3 .xp5-listbar {
+  background: linear-gradient(to bottom, #F5F6F8 76%, rgba(245, 246, 248, 0)) !important;
+  box-shadow: none !important;
+}
+html:not(.dark) body .u3 .xp5-sort { background: #F0F1F4 !important; }
+html:not(.dark) body .u3 .xp5-sort button { color: #5E5E68 !important; }
+html:not(.dark) body .u3 .xp5-sort button.is-on {
+  background: #FFFFFF !important;
+  color: #111115 !important;
+}
+html:not(.dark) body .u3 .xp5-list-count { color: #5E5E68 !important; }
+html:not(.dark) body .u3 .xp5-filter-menu {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  color: #111115 !important;
+  border: 1px solid rgba(17, 17, 21, 0.08) !important;
+  box-shadow: 0 18px 40px rgba(17, 17, 21, 0.12) !important;
+}
+html:not(.dark) body .u3 .xp5-filter-menu.xp5-filter-inline { background: #F0F1F4 !important; box-shadow: none !important; }
+html:not(.dark) body .u3 .xp5-filter-menu-title { color: #5E5E68 !important; }
+html:not(.dark) body .u3 :is(.xp5-empty, .xp5-map-empty) {
+  border: 1px solid rgba(17, 17, 21, 0.08) !important;
+}
+html:not(.dark) body .u3 :is(.xp5-empty, .xp5-map-empty) button {
+  background: #F0F1F4 !important;
+  color: #111115 !important;
+}
+html:not(.dark) body .u3 :is(.xp5-empty, .xp5-map-empty) .xp5-empty-icon {
+  background: rgba(17, 17, 21, 0.05);
+  color: #5E5E68;
+}
+
+html:not(.dark) .u3 .u3-sheet:has(.hm-notif-list) { color: #111115; }
+
+/* Épingles : fond sombre dans les deux thèmes, prix et domaine en blanc. */
+.u3 .xp5-pin-price {
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14)), #1C1C25 !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
+.u3 .xp5-pin-domain {
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14)), #1C1C25 !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
