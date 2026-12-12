@@ -144,9 +144,9 @@ const CALM_PARTS = ['calm', 'sleep', 'energy']
   .filter((pillar): pillar is BalancePillar => Boolean(pillar))
 
 const INITIAL_JOURNAL: JournalEntry[] = [
-  { id: 'j1', date: 'Aujourd’hui', time: '07:40', kind: 'Humeur', domain: 'Réveil', value: 'Énergie 4/5', title: 'Réveil · énergie 4/5', note: 'Nuit correcte, envie de bouger.', coach: 'Camille Renard', origin: 'Manuelle' },
-  { id: 'j2', date: 'Aujourd’hui', time: '12:30', kind: 'Repas', domain: 'Nutrition', value: 'Déjeuner équilibré', title: 'Déjeuner · assiette équilibrée', note: 'Poulet, riz, légumes verts.', coach: 'Nora Benali', origin: 'Manuelle' },
-  { id: 'j3', date: 'Hier', time: '18:10', kind: 'Séance', domain: 'Mouvement', value: 'Marche · 32 min', title: 'Marche active · 32 min', note: 'Allure souple, souffle régulier.', origin: 'Manuelle' },
+  { id: 'j2', date: 'Aujourd’hui', time: '12:30', kind: 'Repas', domain: 'Nutrition', value: 'Déjeuner', title: 'Nutrition · Déjeuner', note: 'Poulet, riz, légumes verts.', coach: 'Nora Benali', origin: 'Manuelle' },
+  { id: 'j3', date: 'Aujourd’hui', time: '18:05', kind: 'Séance', domain: 'Marche', value: '32 min', title: 'Marche · 32 min', note: 'Allure souple, souffle régulier.', origin: 'Manuelle' },
+  { id: 'j1', date: 'Hier', time: '07:40', kind: 'Humeur', domain: 'Réveil', value: 'Énergie 4/5', title: 'Réveil · Énergie 4/5', note: 'Nuit correcte, envie de bouger.', coach: 'Camille Renard', origin: 'Manuelle' },
 ]
 
 function radarAxes(mealAdded: boolean): RadarAxis[] {
@@ -312,6 +312,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
   const [domainOpen, setDomainOpen] = useState<HomeDomainKey | null>(null)
   const [balanceOpen, setBalanceOpen] = useState<BalancePillar | null>(null)
   const [journal, setJournal] = useState<JournalEntry[]>(INITIAL_JOURNAL)
+  const [evolutionSummaries, setEvolutionSummaries] = useState<EvolutionDomain[]>(EVOLUTION_DOMAINS)
   const [cameraOpen, setCameraOpen] = useState(false)
   const [capturePhoto, setCapturePhoto] = useState<string | null>(null)
   const [mealPhoto, setMealPhoto] = useState<string | null>(null)
@@ -419,25 +420,29 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     setMealOpen(false)
   }
 
+  /* Le carnet et les cartes de domaine avancent ensemble :
+     une seule saisie met à jour les deux. */
+  const appendJournal = (entry: JournalEntry) => {
+    setJournal(prev => [entry, ...prev])
+    setEvolutionSummaries(prev => applyJournalToEvolution(prev, entry))
+  }
+
   const addMeal = (kcal: number) => {
     haptic('light')
     setMealAdded(true)
     setMealOpen(false)
     setMetricOpen(null)
-    setJournal(prev => [
-      {
-        id: `j-meal-${Date.now()}`,
-        date: 'Aujourd’hui',
-        time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
-        kind: 'Repas',
-        title: 'Déjeuner · assiette analysée par EVA',
-        note: `${kcal} kcal · 38 g de protéines · 9 g de fibres.`,
-        photo: mealPhoto ?? undefined,
-        coach: 'Nora Benali',
-        origin: 'EVA',
-      },
-      ...prev,
-    ])
+    appendJournal({
+      id: `j-meal-${Date.now()}`,
+      date: 'Aujourd’hui',
+      time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      kind: 'Repas',
+      title: 'Déjeuner · assiette analysée par EVA',
+      note: `${kcal} kcal · 38 g de protéines · 9 g de fibres.`,
+      photo: mealPhoto ?? undefined,
+      coach: 'Nora Benali',
+      origin: 'EVA',
+    })
     setNotice('Repas ajouté. Votre équilibre est à jour.')
     setCoacheeShares(prev => prev.map(share => ({
       ...share,
@@ -472,20 +477,17 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
 
   const pushJournal = (kind: JournalEntry['kind'], title: string, note?: string, origin?: string) => {
     const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-    setJournal(prev => [
-      {
-        id: `j-${Date.now()}`,
-        date: 'Aujourd’hui',
-        time,
-        kind,
-        title,
-        note,
-        photo: kind === 'Transformation' ? capturePhoto ?? undefined : undefined,
-        coach: kind === 'Repas' ? 'Nora Benali' : kind === 'Humeur' ? 'Camille Renard' : '',
-        origin: origin ?? (kind === 'Transformation' ? 'Photo' : 'Manuelle'),
-      },
-      ...prev,
-    ])
+    appendJournal({
+      id: `j-${Date.now()}`,
+      date: 'Aujourd’hui',
+      time,
+      kind,
+      title,
+      note,
+      photo: kind === 'Transformation' ? capturePhoto ?? undefined : undefined,
+      coach: kind === 'Repas' ? 'Nora Benali' : kind === 'Humeur' ? 'Camille Renard' : '',
+      origin: origin ?? (kind === 'Transformation' ? 'Photo' : 'Manuelle'),
+    })
   }
 
   const finishCapture = (kind: JournalEntry['kind'], title?: string, note?: string) => {
@@ -599,11 +601,9 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           name={displayName}
           sessionBooking={sessionBooking}
           sessionCoach={sessionCoach}
-          entries={journal}
           hasCoach={followedCoachIds.length > 0 || Boolean(sessionBooking)}
           onExplore={() => { haptic('light'); setStep('explorer') }}
           onJoinCall={() => { haptic('light'); setSessionOpen(false); setCallOpen(true) }}
-          onOpenEvolution={() => { haptic('light'); setStep('carnet') }}
           onMessages={() => { haptic('light'); setStep('messages') }}
         />
       )}
@@ -613,8 +613,8 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           entries={journal}
           coachIds={followedCoachIds}
           domains={domains}
+          summaries={evolutionSummaries}
           onSetDomains={setDomains}
-          onOpenDomain={key => setDomainOpen(key)}
           onOpenJournal={() => { haptic('light'); setStep('journal') }}
           onExplore={() => { haptic('light'); setStep('explorer') }}
         />
@@ -623,7 +623,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
       {step === 'journal' && (
         <EvolutionJournal
           entries={journal}
-          onAdd={e => setJournal(prev => [e, ...prev])}
+          onAdd={appendJournal}
           onBack={() => { haptic('light'); setStep('carnet') }}
         />
       )}
@@ -1150,50 +1150,18 @@ function localIsoDate() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-function prefersReducedMotion() {
-  if (typeof window === 'undefined') return false
-  const query = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-  return query ? query.matches : false
-}
-
-function useCountUp(target: number, duration = 300) {
-  const [value, setValue] = useState(() => prefersReducedMotion() ? target : 0)
-
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      setValue(target)
-      return
-    }
-    let frame = 0
-    const start = performance.now()
-    setValue(0)
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration)
-      setValue(Math.round(target * (1 - Math.pow(1 - progress, 3))))
-      if (progress < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [target, duration])
-
-  return value
-}
-
 function Home({
-  name, sessionBooking, sessionCoach, entries, hasCoach, onExplore, onJoinCall, onOpenEvolution, onMessages,
+  name, sessionBooking, sessionCoach, hasCoach, onExplore, onJoinCall, onMessages,
 }: {
   name: string
   sessionBooking: CoacheeBooking | null
   sessionCoach: U3Coach | null
-  entries: JournalEntry[]
   hasCoach: boolean
   onExplore: () => void
   onJoinCall: () => void
-  onOpenEvolution: () => void
   onMessages: () => void
 }) {
   const scroll = useTabScroll('home')
-  const activityValue = useCountUp(3000)
   const displayFirst = name === 'Nadila' ? 'Nana' : name
   const quote = HM_QUOTES[dailyQuoteIndex(HM_QUOTES.length)]
   const rawDate = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -1206,7 +1174,6 @@ function Home({
     { id: 'n3', title: 'Nouvelle synthèse', body: 'Votre semaine est prête à être relue.', time: 'hier', icon: 'activity' },
   ]
   const isToday = sessionBooking ? sessionBooking.date === localIsoDate() : false
-  const dayProgress = Math.round(((new Date().getHours() + 1) / 24) * 100)
 
   useEffect(() => {
     const el = scroll.ref.current
@@ -1350,53 +1317,7 @@ function Home({
 
         {hasCoach ? sessionCard : testimonialBlock}
 
-        <section className="hm-day" aria-label="Votre journée">
-          <div className="hm-day-head">
-            <span className="hm-eyebrow">AUJOURD’HUI</span>
-            <span className="hm-day-note">Objectif 8 000 pas</span>
-          </div>
-          <p className="hm-day-value">{activityValue.toLocaleString('fr-FR')} <em>pas</em></p>
-          <p className="hm-day-state">En dessous de votre objectif du jour.</p>
-          <div className="hm-day-band" aria-hidden="true">
-            <i style={{ width: dayProgress + '%' }} />
-            <span className="hm-day-now" style={{ left: dayProgress + '%' }} />
-          </div>
-          <div className="hm-day-ticks" aria-hidden="true">
-            <span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span>
-          </div>
-          <div className="hm-day-cards">
-            <article className="hm-day-card">
-              <span>Sommeil total</span>
-              <strong>7,4 <em>h</em></strong>
-            </article>
-            <article className="hm-day-card">
-              <span>Fréquence cardiaque</span>
-              <strong>83 <em>bpm</em></strong>
-            </article>
-          </div>
-        </section>
-
         {hasCoach && testimonialBlock}
-
-        <section className="hm-carnet" aria-label="Carnet d’évolution">
-          <button type="button" className="hm-carnet-head" onClick={onOpenEvolution}>
-            <span className="hm-eyebrow">CARNET</span>
-            <span className="hm-carnet-link">Voir Évolution <U3Arrow size={11} /></span>
-          </button>
-          <div className="hm-carnet-list">
-            {entries.slice(0, 3).map(entry => (
-              <button key={entry.id} type="button" className="hm-carnet-row" onClick={onOpenEvolution}>
-                <span className="hm-carnet-date">{entry.date}</span>
-                <span className="hm-carnet-copy">
-                  <strong>{entry.domain && entry.value ? `${entry.domain} · ${entry.value}` : entry.title}</strong>
-                  <em>{entryOrigin(entry)}</em>
-                </span>
-                <U3Arrow size={11} />
-              </button>
-            ))}
-            {entries.length === 0 && <p className="hm-carnet-empty">Votre première entrée apparaîtra ici.</p>}
-          </div>
-        </section>
       </main>
 
       {notificationsOpen && (
@@ -1455,75 +1376,102 @@ function RingGauge({ value, unit = '/100', display }: { value: number; unit?: st
    2b · CARNET & PROFIL
    ============================================================ */
 
-type EvReadout = {
-  key: HomeDomainKey
+/* La page Évolution résume les quatre domaines dans un seul jeu de valeurs.
+   Les anneaux, le centre et les cartes lisent tous cette liste. */
+type EvolutionDomain = {
+  id: V3Domain
   label: string
-  icon: string
+  radius: number
+  percent: number
   value: string
   unit?: string
-  mode: 'ring' | 'hypno' | 'zones' | 'curve' | 'dots'
-  modeLabel: string
+  truth: string
+  count: number
 }
 
-const EV_READOUTS: EvReadout[] = [
-  { key: 'nutrition', label: 'Nutrition', icon: 'utensils', value: '1 040', unit: 'kcal', mode: 'ring', modeLabel: 'Anneau de calories' },
-  { key: 'sleep', label: 'Sommeil', icon: 'moon', value: '7 h 12', mode: 'hypno', modeLabel: 'Hypnogramme de la nuit' },
-  { key: 'running', label: 'Sport', icon: 'dumbbell', value: '42', unit: 'min', mode: 'zones', modeLabel: 'Zones cardiaques' },
-  { key: 'weight', label: 'Poids & corps', icon: 'scale', value: '72,4', unit: 'kg', mode: 'curve', modeLabel: 'Courbe lissée du poids' },
-  { key: 'development', label: 'Habitudes', icon: 'target', value: '4', unit: '/5', mode: 'dots', modeLabel: 'Jours notés cette semaine' },
+const evolutionTruth = (count: number) => `${count} ${count > 1 ? 'entrées' : 'entrée'} aujourd’hui`
+
+const EVOLUTION_DOMAINS: EvolutionDomain[] = [
+  { id: 'sport', label: DOMAIN_LABEL.sport, radius: 104, percent: 86, value: '42', unit: 'min', truth: evolutionTruth(2), count: 2 },
+  { id: 'nutrition', label: DOMAIN_LABEL.nutrition, radius: 84, percent: 98, value: '3', unit: 'repas', truth: evolutionTruth(3), count: 3 },
+  { id: 'bien-etre', label: DOMAIN_LABEL['bien-etre'], radius: 64, percent: 72, value: '7', unit: 'h 12', truth: evolutionTruth(1), count: 1 },
+  { id: 'developpement', label: DOMAIN_LABEL.developpement, radius: 44, percent: 0, value: '—', truth: 'Rien depuis 5 jours', count: 0 },
 ]
 
-function DomainMode({ mode }: { mode: EvReadout['mode'] }) {
-  return (
-    <span className="ev-mode" aria-hidden="true">
-      {mode === 'ring' && (
-        <svg viewBox="0 0 48 28">
-          <circle className="ev-mode-track" cx="24" cy="14" r="10" />
-          <circle className="ev-mode-value" cx="24" cy="14" r="10" strokeDasharray="42 63" transform="rotate(-90 24 14)" />
-        </svg>
-      )}
-      {mode === 'hypno' && (
-        <svg viewBox="0 0 48 28">
-          <polyline className="ev-mode-line" points="1,7 6,7 8,17 12,17 14,4 18,4 21,21 25,21 28,10 32,10 35,19 39,19 42,8 47,8" />
-        </svg>
-      )}
-      {mode === 'zones' && (
-        <svg viewBox="0 0 48 28">
-          {[34, 28, 21, 14, 7].map((width, index) => (
-            <rect key={width} className="ev-mode-fill" x="1" y={2 + index * 5} width={width} height="3" rx="1.5" opacity={1 - index * 0.15} />
-          ))}
-        </svg>
-      )}
-      {mode === 'curve' && (
-        <svg viewBox="0 0 48 28">
-          <path className="ev-mode-line" d="M1 22 C7 22 8 18 14 18 S21 14 27 12 S35 10 41 7 S46 5 47 4" />
-        </svg>
-      )}
-      {mode === 'dots' && (
-        <svg viewBox="0 0 48 28">
-          {Array.from({ length: 7 }, (_, index) => (
-            <circle key={index} className="ev-mode-fill" cx={4 + index * 6.6} cy="14" r="2" opacity={index < 4 ? 1 : 0.25} />
-          ))}
-        </svg>
-      )}
-    </span>
-  )
+const EVOLUTION_RING_CENTER = 115
+
+/* Un seul arc continu par anneau, du haut (12 h) dans le sens horaire. */
+function evolutionArc(percent: number, radius: number): string {
+  if (percent <= 0) return ''
+  const fraction = Math.min(percent, 100) / 100
+  const end = 360 * fraction - 0.6
+  const point = (angle: number) => {
+    const radians = ((angle - 90) * Math.PI) / 180
+    return [
+      EVOLUTION_RING_CENTER + radius * Math.cos(radians),
+      EVOLUTION_RING_CENTER + radius * Math.sin(radians),
+    ]
+  }
+  const [x1, y1] = point(0)
+  const [x2, y2] = point(end)
+  return `M ${x1} ${y1} A ${radius} ${radius} 0 ${end > 180 ? 1 : 0} 1 ${x2} ${y2}`
 }
 
-const readout = (key: HomeDomainKey): EvReadout => EV_READOUTS.find(item => item.key === key) ?? EV_READOUTS[0]
-
-const DOMAIN_READOUT: Record<V3Domain, EvReadout> = {
-  sport: readout('running'),
-  nutrition: readout('nutrition'),
-  'bien-etre': readout('sleep'),
-  developpement: readout('development'),
+function evolutionDomainForEntry(entry: JournalEntry): V3Domain | null {
+  if (entry.kind === 'Repas') return 'nutrition'
+  if (entry.kind === 'Séance') return 'sport'
+  if (entry.kind === 'Habitude') return 'developpement'
+  if (entry.kind === 'Humeur') return 'bien-etre'
+  const source = `${entry.domain ?? ''} ${entry.title}`.toLowerCase()
+  if (/nutrition|repas|déjeuner|dîner|petit-déj/.test(source)) return 'nutrition'
+  if (/mouvement|marche|sport|séance|course|natation|renforcement/.test(source)) return 'sport'
+  if (/développement|habitude|objectif|confiance/.test(source)) return 'developpement'
+  if (/sommeil|réveil|humeur|bien|stress|calme|énergie/.test(source)) return 'bien-etre'
+  return null
 }
 
-const DOMAIN_HOME_KEY: Record<V3Domain, HomeDomainKey> = {
-  sport: 'running',
-  nutrition: 'nutrition',
-  'bien-etre': 'sleep',
-  developpement: 'development',
+function entryMinutes(entry: JournalEntry): number | null {
+  const match = `${entry.value ?? ''} ${entry.title}`.match(/(\d{1,3})\s*min\b/i)
+  if (!match) return null
+  const minutes = Number(match[1])
+  return Number.isFinite(minutes) && minutes > 0 ? minutes : null
+}
+
+function entrySleep(entry: JournalEntry): { hours: number; minutes: number } | null {
+  const match = `${entry.value ?? ''} ${entry.title}`.match(/(\d{1,2})\s*h\s*(\d{1,2})\b/i)
+  if (!match) return null
+  const hours = Number(match[1])
+  const minutes = Number(match[2])
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes) || minutes > 59) return null
+  return { hours, minutes }
+}
+
+/* Une entrée ajoutée au carnet met à jour la carte du même domaine. */
+function applyJournalToEvolution(summaries: EvolutionDomain[], entry: JournalEntry): EvolutionDomain[] {
+  const target = evolutionDomainForEntry(entry)
+  if (!target) return summaries
+  return summaries.map(summary => {
+    if (summary.id !== target) return summary
+    const count = summary.count + 1
+    const truth = evolutionTruth(count)
+    if (target === 'sport') {
+      const minutes = entryMinutes(entry)
+      const current = Number.parseInt(summary.value, 10)
+      const total = minutes && Number.isFinite(current) ? current + minutes : current
+      return { ...summary, value: String(total), unit: 'min', count, truth }
+    }
+    if (target === 'nutrition') {
+      return { ...summary, value: String(count), unit: 'repas', count, truth }
+    }
+    if (target === 'bien-etre') {
+      const sleep = entrySleep(entry)
+      if (sleep) {
+        return { ...summary, value: String(sleep.hours), unit: `h ${String(sleep.minutes).padStart(2, '0')}`, count, truth }
+      }
+      return { ...summary, count, truth }
+    }
+    return { ...summary, value: String(count), unit: count > 1 ? 'habitudes' : 'habitude', count, truth }
+  })
 }
 
 function coachV3Domains(coach: Coach): V3Domain[] {
@@ -1567,144 +1515,227 @@ function entryOrigin(entry: JournalEntry): string {
   return 'Manuelle'
 }
 
-function Carnet({ entries, coachIds, domains, onSetDomains, onOpenDomain, onOpenJournal, onExplore }: {
+function Carnet({ entries, coachIds, domains, summaries, onSetDomains, onOpenJournal, onExplore }: {
   entries: JournalEntry[]
   coachIds: string[]
   domains: V3Domain[]
+  summaries: EvolutionDomain[]
   onSetDomains: (ids: V3Domain[]) => void
-  onOpenDomain: (key: HomeDomainKey) => void
   onOpenJournal: () => void
   onExplore: () => void
 }) {
-  const [selectedCoachId, setSelectedCoachId] = useState<string | null>(null)
+  const [selected, setSelected] = useState<V3Domain | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const scroll = useTabScroll('carnet')
-  const followedCoaches = COACHES.filter(c => coachIds.includes(c.id))
-  const activeDomains: V3Domain[] = domains
-  const visibleDomains = DOMAINS.filter(d => activeDomains.includes(d.id))
-  const selectedCoach = followedCoaches.find(c => c.id === selectedCoachId) ?? null
-  const selectedCoachDomains = selectedCoach ? coachV3Domains(selectedCoach) : null
+  const followedCoaches = coachIds
+    .map(id => COACH_BY_ID.get(id))
+    .filter((coach): coach is Coach => Boolean(coach))
   const latest = entries.slice(0, 3)
-  const toggleVisibleDomain = (id: V3Domain) => {
-    const next = activeDomains.includes(id) ? activeDomains.filter(x => x !== id) : [...activeDomains, id]
-    onSetDomains(next)
+  const visibleDomains = summaries.filter(summary => domains.includes(summary.id))
+  const selectedDomain = visibleDomains.find(domain => domain.id === selected) ?? null
+
+  /* Un domaine retiré ne peut pas rester sélectionné. */
+  useEffect(() => {
+    if (selected && !domains.includes(selected)) setSelected(null)
+  }, [domains, selected])
+
+  const toggleDomain = (id: V3Domain) => {
+    haptic('select')
+    setSelected(current => (current === id ? null : id))
   }
+  const domainCoach = (id: V3Domain) => followedCoaches.find(coach => coachV3Domains(coach).includes(id)) ?? null
 
   return (
-    <div className="u3-screen u3-carnet">
-      <span className="u3-halo" aria-hidden />
-      <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll">
-        <header className="u3-page-head ev-carnet-head">
-          <div>
-            <span className="u3-eyebrow">VOTRE HISTOIRE</span>
-            <h1>Évolution.</h1>
-          </div>
+    <div className="u3-screen u3-carnet u3-evolution" onClick={() => setSelected(null)}>
+      <span className="ev2-blob is-a" aria-hidden />
+      <span className="ev2-blob is-b" aria-hidden />
+
+      <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page u3-carnet-scroll ev2-scroll">
+        <header className="ev2-head">
+          <h1>Évolution</h1>
+          <span>Cette semaine</span>
         </header>
 
-        <section aria-label="Coachs suivis">
-          <span className="u3-eyebrow">COACHS SUIVIS</span>
-          {followedCoaches.length > 0 ? (
-            <div className="ev-coach-head">
-              <div className="v4-coach-filter">
-                {followedCoaches.map(c => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={'v4-coach-chip' + (selectedCoachId === c.id ? ' is-on' : '')}
-                    onClick={() => { haptic('select'); setSelectedCoachId(selectedCoachId === c.id ? null : c.id) }}
-                    aria-pressed={selectedCoachId === c.id}
-                    aria-label={`${c.name}${selectedCoachId === c.id ? ' · sélectionné' : ''}`}
-                  >
-                    <span><img src={c.photo} alt="" /></span>
-                    <em>{firstName(c.name)}</em>
-                  </button>
-                ))}
-              </div>
-              <p className="ev-coach-note">
-                {selectedCoach
-                  ? `${firstName(selectedCoach.name)} sélectionné · domaines non associés estompés`
-                  : 'Sélectionnez un coach pour estomper les domaines non associés.'}
-              </p>
+        <div className="ev2-coaches" aria-label="Coachs suivis">
+          {followedCoaches.slice(0, 4).map(coach => (
+            <div className="ev2-coach" key={coach.id}>
+              <span className="ev2-coach-face"><img src={coach.photo} alt="" /></span>
+              <span className="ev2-coach-name">{firstName(coach.name)}</span>
             </div>
-          ) : (
-            <div className="ev-coach-empty-state">
-              <span className="ev-coach-empty-icon"><Icon name="user" size={16} /></span>
-              <div className="ev-coach-empty-copy">
-                <strong>Aucun coach suivi</strong>
-                <p>Choisissez un coach quand vous le souhaitez.</p>
-              </div>
-              <button type="button" className="ev-coach-empty-btn" onClick={onExplore}>
-                <Icon name="compass" size={14} /> Trouver un coach
-              </button>
-            </div>
-          )}
-        </section>
+          ))}
+          <button
+            type="button"
+            className="ev2-coach ev2-coach-add"
+            onClick={event => { event.stopPropagation(); onExplore() }}
+            aria-label="Ajouter un coach"
+          >
+            <span className="ev2-coach-plus">+</span>
+            <span className="ev2-coach-name">Ajouter</span>
+          </button>
+        </div>
 
-        <section className="ev-domain-block" aria-label="Domaines suivis">
-          <div className="u3-section-head u3-section-head-tight">
-            <span className="u3-eyebrow">VOS DOMAINES</span>
-            <span className="u3-journal-count">{visibleDomains.length}</span>
-          </div>
-          {visibleDomains.length === 0 && (
-            <p className="u3-soft-note ev-coach-empty">Aucun domaine suivi pour l’instant. Ajoutez-en un ci-dessous.</p>
-          )}
-          <div className="ev-domain-grid">
-            {visibleDomains.map(domain => {
-              const readout = DOMAIN_READOUT[domain.id]
-              const dimmed = selectedCoachDomains ? !selectedCoachDomains.includes(domain.id) : false
-              return (
-                <button
-                  key={domain.id}
-                  type="button"
-                  className={'ev-domain-tile' + (dimmed ? ' is-dim' : '')}
-                  onClick={() => onOpenDomain(DOMAIN_HOME_KEY[domain.id])}
-                  aria-label={`${domain.label} : ${readout.value}${readout.unit ? ` ${readout.unit}` : ''}. ${readout.modeLabel}. Ouvrir le détail.`}
+        <div className="ev2-ring-wrap">
+          <svg className="ev2-rings" width="230" height="230" viewBox="0 0 230 230" aria-hidden="true">
+            <defs>
+              {visibleDomains.flatMap(domain => [
+                <linearGradient
+                  key={`ev2-light-${domain.id}`}
+                  id={`ev2-light-${domain.id}`}
+                  gradientUnits="userSpaceOnUse"
+                  x1={EVOLUTION_RING_CENTER - domain.radius}
+                  y1={EVOLUTION_RING_CENTER + domain.radius}
+                  x2={EVOLUTION_RING_CENTER + domain.radius}
+                  y2={EVOLUTION_RING_CENTER - domain.radius}
                 >
-                  <span className="ev-domain-tile-head"><Icon name={readout.icon} size={13} /> {domain.label}</span>
-                  <span className="ev-domain-tile-value">{readout.value}{readout.unit && <em>{readout.unit}</em>}</span>
-                  <DomainMode mode={readout.mode} />
-                </button>
+                  <stop offset="0%" stopColor="var(--evo-tagline-a)" />
+                  <stop offset="52%" stopColor="var(--evo-tagline-b)" />
+                  <stop offset="100%" stopColor="var(--evo-tagline-c)" />
+                </linearGradient>,
+                <linearGradient
+                  key={`ev2-dark-${domain.id}`}
+                  id={`ev2-dark-${domain.id}`}
+                  gradientUnits="userSpaceOnUse"
+                  x1={EVOLUTION_RING_CENTER - domain.radius}
+                  y1={EVOLUTION_RING_CENTER + domain.radius}
+                  x2={EVOLUTION_RING_CENTER + domain.radius}
+                  y2={EVOLUTION_RING_CENTER - domain.radius}
+                >
+                  <stop offset="0%" stopColor="var(--evo-tagline-a)" />
+                  <stop offset="50%" stopColor="var(--evo-tagline-b)" />
+                  <stop offset="100%" stopColor="var(--evo-tagline-c)" />
+                </linearGradient>,
+              ])}
+            </defs>
+            {visibleDomains.map(domain => {
+              const dimmed = selected !== null && selected !== domain.id
+              return (
+                <g
+                  key={domain.id}
+                  className={'ev2-ring' + (selected === domain.id ? ' is-focus' : '') + (dimmed ? ' is-dim' : '')}
+                  onClick={event => { event.stopPropagation(); toggleDomain(domain.id) }}
+                >
+                  <circle className="ev2-ring-track" cx={EVOLUTION_RING_CENTER} cy={EVOLUTION_RING_CENTER} r={domain.radius} fill="none" strokeWidth="9" />
+                  {domain.percent > 0 && (
+                    <>
+                      <path
+                        className="ev2-ring-arc is-light"
+                        d={evolutionArc(domain.percent, domain.radius)}
+                        fill="none"
+                        stroke={`url(#ev2-light-${domain.id})`}
+                        strokeWidth="9"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        className="ev2-ring-arc is-dark"
+                        d={evolutionArc(domain.percent, domain.radius)}
+                        fill="none"
+                        stroke={`url(#ev2-dark-${domain.id})`}
+                        strokeWidth="9"
+                        strokeLinecap="round"
+                      />
+                    </>
+                  )}
+                  <circle className="ev2-ring-hit" cx={EVOLUTION_RING_CENTER} cy={EVOLUTION_RING_CENTER} r={domain.radius} fill="none" stroke="transparent" strokeWidth="18" />
+                </g>
               )
             })}
-            <button type="button" className="ev-add-domain" onClick={() => setAddOpen(true)}>
-              <Icon name="plus" size={14} /> Ajouter un domaine
-            </button>
+          </svg>
+
+          {visibleDomains.length === 0 && <p className="ev2-empty">Aucun domaine suivi.</p>}
+
+          <div className={'ev2-center' + (selectedDomain ? ' is-on' : '')} role="status" aria-live="polite">
+            <span className="ev2-center-dot" aria-hidden />
+            <span className="ev2-center-read">
+              {selectedDomain && (
+                <>
+                  <b>
+                    {selectedDomain.value}
+                    {selectedDomain.unit && <i>{selectedDomain.unit}</i>}
+                  </b>
+                  <span>
+                    {selectedDomain.label.toUpperCase()} · {selectedDomain.count}{' '}
+                    {selectedDomain.count > 1 ? 'ENTREES' : 'ENTREE'}
+                  </span>
+                </>
+              )}
+            </span>
           </div>
-        </section>
+        </div>
 
-        <div className="u3-privacy-line"><Icon name="lock" size={12} /> Privé par défaut · votre coach ne voit que ce que vous partagez</div>
+        <div className="ev2-grid">
+          {visibleDomains.map(domain => {
+            const coach = domainCoach(domain.id)
+            const isSelected = selected === domain.id
+            const muted = selected ? !isSelected : domain.id === 'developpement'
+            return (
+              <button
+                key={domain.id}
+                type="button"
+                className={'ev2-card is-' + domain.id + (isSelected ? ' is-on' : '') + (muted ? ' is-muted' : '')}
+                aria-pressed={isSelected}
+                aria-label={`${domain.label} : ${domain.value}${domain.unit ? ` ${domain.unit}` : ''}. ${domain.truth}.`}
+                onClick={event => { event.stopPropagation(); toggleDomain(domain.id) }}
+              >
+                <span className="ev2-card-head">
+                  <i className="ev2-chip" aria-hidden />
+                  <span className="ev2-card-name">{domain.label}</span>
+                  <span className={'ev2-card-avatar' + (coach ? '' : ' is-empty')} aria-hidden>
+                    {coach && <img src={coach.photo} alt="" />}
+                  </span>
+                </span>
+                <span className="ev2-card-value">
+                  {domain.value}
+                  {domain.unit && <em>{domain.unit}</em>}
+                </span>
+                <span className="ev2-card-truth">{domain.truth}</span>
+              </button>
+            )
+          })}
+        </div>
 
-        <section className="ev-book" aria-label="Carnet d’évolution">
-          <button type="button" className="ev-book-head" onClick={onOpenJournal}>
+        <section className="ev2-book" aria-label="Carnet d’évolution">
+          <button
+            type="button"
+            className="ev2-book-head"
+            onClick={event => { event.stopPropagation(); onOpenJournal() }}
+          >
             <strong>Carnet d’évolution</strong>
-            <U3Arrow size={13} />
+            <span>Tout voir <span aria-hidden>→</span></span>
           </button>
-          <div className="hm-evolution-list">
+          <div className="ev2-book-list">
             {latest.map(entry => (
               <button
                 key={entry.id}
                 type="button"
-                className="hm-evolution-row"
-                onClick={onOpenJournal}
-                aria-label={`${entry.date} · ${entry.domain ?? entry.kind} : ${entry.value ?? entry.title}`}
+                className="ev2-book-row"
+                onClick={event => { event.stopPropagation(); onOpenJournal() }}
+                aria-label={`${entry.date} · ${entry.domain ?? entry.kind} : ${entry.value ?? entry.title}. Voir le carnet.`}
               >
-                <span className="hm-evolution-date">{entry.date}<em>{entry.time}</em></span>
-                <span className="hm-evolution-copy">
-                  <strong>{entry.domain && entry.value ? `${entry.domain} · ${entry.value}` : entry.title}</strong>
-                  <em>{entryOrigin(entry)}</em>
-                </span>
-                <U3Arrow size={11} />
+                <span className="ev2-book-date">{entry.date}</span>
+                <span className="ev2-book-label">{entry.domain && entry.value ? `${entry.domain} · ${entry.value}` : entry.title}</span>
+                <span className="ev2-book-time">{entry.time}</span>
               </button>
             ))}
-            {latest.length === 0 && <p className="hm-evolution-empty">Votre première entrée apparaîtra ici.</p>}
+            {latest.length === 0 && <p className="ev2-book-empty">Votre première entrée apparaîtra ici.</p>}
           </div>
         </section>
+
+        <button
+          type="button"
+          className="ev2-add-domain"
+          onClick={event => { event.stopPropagation(); setAddOpen(true) }}
+        >
+          <span aria-hidden>+</span> Ajouter un domaine
+        </button>
       </main>
 
       {addOpen && (
         <DomainPickerSheet
-          active={activeDomains}
-          onToggle={toggleVisibleDomain}
+          active={domains}
+          onToggle={id => {
+            const next = domains.includes(id) ? domains.filter(item => item !== id) : [...domains, id]
+            onSetDomains(next)
+          }}
           onClose={() => setAddOpen(false)}
         />
       )}
