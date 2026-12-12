@@ -705,6 +705,8 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     setUnreadThreads(prev => prev.filter(id => id !== coachId))
   }
 
+  const markAllThreadsRead = () => setUnreadThreads([])
+
   const openNotification = (notification: { id: string; target: string }) => {
     haptic('light')
     setReadNotifications(prev => prev.includes(notification.id) ? prev : [...prev, notification.id])
@@ -765,6 +767,8 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           sessionCoach={homeCoach}
           notifications={homeNotifications}
           unreadCount={unreadCount}
+          entries={journal}
+          onOpenJournal={() => { haptic('light'); setStep('journal') }}
           onNotification={openNotification}
           onReadAll={readAllNotifications}
           onJoinCall={() => { haptic('light'); setSessionOpen(false); setCallCoach(homeCoach); setCallOpen(true) }}
@@ -841,7 +845,20 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
           initialThread={messagesInitial}
           unreadThreads={unreadThreads}
           onThreadRead={markThreadRead}
+          onReadAll={markAllThreadsRead}
           onSend={text => setSentMessages(prev => [...prev, { id: `m-${Date.now()}`, text, time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) }])}
+          onOpenCoach={c => {
+            const full = U3_COACHES.find(item => item.id === c.id)
+            if (!full) return
+            setMessagesInitial(null)
+            openCoach(full)
+          }}
+          onCall={c => {
+            const full = U3_COACHES.find(item => item.id === c.id)
+            if (!full) return
+            setCallCoach(full)
+            setCallOpen(true)
+          }}
         />
       )}
 
@@ -907,6 +924,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
             setSlot(pickedSlot ?? null)
             setStep('booking')
           }}
+          onMessage={() => { setMessagesInitial(coach.id); setStep('messages') }}
         />
       )}
 
@@ -1382,19 +1400,21 @@ function TestimonialCard({ quote, name, domain, photo, duration, onPlay }: {
 type HomeNotification = { id: string; title: string; body: string; time: string; icon: string; target: string; unread: boolean }
 
 function Home({
-  name, sessionBooking, sessionCoach, notifications, unreadCount,
-  onNotification, onReadAll, onJoinCall, onOpenSession, onMessages,
+  name, sessionBooking, sessionCoach, notifications, unreadCount, entries,
+  onNotification, onReadAll, onJoinCall, onOpenSession, onMessages, onOpenJournal,
 }: {
   name: string
   sessionBooking: CoacheeBookingRecord | null
   sessionCoach: U3Coach | null
   notifications: HomeNotification[]
   unreadCount: number
+  entries: JournalEntry[]
   onNotification: (notification: HomeNotification) => void
   onReadAll: () => void
   onJoinCall: () => void
   onOpenSession: () => void
   onMessages: () => void
+  onOpenJournal: () => void
 }) {
   const scroll = useTabScroll('home')
   const displayFirst = name === 'Nadila' ? 'Nana' : name
@@ -1508,6 +1528,27 @@ function Home({
     </section>
   )
 
+  /* Carnet compact : les deux dernières entrées, puis le carnet complet. */
+  const journalBlock = (
+    <section className="hm-journal-block" aria-label="Carnet d’évolution">
+      <div className="hm-block-head">
+        <span className="hm-eyebrow">CARNET D’ÉVOLUTION</span>
+        <button type="button" className="hm-journal-all" onClick={onOpenJournal}>Tout voir</button>
+      </div>
+      <div className="hm-journal-card">
+        {entries.slice(0, 2).map(entry => (
+          <button type="button" className="hm-journal-row" key={entry.id} onClick={onOpenJournal}>
+            <span className="hm-journal-date">{entry.date.toUpperCase()}</span>
+            <span className="hm-journal-copy">
+              <strong>{entry.note ?? entry.title}</strong>
+              <em>{entry.domain ?? entry.kind} · {entry.kind}</em>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+
   return (
     <div className="u3-screen u3-home hm-home">
       <main ref={scroll.ref} onScroll={scroll.onScroll} className="u3-scroll u3-page hm-scroll">
@@ -1547,6 +1588,8 @@ function Home({
         {sessionCard}
 
         {testimonialBlock}
+
+        {journalBlock}
       </main>
 
       {notificationsOpen && (
@@ -3088,16 +3131,21 @@ function bookingPreview(booking: CoacheeBookingRecord) {
   return `Séance réservée · ${day.toLowerCase()} ${booking.time}`
 }
 
-function MessagesScreen({ bookings, sent, initialThread, unreadThreads, onThreadRead, onSend }: {
+function MessagesScreen({ bookings, sent, initialThread, unreadThreads, onThreadRead, onReadAll, onSend, onOpenCoach, onCall }: {
   bookings: CoacheeBookingRecord[]
   sent: { id: string; text: string; time: string }[]
   initialThread: string | null
   unreadThreads: string[]
   onThreadRead: (coachId: string) => void
+  onReadAll: () => void
   onSend: (text: string) => void
+  onOpenCoach: (coach: Coach) => void
+  onCall: (coach: Coach) => void
 }) {
   const scroll = useTabScroll('messages')
   const [draft, setDraft] = useState('')
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const [activeId, setActiveId] = useState<string | null>(initialThread)
   const camille = COACH_BY_ID.get('camille') ?? null
   const marc = COACH_BY_ID.get('marc') ?? null
@@ -3162,6 +3210,11 @@ function MessagesScreen({ bookings, sent, initialThread, unreadThreads, onThread
   })
 
   const active = threads.find(thread => thread.id === activeId) ?? null
+  const needle = query.trim().toLowerCase()
+  const shownThreads = threads.filter(thread =>
+    (filter === 'all' || unreadThreads.includes(thread.id)) &&
+    (!needle || thread.coach.name.toLowerCase().includes(needle)),
+  )
   const [, setSessionClock] = useState(0)
 
   useEffect(() => {
@@ -3212,11 +3265,25 @@ function MessagesScreen({ bookings, sent, initialThread, unreadThreads, onThread
           <>
             <section className="u3-msg-head">
               <img src={active.coach.photo} alt="" />
-              <span><strong>{active.coach.name}</strong><em>{active.note}</em></span>
-              <span className="u3-status-dot is-on" aria-label="En ligne" />
+              <span>
+                <strong>{active.coach.name}</strong>
+                <em><span className="u3-status-dot is-on" aria-label="En ligne" />En ligne</em>
+              </span>
+              <span className="u3-msg-actions">
+                <button type="button" className="u3-msg-act" onClick={() => onCall(active.coach)} aria-label={`Appeler ${active.coach.name}`}>
+                  <Icon name="phone" size={15} />
+                </button>
+                <button type="button" className="u3-msg-act" onClick={() => onOpenCoach(active.coach)} aria-label={`Voir le profil de ${active.coach.name}`}>
+                  <Icon name="user" size={15} />
+                </button>
+                <button type="button" className="u3-msg-act" onClick={() => setActiveId(null)} aria-label="Fermer la conversation">
+                  <Icon name="close" size={15} />
+                </button>
+              </span>
             </section>
 
             <section className="u3-msg-thread" aria-label={`Conversation avec ${active.coach.name}`}>
+              <div className="u3-msg-date">Aujourd’hui</div>
               {active.seed && (
                 <div className="u3-msg-bubble is-coach">
                   <p>{active.seed.text}</p>
@@ -3257,7 +3324,25 @@ function MessagesScreen({ bookings, sent, initialThread, unreadThreads, onThread
           </>
         ) : (
           <section className="u3-msg-inbox" aria-label="Boîte de réception">
-            {threads.map(thread => (
+            <div className="u3-msg-tools">
+              <label className="u3-msg-search">
+                <Icon name="search" size={15} />
+                <input
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Rechercher une conversation"
+                  aria-label="Rechercher une conversation"
+                />
+              </label>
+              <div className="u3-msg-filters">
+                <div className="u3-seg" role="group" aria-label="Filtrer les conversations">
+                  <button type="button" className={filter === 'all' ? 'is-on' : ''} onClick={() => { haptic('select'); setFilter('all') }}>Tous</button>
+                  <button type="button" className={filter === 'unread' ? 'is-on' : ''} onClick={() => { haptic('select'); setFilter('unread') }}>Non lus</button>
+                </div>
+                <button type="button" className="u3-msg-readall" onClick={onReadAll} disabled={unreadThreads.length === 0}>Tout lire</button>
+              </div>
+            </div>
+            {shownThreads.map(thread => (
               <button
                 type="button"
                 className="u3-msg-head is-row"
@@ -3269,11 +3354,13 @@ function MessagesScreen({ bookings, sent, initialThread, unreadThreads, onThread
                   <strong>{thread.coach.name}</strong>
                   <em>{thread.booking ? bookingPreview(thread.booking) : thread.seed?.text ?? ''}</em>
                 </span>
-                {unreadThreads.includes(thread.id) && <span className="u3-msg-unread" aria-label="Non lu" />}
+                {unreadThreads.includes(thread.id) && <span className="u3-msg-unread" aria-label="Non lu">1</span>}
                 <U3Arrow size={13} />
               </button>
             ))}
-            <p className="u3-soft-note">Vos conversations restent privées.</p>
+            {shownThreads.length === 0 && <p className="u3-soft-note">Aucune conversation ne correspond.</p>}
+            <p className="u3-msg-privacy"><Icon name="shield" size={12} /> Canal privé · vous contrôlez les participants et les données partagées</p>
+            <p className="u3-msg-crypto">Vos échanges restent chiffrés de bout en bout</p>
           </section>
         )}
       </main>
@@ -4458,13 +4545,14 @@ function shortMonthLabel(iso: string) {
 }
 
 function CoachProfile({
-  coach, picked, onPick, onBack, onReserve,
+  coach, picked, onPick, onBack, onReserve, onMessage,
 }: {
   coach: U3Coach
   picked: U3Slot | null
   onPick: (s: U3Slot) => void
   onBack: () => void
   onReserve: () => void
+  onMessage: () => void
 }) {
   const allSlots = [...upcomingSlots(coach.u3Slots), ...extraSlots(coach)]
   const programs = coachPrograms(coach.xpCategory, coach.price)
@@ -4553,9 +4641,7 @@ function CoachProfile({
 
       <main className="u3-scroll xp6-scroll" ref={scrollRef}>
         <header className="xp6-hero">
-          <span className="xp6-aura" aria-hidden />
           <img className="xp6-photo" src={heroPhoto} alt={`Portrait de ${coach.name}`} />
-          <span className="xp6-veil" aria-hidden />
           <span className="xp6-verified"><Icon name="shield" size={11} /> Vérifié</span>
         </header>
 
@@ -4760,6 +4846,9 @@ function CoachProfile({
           <button type="button" className="xp6-cta" onClick={onReserve}>
             Réserver une séance
             {selected && <em> · {shortDate(selected.date).toLocaleLowerCase('fr-FR')} · {selected.time}</em>}
+          </button>
+          <button type="button" className="xp6-cta is-secondary" onClick={onMessage}>
+            Envoyer un message
           </button>
         </footer>
       )}
@@ -5932,7 +6021,7 @@ function SessionSheet({ booking, coach, onClose, onOpenCoach, onCancel, onJoinCa
     >
       <div className="v4-session-meta">
         <strong>{dateLabel(booking.date)} · {booking.time}</strong>
-        <span>{MODALITY_LABEL[booking.modality]} · {FORMAT_LABEL[booking.format]} · {booking.price} €</span>
+        <span>{MODALITY_LABEL[booking.modality]} · {booking.duration} min</span>
       </div>
       <p className="u3-sheet-sub">La séance est confirmée. Un rappel vous sera envoyé 24 h avant. Vous pouvez retrouver {firstName(coach.name)} dans vos messages.</p>
       {booking.modality === 'presentiel' ? (
@@ -5960,7 +6049,7 @@ function SessionSheet({ booking, coach, onClose, onOpenCoach, onCancel, onJoinCa
       <button type="button" className="u3-btn u3-sheet-btn is-secondary" onClick={onOpenCoach}>
         Voir le profil de {firstName(coach.name)}
       </button>
-      <button type="button" className="u3-btn is-ghost u3-sheet-quiet" onClick={onClose}>Fermer</button>
+      <button type="button" className="u3-btn u3-sheet-btn is-secondary" onClick={onClose}>Fermer</button>
       <button type="button" className="u3-link u3-cancel-link" onClick={onCancel}>Annuler la séance</button>
     </ImmersiveSheet>
   )
