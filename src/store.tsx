@@ -48,6 +48,20 @@ export type CoacheeBooking = {
   address?: string
 }
 
+export type CoacheeBookingRecord = {
+  id: string
+  coachId: string
+  coachName: string
+  photo: string
+  date: string
+  time: string
+  durationMin: number
+  modality: 'visio' | 'presentiel'
+  price: number
+  status: string
+  createdAt: string
+}
+
 export type SpecQuickTask = { id: string; label: string; done: boolean }
 
 export type SpecQuickState = {
@@ -166,6 +180,9 @@ type Store = {
   setCoacheeShares: React.Dispatch<React.SetStateAction<CoacheeShare[]>>
   coacheeBooking: CoacheeBooking | null
   setCoacheeBooking: React.Dispatch<React.SetStateAction<CoacheeBooking | null>>
+  coacheeBookings: CoacheeBookingRecord[]
+  addCoacheeBooking: (booking: CoacheeBookingRecord) => void
+  cancelCoacheeBooking: (booking: Pick<CoacheeBookingRecord, 'coachId' | 'date' | 'time'>) => void
   coacheeTandems: CoacheeTandem[]
   setCoacheeTandems: React.Dispatch<React.SetStateAction<CoacheeTandem[]>>
   coachOpen: boolean
@@ -216,6 +233,7 @@ const GOAL_PROGRESS_KEY = 'evol-v1-goal-progress'
 const QUICK_KEY = 'evol-v1-quick'
 const DEVICES_KEY = 'evol-v1-devices'
 const NEXT_SESSION_KEY = 'evol-v1-next-session'
+const BOOKINGS_KEY = 'evol-v1-bookings'
 const EMPTY_PREVIEW_KEY = 'evol-v1-empty-preview'
 const RADAR_PLANS_KEY = 'evol-v1-radar-plans'
 const COACH_OVERRIDES_KEY = 'evol-v1-coach-overrides'
@@ -258,6 +276,48 @@ function initialNextSession(): SpecSession {
   } catch {
     return SPEC_NEXT_SESSION
   }
+}
+
+function initialCoacheeBookings(): CoacheeBookingRecord[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(BOOKINGS_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((item): item is CoacheeBookingRecord => {
+      if (!item || typeof item !== 'object') return false
+      const booking = item as Record<string, unknown>
+      return typeof booking.id === 'string'
+        && typeof booking.coachId === 'string'
+        && typeof booking.coachName === 'string'
+        && typeof booking.photo === 'string'
+        && typeof booking.date === 'string'
+        && typeof booking.time === 'string'
+        && typeof booking.durationMin === 'number'
+        && (booking.modality === 'visio' || booking.modality === 'presentiel')
+        && typeof booking.price === 'number'
+        && typeof booking.status === 'string'
+        && typeof booking.createdAt === 'string'
+    })
+  } catch {
+    return []
+  }
+}
+
+/* La liste des réservations est la seule source des séances.
+   Une séance passée ou annulée ne doit apparaître nulle part. */
+export function getUpcomingBookings(bookings: CoacheeBookingRecord[]): CoacheeBookingRecord[] {
+  const now = Date.now()
+  return bookings
+    .filter(booking => {
+      const status = booking.status.toLowerCase()
+      return !status.startsWith('cancel') && !status.startsWith('annul')
+    })
+    .map(booking => ({ booking, startsAt: new Date(`${booking.date}T${booking.time}:00`).getTime() }))
+    .filter(({ startsAt }) => Number.isFinite(startsAt) && startsAt > now)
+    .sort((a, b) => a.startsAt - b.startsAt)
+    .map(({ booking }) => booking)
 }
 
 function initialEmptyPreview(): boolean {
@@ -514,8 +574,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [coachClient, setCoachClient] = useState('camille')
   const [coacheeShares, setCoacheeShares] = useState<CoacheeShare[]>(INITIAL_SHARES)
   const [coacheeBooking, setCoacheeBooking] = useState<CoacheeBooking | null>(null)
+  const [coacheeBookings, setCoacheeBookings] = useState<CoacheeBookingRecord[]>(initialCoacheeBookings)
   const [coacheeTandems, setCoacheeTandems] = useState<CoacheeTandem[]>(INITIAL_TANDEMS)
   const [coachOpen, setCoachOpen] = useState(true)
+
+  const addCoacheeBooking = useCallback((booking: CoacheeBookingRecord) => {
+    setCoacheeBookings(current => current.some(item => item.id === booking.id) ? current : [...current, booking])
+  }, [])
+
+  const cancelCoacheeBooking = useCallback((booking: Pick<CoacheeBookingRecord, 'coachId' | 'date' | 'time'>) => {
+    setCoacheeBookings(current => current.map(item =>
+      item.coachId === booking.coachId && item.date === booking.date && item.time === booking.time
+        ? { ...item, status: 'cancelled' }
+        : item
+    ))
+  }, [])
 
   const goalProgressRef = useRef(goalProgress)
   goalProgressRef.current = goalProgress
@@ -659,6 +732,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [nextSession])
 
   useEffect(() => {
+    try { window.localStorage.setItem(BOOKINGS_KEY, JSON.stringify(coacheeBookings)) } catch { /* stockage indisponible */ }
+  }, [coacheeBookings])
+
+  useEffect(() => {
     try { window.localStorage.setItem(RADAR_PLANS_KEY, JSON.stringify(radarPlans)) } catch { /* stockage indisponible */ }
   }, [radarPlans])
 
@@ -736,6 +813,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     consent, setConsent, quizDomains, setQuizDomains,
     coachClient, setCoachClient,
     coacheeShares, setCoacheeShares, coacheeBooking, setCoacheeBooking,
+    coacheeBookings, addCoacheeBooking, cancelCoacheeBooking,
     coacheeTandems, setCoacheeTandems, coachOpen, setCoachOpen,
     reset: () => {
       setRole('coache'); setTab('hub'); setGuest(false); setName('Alex'); setAvatar(null)
@@ -749,9 +827,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setExtraCoachIds([]); setGoalProgress(defaultGoalProgress()); setCarnetNotes(CARNET_SEED)
       setQuick(DEFAULT_QUICK); setDevices(DEFAULT_DEVICES)
       setConsent(DEFAULT_CONSENT); setQuizDomains([])
-      setCoacheeShares(INITIAL_SHARES); setCoacheeBooking(null); setCoacheeTandems(INITIAL_TANDEMS)
+      setCoacheeShares(INITIAL_SHARES); setCoacheeBooking(null); setCoacheeBookings([]); setCoacheeTandems(INITIAL_TANDEMS)
     },
-  }), [role, name, avatar, guest, tab, notifications, dismissNotification, hideExplorer, coachSync, personalization, goals, objectives, sourceChoices, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, coacheeShares, coacheeBooking, coacheeTandems, coachOpen, program, nextSession, bookSession, radarPlans, publishRadarPlan, coachOverrides, emptyPreview, extraCoachIds, goalProgress, advanceGoal, carnetNotes, addCarnetNote, removeCarnetNote, quick, updateQuick, addWater, toggleTask, devices, connectDevice, disconnectDevice])
+  }), [role, name, avatar, guest, tab, notifications, dismissNotification, hideExplorer, coachSync, personalization, goals, objectives, sourceChoices, theme, threads, followedCoachIds, selectedRadarAxis, entries, checkinDate, consent, quizDomains, coachClient, coacheeShares, coacheeBooking, coacheeBookings, addCoacheeBooking, cancelCoacheeBooking, coacheeTandems, coachOpen, program, nextSession, bookSession, radarPlans, publishRadarPlan, coachOverrides, emptyPreview, extraCoachIds, goalProgress, advanceGoal, carnetNotes, addCarnetNote, removeCarnetNote, quick, updateQuick, addWater, toggleTask, devices, connectDevice, disconnectDevice])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

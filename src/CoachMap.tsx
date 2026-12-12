@@ -3,8 +3,8 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useStore } from './store'
 
-const DARK_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
-const LIGHT_TILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+const DARK_TILES = 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/Dark_Gray_Canvas/MapServer/tile/{z}/{y}/{x}'
+const LIGHT_TILES = 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/Light_Gray_Canvas/MapServer/tile/{z}/{y}/{x}'
 
 /* ============================================================
    CARTE — fond sombre minimal autour de l'utilisateur
@@ -23,14 +23,21 @@ function spreadPins(map: L.Map, entries: PinEntry[]) {
   const size = map.getSize()
   entries.forEach(({ marker, latlng }) => {
     const base = map.latLngToContainerPoint(latlng)
-    let point = { x: base.x, y: base.y }
+    const minX = 58
+    const maxX = Math.max(minX, size.x - 58)
+    const minY = 220
+    const maxY = Math.max(minY, size.y - 330)
+    let point = {
+      x: Math.min(Math.max(base.x, minX), maxX),
+      y: Math.min(Math.max(base.y, minY), maxY),
+    }
     for (let step = 0; step < 48; step += 1) {
-      const radius = step === 0 ? 0 : 62 * Math.sqrt(step)
+      const radius = step === 0 ? 0 : 58 * Math.sqrt(step)
       const angle = step * 2.39996
       const x = base.x + Math.cos(angle) * radius
       const y = base.y + Math.sin(angle) * radius * 0.72
-      const inside = x >= 50 && x <= size.x - 50 && y >= 120 && y <= size.y - 168
-      const free = placed.every(other => Math.hypot(other.x - x, other.y - y) >= 78)
+      const inside = x >= minX && x <= maxX && y >= minY && y <= maxY
+      const free = placed.every(other => Math.hypot(other.x - x, other.y - y) >= 88)
       if (inside && free) { point = { x, y }; break }
     }
     placed.push(point)
@@ -66,7 +73,6 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
   const mapRef = useRef<L.Map | null>(null)
   const markersRef = useRef<L.LayerGroup | null>(null)
   const userRef = useRef<L.Marker | null>(null)
-  const radiusRef = useRef<L.Circle | null>(null)
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
   const onReadyRef = useRef(onReady)
@@ -90,9 +96,9 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
       zoomControl: false,
       attributionControl: true,
       minZoom: 3,
-      maxZoom: 18,
-      zoomSnap: 0.5,
-      zoomDelta: 0.5,
+      maxZoom: 16,
+      zoomSnap: 1,
+      zoomDelta: 1,
       worldCopyJump: true,
       preferCanvas: false,
     })
@@ -104,9 +110,9 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
       themeRef.current === 'light' ? LIGHT_TILES : DARK_TILES,
       {
         maxNativeZoom: 16,
-        maxZoom: 18,
+        maxZoom: 16,
         attribution:
-          'Powered by <a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a> — HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+          '<a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a>',
       },
     )
     tiles.on('load', markReady)
@@ -116,21 +122,12 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
 
     const fallback = window.setTimeout(markReady, 2600)
 
-    /* Halo de proximité : un seul cercle, très discret, autour de l'utilisateur. */
-    radiusRef.current = L.circle([center.lat, center.lng], {
-      radius: 1200,
-      color: 'rgba(232, 166, 188, 0.36)',
-      weight: 1,
-      fillColor: '#E8A6BC',
-      fillOpacity: 0.035,
-      interactive: false,
-    }).addTo(map)
-
+    /* Position : un halo très doux et un point de 12 px, sans cercle. */
     const userIcon = L.divIcon({
       className: 'xp5-user-marker',
-      html: '<span aria-hidden="true"></span>',
-      iconSize: [14, 14],
-      iconAnchor: [7, 7],
+      html: '<span class="xp5-user-halo" aria-hidden="true"></span><span class="xp5-user-dot" aria-hidden="true"></span>',
+      iconSize: [86, 86],
+      iconAnchor: [43, 43],
     })
     userRef.current = L.marker([center.lat, center.lng], {
       icon: userIcon,
@@ -140,7 +137,7 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
     }).addTo(map)
 
     markersRef.current = L.layerGroup().addTo(map)
-    map.setView([center.lat, center.lng], 13.5, { animate: false })
+    map.setView([center.lat, center.lng], 14, { animate: false })
     map.on('click', () => onSelectRef.current(null))
     const handleZoom = () => spreadPins(map, pinsRef.current)
     map.on('zoomend', handleZoom)
@@ -158,7 +155,6 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
       mapRef.current = null
       markersRef.current = null
       userRef.current = null
-      radiusRef.current = null
       pinsRef.current = []
     }
     // Initialisation unique : les effets suivants synchronisent les épingles et la sélection.
@@ -177,11 +173,9 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
           `<span class="xp5-pin${c.id === selectedId ? ' is-on' : ''}${c.available ? '' : ' is-off'}" data-coach="${c.id}">` +
           `<span class="xp5-pin-photo"><img src="${c.photo}" alt="" draggable="false" /></span>` +
           `<span class="xp5-pin-price">${c.price} €</span>` +
-          `<span class="xp5-pin-domain">${c.domain}</span>` +
-          `<span class="xp5-pin-tip" aria-hidden="true"></span>` +
           `</span>`,
-        iconSize: [88, 94],
-        iconAnchor: [44, 88],
+        iconSize: [104, 44],
+        iconAnchor: [52, 22],
       })
       const marker = L.marker([c.lat, c.lng], {
         icon,
@@ -234,7 +228,6 @@ export function CoachMap({ coaches, selectedId, center, onSelect, onReady }: Pro
     const user = userRef.current
     if (!map || !user) return
     user.setLatLng([center.lat, center.lng])
-    radiusRef.current?.setLatLng([center.lat, center.lng])
     map.setView([center.lat, center.lng], map.getZoom(), { animate: false })
   }, [center.lat, center.lng])
 

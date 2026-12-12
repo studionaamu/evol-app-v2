@@ -1,0 +1,535 @@
+/* ============================================================
+   EXPLORER 6 — carte grise, pastilles, épingles pilule.
+   Couche finale, chargée après evol12.css.
+   ============================================================ */
+
+.u3 .xp5 {
+  --xp5-map-bg: #ECECEE;
+  --xp5-map-ink: #111115;
+  --xp5-map-muted: #5E5E68;
+  --xp5-map-panel: #F5F6F8;
+  --xp5-map-sheet: rgba(245, 246, 248, 0.97);
+}
+
+html.dark .u3 .xp5 {
+  --xp5-map-bg: #111114;
+  --xp5-map-ink: #F5F5F8;
+  --xp5-map-muted: #A0A0B5;
+  --xp5-map-panel: #0B0B12;
+  --xp5-map-sheet: rgba(11, 11, 18, 0.97);
+}
+
+/* ---------- carte : Canvas gris, aucun filtre ---------- */
+
+.u3 .xp5 .leaflet-tile-pane,
+.u3 .xp5 .xp5-leaflet-host .leaflet-tile-pane {
+  filter: none !important;
+}
+
+.u3 .xp5 .leaflet-container::after {
+  display: none !important;
+}
+
+html:not(.dark) .u3 .xp5-map-layer,
+html:not(.dark) .u3 .xp5 .leaflet-container {
+  background: #ECECEE;
+}
+
+html.dark .u3 .xp5-map-layer,
+html.dark .u3 .xp5 .leaflet-container {
+  background: #111114;
+}
+
+/* ---------- attribution : Esri, 8 px, 30 %, 6 px de marge ---------- */
+
+.u3 .xp5 .leaflet-control-attribution {
+  margin: 0 6px calc(340px + env(safe-area-inset-bottom)) 6px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #111115 !important;
+  font-family: var(--u3-sans) !important;
+  font-size: 8px !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+  opacity: 0.3;
+}
+
+html.dark .u3 .xp5 .leaflet-control-attribution {
+  color: #FFFFFF !important;
+}
+
+.u3 .xp5 .leaflet-control-attribution a {
+  color: inherit !important;
+  text-decoration: none !important;
+}
+
+/* ---------- titre posé sur la carte, voile dégradé ---------- */
+
+.u3 .xp5-top,
+html:not(.dark) body .u3 .xp5-top {
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: calc(16px + env(safe-area-inset-top)) 20px 14px;
+  background: none !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: var(--xp5-map-ink) !important;
+  isolation: isolate;
+}
+
+.u3 .xp5-top::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: calc(100% + 30px);
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--xp5-map-panel) 0%,
+    color-mix(in srgb, var(--xp5-map-panel) 88%, transparent) 58%,
+    transparent 100%
+  );
+}
+
+.u3 .xp5-top h1 {
+  color: inherit;
+}
+
+.u3 .xp5-sub,
+html:not(.dark) body .u3 .xp5-sub {
+  color: var(--xp5-map-muted) !important;
+}
+
+/* ---------- recherche et trois pastilles, sans bordure ---------- */
+
+.u3 .xp5-top .xp5-controls {
+  margin: 13px 0 0;
+}
+
+.u3 .xp5-top .xp5-search {
+  height: 40px;
+  padding: 0 14px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: none !important;
+  color: #FFFFFF !important;
+}
+
+.u3 .xp5-top .xp5-search input {
+  color: #FFFFFF;
+  font-size: 12px;
+}
+
+.u3 .xp5-top .xp5-search input::placeholder {
+  color: rgba(255, 255, 255, 0.52);
+  opacity: 1;
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.52);
+}
+
+html:not(.dark) body .u3 .xp5-top .xp5-search {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #5E5E68 !important;
+  box-shadow: 0 2px 10px rgba(17, 17, 21, 0.08) !important;
+}
+
+html:not(.dark) body .u3 .xp5-top .xp5-search input {
+  color: #111115;
+}
+
+html:not(.dark) body .u3 .xp5-top .xp5-search input::placeholder {
+  color: #8A8A93;
+  -webkit-text-fill-color: #8A8A93;
+}
+
+.u3 .xp5 .xp5-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  height: auto;
+  margin: 10px 0 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.u3 .xp5 .xp5-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.u3 .xp5 .xp5-filters .xp5-chip {
+  flex: none;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10) !important;
+  color: var(--xp5-map-ink) !important;
+  box-shadow: none !important;
+  font-size: 10.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.u3 .xp5 .xp5-filters .xp5-chip.is-on {
+  background: var(--xp5-map-ink) !important;
+  color: var(--xp5-map-panel) !important;
+  border: 0 !important;
+}
+
+.u3 .xp5 .xp5-filters .xp5-chip svg {
+  opacity: 0.55;
+}
+
+html:not(.dark) body .u3 .xp5 .xp5-filters .xp5-chip {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #111115 !important;
+  border: 0 !important;
+  box-shadow: 0 2px 8px rgba(17, 17, 21, 0.06) !important;
+}
+
+html:not(.dark) body .u3 .xp5 .xp5-filters .xp5-chip.is-on {
+  background: #111115 !important;
+  color: #FFFFFF !important;
+  border: 0 !important;
+}
+
+/* Le menu reprend les mêmes pastilles, sans bordure. */
+.u3 .xp5 .xp5-filter-menu.xp5-filter-inline {
+  border: 0;
+  border-radius: 16px;
+  background: rgba(28, 28, 37, 0.96);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
+}
+
+html:not(.dark) body .u3 .xp5 .xp5-filter-menu.xp5-filter-inline {
+  background: rgba(255, 255, 255, 0.98) !important;
+  color: #111115 !important;
+  border: 0 !important;
+  box-shadow: 0 12px 26px rgba(17, 17, 21, 0.10) !important;
+}
+
+.u3 .xp5 .xp5-filter-menu .xp5-filter-menu-options .xp5-chip {
+  border: 0 !important;
+}
+
+.u3 .xp5 .xp5-filter-menu .xp5-filter-menu-options .xp5-chip.is-on {
+  background: var(--xp5-map-ink) !important;
+  color: var(--xp5-map-panel) !important;
+}
+
+html:not(.dark) body .u3 .xp5 .xp5-filter-menu .xp5-filter-menu-options .xp5-chip.is-on {
+  background: #111115 !important;
+  color: #FFFFFF !important;
+}
+
+.u3 .xp5 .xp5-filter-menu-title {
+  color: var(--xp5-map-muted);
+}
+
+/* ---------- sélecteur carte / liste ---------- */
+
+.u3 .xp5-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+html:not(.dark) .u3 .xp5-switch {
+  background: rgba(17, 17, 21, 0.07);
+}
+
+.u3 .xp5-switch button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--xp5-map-muted);
+}
+
+.u3 .xp5-switch button.is-on {
+  background: #FFFFFF;
+  color: #111115;
+  box-shadow: 0 2px 7px rgba(17, 17, 21, 0.14);
+}
+
+/* ---------- feuille « Autour de vous » ---------- */
+
+.u3 .xp5-sheet {
+  left: 0;
+  right: 0;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  padding: 12px 16px 10px;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--xp5-map-sheet);
+  box-shadow: 0 -10px 30px rgba(17, 17, 21, 0.10);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--xp5-map-ink);
+}
+
+html.dark .u3 .xp5-sheet {
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.34);
+}
+
+.u3 .xp5-sheet-head {
+  align-items: center;
+  gap: 12px;
+}
+
+.u3 .xp5-sheet-head h2 {
+  color: inherit;
+}
+
+.u3 .xp5-sheet-head p {
+  color: var(--xp5-map-muted);
+}
+
+.u3 .xp5-sheet .xp5-cards {
+  margin: 8px -16px 0;
+  padding: 2px 16px 4px;
+}
+
+/* ---------- liste : même en-tête et même sélecteur ---------- */
+
+.u3 .xp5-list {
+  top: 0 !important;
+  padding: 0 16px calc(112px + env(safe-area-inset-bottom));
+  background: var(--xp5-map-panel) !important;
+}
+
+html:not(.dark) body .u3 .xp5-list {
+  background: #F5F6F8 !important;
+  color: #111115 !important;
+}
+
+.u3 .xp5-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(18px + env(safe-area-inset-top)) 0 4px;
+}
+
+.u3 .xp5-list-copy {
+  min-width: 0;
+}
+
+.u3 .xp5-list-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--xp5-map-muted);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.u3 .xp5-list-head h2 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--u3-disp);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.u3 .xp5-listbar {
+  top: env(safe-area-inset-top);
+  padding-top: 8px;
+}
+
+/* ---------- épingles : pilule, visage 30 px, prix ---------- */
+
+.u3 .xp5-marker {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: none !important;
+  border: 0 !important;
+}
+
+.u3 .xp5-pin {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  height: 36px;
+  margin: 0;
+  padding: 3px 11px 3px 3px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: #0B0B10 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.22);
+  filter: none !important;
+  transform-origin: 50% 50%;
+}
+
+html.dark .u3 .xp5-pin {
+  background: #FFFFFF !important;
+  color: #0B0B10 !important;
+}
+
+html:not(.dark) .u3 .xp5-pin.is-on {
+  background: #FFFFFF !important;
+  color: #0B0B10 !important;
+}
+
+html.dark .u3 .xp5-pin.is-on {
+  background: #0B0B10 !important;
+  color: #FFFFFF !important;
+}
+
+.u3 .xp5-pin.is-on {
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 7px 18px rgba(0, 0, 0, 0.26);
+}
+
+.u3 .xp5-pin-photo {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}
+
+.u3 .xp5-pin-photo img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border: 0 !important;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: none !important;
+  filter: none;
+  opacity: 1;
+}
+
+.u3 .xp5-pin .xp5-pin-price {
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  color: inherit !important;
+  font-family: var(--u3-sans);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.u3 .xp5-pin.is-off {
+  opacity: 0.72;
+}
+
+.u3 .xp5-pin.is-off .xp5-pin-photo img {
+  filter: none;
+  opacity: 1;
+}
+
+/* ---------- position : halo doux et point de 12 px ---------- */
+
+.u3 .xp5-user-marker {
+  background: none !important;
+  border: 0 !important;
+}
+
+.u3 .xp5-user-marker .xp5-user-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: 86px;
+  height: 86px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    rgba(17, 17, 21, 0.16) 0%,
+    rgba(17, 17, 21, 0.06) 46%,
+    transparent 72%
+  );
+  box-shadow: none;
+}
+
+html.dark .u3 .xp5-user-marker .xp5-user-halo {
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.07) 46%,
+    transparent 72%
+  );
+}
+
+.u3 .xp5-user-marker .xp5-user-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #111115;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92);
+}
+
+html.dark .u3 .xp5-user-marker .xp5-user-dot {
+  background: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(10, 10, 15, 0.90);
+}
+
+.u3 .xp5-user-marker .xp5-user-halo::before,
+.u3 .xp5-user-marker .xp5-user-dot::before {
+  display: none !important;
+  content: none !important;
+}
+
+@media (max-width: 380px) {
+  .u3 .xp5 .xp5-filters .xp5-chip {
+    padding: 0 10px;
+    font-size: 10px;
+  }
+
+  .u3 .xp5-top {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

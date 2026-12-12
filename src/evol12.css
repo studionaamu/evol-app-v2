@@ -56,6 +56,80 @@ html.dark .u3 .u3-evolution .ev2-period button.is-on {
   margin-top: 16px;
 }
 
+/* Mes coachs : photo 54 px, prénom 10 px, défilement horizontal. */
+.u3 .u3-evolution .ev2-mycoaches {
+  margin-top: 20px;
+}
+
+.u3 .u3-evolution .ev2-mycoaches-title {
+  margin: 0;
+  padding: 0 22px;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.u3 .u3-evolution .ev2-mycoaches-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 3px 22px 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.u3 .u3-evolution .ev2-mycoaches-row::-webkit-scrollbar { display: none; }
+
+.u3 .u3-evolution .ev2-mycoach {
+  display: flex;
+  flex: 0 0 54px;
+  width: 54px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.u3 .u3-evolution .ev2-mycoach-face {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  transition: box-shadow 180ms ease;
+}
+
+.u3 .u3-evolution .ev2-mycoach-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.u3 .u3-evolution .ev2-mycoach-name {
+  max-width: 54px;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.1;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.5;
+  transition: opacity 180ms ease;
+}
+
+.u3 .u3-evolution .ev2-mycoach.is-on .ev2-mycoach-face {
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.u3 .u3-evolution .ev2-mycoach.is-on .ev2-mycoach-name {
+  opacity: 1;
+}
+
 /* 18 px entre le bas des prénoms et le haut du bloc des anneaux. */
 .u3 .u3-evolution .ev2-ring-wrap {
   height: 250px;
@@ -89,6 +163,21 @@ html.dark .u3 .u3-evolution .ev2-period button.is-on {
 }
 
 .u3 .u3-evolution .ev2-ring.is-dim .ev2-ring-arc { opacity: 0.16; }
+
+/* Au survol, seul l’anneau pointé se met en avant. */
+@media (hover: hover) {
+  .u3 .u3-evolution .ev2-ring:hover .ev2-ring-track {
+    stroke: color-mix(in srgb, currentColor 22%, transparent);
+  }
+  .u3 .u3-evolution .ev2-ring:hover .ev2-ring-arc {
+    filter: drop-shadow(0 0 3px rgba(185, 150, 245, 0.34));
+  }
+}
+
+.u3 .u3-evolution .ev2-ring:focus-visible { outline: none; }
+.u3 .u3-evolution .ev2-ring:focus-visible .ev2-ring-track {
+  stroke: color-mix(in srgb, currentColor 22%, transparent);
+}
 
 /* Le centre tient dans 128 px, jamais plus, sans retour à la ligne. */
 .u3 .u3-evolution .ev2-center-read {

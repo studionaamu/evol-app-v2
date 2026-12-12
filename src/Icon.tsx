@@ -403,6 +403,22 @@ export function Icon({ name, size = 22, strokeWidth = 1.5, filled = false }: {
           <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
         </svg>
       )
+    case 'evol-ring':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+        >
+          <circle cx="12" cy="12" r="8.2" strokeDasharray="38 13" transform="rotate(-58 12 12)" />
+          <circle cx="12" cy="12" r="3.4" />
+          <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      )
     default:
       return null
   }
