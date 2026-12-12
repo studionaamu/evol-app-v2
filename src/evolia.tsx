@@ -34,9 +34,9 @@ const SEED_NOTES: EvoliaNote[] = [
   { id: 'n3', date: '2026-12-07', domain: 'nutrition', text: 'Petit-déjeuner protéiné, sans faim le matin.' },
 ]
 
-function readNotes(): EvoliaNote[] {
+function readNotes(key: string): EvoliaNote[] {
   try {
-    const raw = window.localStorage.getItem(NOTES_KEY)
+    const raw = window.localStorage.getItem(key)
     if (!raw) return SEED_NOTES
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed) || parsed.length === 0) return SEED_NOTES
@@ -68,11 +68,11 @@ const DOMAIN_TILES: { id: SpecDomainId; label: string; value: number; infos: [st
   { id: 'organisation', label: 'Organisation', value: 66, infos: ['3 journées sur 4', 'Régularité 78 %'], coaches: 'Karim', coach: 'Karim' },
 ]
 
-const TESTIMONIALS = [
-  { quote: 'Je me sens plus forte.', name: 'Julie', domain: 'Bien-être', photo: 'videos/temoignage-1.jpg', duration: '0:32' },
-  { quote: 'Enfin régulière !', name: 'Sarah', domain: 'Nutrition', photo: 'videos/temoignage-2.jpg', duration: '0:24' },
-  { quote: 'Un vrai déclic.', name: 'Inès', domain: 'Mobilité', photo: 'videos/temoignage-3.jpg', duration: '0:30' },
-  { quote: 'Mon sommeil s’est calmé.', name: 'Karim', domain: 'Sommeil', photo: 'videos/temoignage-4.jpg', duration: '0:30' },
+const TESTIMONIALS: { quote: string; name: string; domain: string; photo: string; duration?: string; video?: string }[] = [
+  { quote: 'Je me sens plus forte.', name: 'Julie', domain: 'Bien-être', photo: 'videos/temoignage-1.jpg', duration: '0:32', video: 'videos/temoignage-1.mp4' },
+  { quote: 'Enfin régulière !', name: 'Sarah', domain: 'Nutrition', photo: 'videos/temoignage-2.jpg', duration: '0:24', video: 'videos/temoignage-2.mp4' },
+  { quote: 'Un vrai déclic.', name: 'Inès', domain: 'Mobilité', photo: 'videos/temoignage-3.jpg', duration: '0:30', video: 'videos/temoignage-3.mp4' },
+  { quote: 'Mon sommeil s’est calmé.', name: 'Karim', domain: 'Sommeil', photo: 'videos/temoignage-4.jpg', duration: '0:30', video: 'videos/temoignage-4.mp4' },
   { quote: 'J’ai retrouvé mon souffle.', name: 'Léa', domain: 'Respiration', photo: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=480&q=80&auto=format&fit=crop' },
   { quote: 'Des progrès sans pression.', name: 'Thomas', domain: 'Renforcement', photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=480&q=80&auto=format&fit=crop' },
 ]
@@ -271,11 +271,12 @@ function NoteSheet({ onClose, onSave }: {
    Écrans
    ------------------------------------------------------------ */
 
-function Home({ name, notes, onSession, onJournal }: {
+function Home({ name, notes, onSession, onJournal, onTestimonial }: {
   name: string
   notes: EvoliaNote[]
   onSession: () => void
   onJournal: () => void
+  onTestimonial: (item: { name: string; video: string; photo: string }) => void
 }) {
   const quote = QUOTES[new Date().getDate() % QUOTES.length]
   const rawDate = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -355,6 +356,16 @@ function Home({ name, notes, onSession, onJournal }: {
               <article className="tst-card" role="listitem" aria-label={`Témoignage de ${item.name}`} key={item.name + item.quote}>
                 <div className="tst-photo">
                   <img src={item.photo} alt="" loading="lazy" />
+                  {item.video && (
+                    <button
+                      type="button"
+                      className="tst-play"
+                      onClick={() => onTestimonial({ name: item.name, video: item.video!, photo: item.photo })}
+                      aria-label={`Lire le témoignage de ${item.name}`}
+                    >
+                      <Icon name="play" size={16} />
+                    </button>
+                  )}
                   {item.duration && <span className="tst-duration">{item.duration}</span>}
                 </div>
                 <div className="tst-body">
@@ -571,23 +582,25 @@ export function EvoliaApp({ code = '', email = '', onExit }: {
 }) {
   const { name, setName, theme, setTheme } = useStore()
   const [screen, setScreen] = useState<Screen>('home')
-  const [notes, setNotes] = useState<EvoliaNote[]>(readNotes)
-  const [sheet, setSheet] = useState<null | 'note' | 'session' | 'name' | 'cgu' | 'privacy' | 'mentions' | 'export' | 'delete'>(null)
-  const [draftName, setDraftName] = useState(name)
-  const [toast, setToast] = useState<string | null>(null)
-  const toastTimer = useRef<number | null>(null)
-
-  const storedCode = (() => {
+  const [accessCode] = useState(() => {
     if (code) {
       try { window.localStorage.setItem(PROGRAM_CODE_KEY, code) } catch { /* stockage indisponible */ }
       return code
     }
     try { return window.localStorage.getItem(PROGRAM_CODE_KEY) ?? '' } catch { return '' }
-  })()
+  })
+  /* Le carnet est propre à l’accès nominatif : deux comptes ne partagent rien. */
+  const notesKey = `${NOTES_KEY}:${accessCode || 'local'}`
+  const [notes, setNotes] = useState<EvoliaNote[]>(() => readNotes(notesKey))
+  const [sheet, setSheet] = useState<null | 'note' | 'session' | 'name' | 'cgu' | 'privacy' | 'mentions' | 'export' | 'delete'>(null)
+  const [video, setVideo] = useState<{ name: string; video: string; photo: string } | null>(null)
+  const [draftName, setDraftName] = useState(name)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<number | null>(null)
 
   useEffect(() => {
-    try { window.localStorage.setItem(NOTES_KEY, JSON.stringify(notes)) } catch { /* stockage indisponible */ }
-  }, [notes])
+    try { window.localStorage.setItem(notesKey, JSON.stringify(notes)) } catch { /* stockage indisponible */ }
+  }, [notes, notesKey])
 
   const notify = (message: string) => {
     setToast(message)
@@ -618,6 +631,7 @@ export function EvoliaApp({ code = '', email = '', onExit }: {
           notes={notes}
           onSession={() => { haptic('light'); setSheet('session') }}
           onJournal={() => open('carnet')}
+          onTestimonial={item => { haptic('light'); setVideo(item) }}
         />
       )}
       {screen === 'evolution' && <Evolution />}
@@ -627,7 +641,7 @@ export function EvoliaApp({ code = '', email = '', onExit }: {
       {screen === 'settings' && (
         <Settings
           name={name || 'Alex'}
-          code={storedCode}
+          code={accessCode}
           email={email}
           theme={theme}
           onTheme={() => { haptic('select'); setTheme(theme === 'dark' ? 'light' : 'dark') }}
@@ -678,6 +692,13 @@ export function EvoliaApp({ code = '', email = '', onExit }: {
           </dl>
           <p className="evl-sheet-note">Le lien de visio s’ouvre 10 minutes avant. Aucun paiement n’est demandé.</p>
           <button type="button" className="evl-secondary" onClick={() => setSheet(null)}>Fermer</button>
+        </EvoliaSheet>
+      )}
+
+      {video && (
+        <EvoliaSheet label="TÉMOIGNAGE" title={`Témoignage de ${video.name}`} onClose={() => setVideo(null)}>
+          <video className="evl-video" src={video.video} poster={video.photo} controls autoPlay playsInline />
+          <button type="button" className="evl-secondary" onClick={() => setVideo(null)}>Fermer</button>
         </EvoliaSheet>
       )}
 
