@@ -901,15 +901,13 @@ html.dark .ev3-source-ico { background: rgba(255, 255, 255, 0.08); }
   cursor: pointer;
 }
 
-.ev3-nosource {
+/* `.u3 p` remet toutes les marges à zéro : le cockpit garde son retrait. */
+.u3 .ev3-cockpit .ev3-nosource {
   margin: 8px 22px 0;
   font-size: 11px;
   line-height: 1.45;
   opacity: 0.45;
 }
-
-/* `.u3 p` remet toutes les marges à zéro : on rétablit l’alignement du cockpit. */
-.u3 .ev3-nosource { margin: 8px 22px 0; }
 
 .ev3-manual {
   display: inline-block;
@@ -1928,6 +1926,23 @@ html.dark .ev3-domain-empty { background: rgba(255, 255, 255, 0.06); }
   line-height: 1.4;
   opacity: 0.46;
 }
+
+.ev3-domain-cta {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(24, 20, 40, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+html.dark .ev3-domain-cta { background: rgba(255, 255, 255, 0.12); }
 
 @media (prefers-reduced-motion: reduce) {
   .ev3-bar-day { transition: none; }

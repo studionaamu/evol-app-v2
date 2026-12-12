@@ -269,7 +269,7 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
     name, setName, theme, setTheme,
     coacheeShares, setCoacheeShares, coacheeBooking, setCoacheeBooking,
     coacheeBookings, addCoacheeBooking, cancelCoacheeBooking,
-    coacheeTandems, setCoacheeTandems, followedCoachIds,
+    coacheeTandems, setCoacheeTandems, followedCoachIds, toggleFollowCoach,
   } = useStore()
 
   const [step, setStep] = useState<Step>(startAt)
@@ -789,9 +789,10 @@ export function CoacheeApp({ onExit, startAt = 'onboarding' }: { onExit: () => v
       {cockpit && (
         <DomainCockpit
           domain={cockpit}
-          period={cockpitPeriod}
           reading={evolutionReading(cockpitPeriod, cockpit, evolutionValues)}
           coachIds={followedCoachIds}
+          nutritionWeek={evolutionValues.semaine.nutrition}
+          onFollowCoach={id => { haptic('select'); toggleFollowCoach(id) }}
           connectedSources={connectedSources}
           healthConnected={healthConnected}
           onToggleSource={toggleSource}
@@ -2364,31 +2365,22 @@ const NUTRITION_DAYS: NutritionDay[] = [
 const nutritionTotal = (key: keyof Omit<NutritionDay, 'short' | 'label'>) =>
   NUTRITION_DAYS.reduce((sum, day) => sum + day[key], 0)
 
-const NUTRITION_WEEK: NutritionDay = {
-  short: '',
-  label: 'Cette semaine',
-  calories: Math.round(nutritionTotal('calories') / NUTRITION_DAYS.length),
-  protein: Math.round(nutritionTotal('protein') / NUTRITION_DAYS.length),
-  carbs: Math.round(nutritionTotal('carbs') / NUTRITION_DAYS.length),
-  fat: Math.round(nutritionTotal('fat') / NUTRITION_DAYS.length),
-  fiber: Math.round(nutritionTotal('fiber') / NUTRITION_DAYS.length),
-  water: Math.round((nutritionTotal('water') / NUTRITION_DAYS.length) * 10) / 10,
-  meals: 4,
-}
-
-function nutritionGroup(day: NutritionDay | null, period: EvolutionPeriod): CockpitMetricGroup {
-  const data = day ?? NUTRITION_WEEK
-  const proteinPerKg = (data.protein / NUTRITION_WEIGHT_KG).toFixed(1).replace('.', ',')
+/* La semaine et le jour lisent les mêmes calories que la carte Évolution.
+   Un jour sans repas noté n’affiche pas de valeur inventée. */
+function nutritionGroup(day: NutritionDay | null, calories: number): CockpitMetricGroup {
+  const pick = (key: keyof Omit<NutritionDay, 'short' | 'label'>) =>
+    day ? day[key] : Math.round((nutritionTotal(key) / NUTRITION_DAYS.length) * 10) / 10
+  const proteinPerKg = (pick('protein') / NUTRITION_WEIGHT_KG).toFixed(1).replace('.', ',')
   return {
     id: 'nutrition',
-    kicker: day ? day.label : period === 'semaine' ? 'Cette semaine' : 'Ce mois',
+    kicker: day ? day.label : 'Cette semaine',
     hero: cockpitMetric(
       'calories',
       'Calories',
       'kcal',
       'saisie',
       'repas ou plat photographié',
-      evolutionNumber(data.calories),
+      evolutionNumber(calories),
       `sur ${evolutionNumber(NUTRITION_TARGET)} par jour`,
     ),
     secondary: [
@@ -2400,7 +2392,7 @@ function nutritionGroup(day: NutritionDay | null, period: EvolutionPeriod): Cock
         'poids et repas saisis',
         proteinPerKg,
         'objectif 1,6 g/kg',
-        Math.round((data.protein / NUTRITION_WEIGHT_KG / 1.6) * 100),
+        Math.round((pick('protein') / NUTRITION_WEIGHT_KG / 1.6) * 100),
       ),
       cockpitMetric(
         'carbs',
@@ -2408,16 +2400,15 @@ function nutritionGroup(day: NutritionDay | null, period: EvolutionPeriod): Cock
         'g',
         'saisie',
         'repas saisis',
-        String(data.carbs),
+        String(Math.round(pick('carbs'))),
         'sur 230 g',
-        Math.round((data.carbs / 230) * 100),
+        Math.round((pick('carbs') / 230) * 100),
       ),
     ],
     rows: [
-      cockpitMetric('fat', 'Lipides', 'g', 'saisie', 'repas saisis', String(data.fat)),
-      cockpitMetric('fiber', 'Fibres', 'g', 'saisie', 'repas saisis', String(data.fiber)),
-      cockpitMetric('water', 'Eau', 'L', 'saisie', 'eau saisie', data.water.toFixed(1).replace('.', ',')),
-      cockpitMetric('meals', 'Repas notés', '', 'saisie', 'repas saisis', `${data.meals} / 5`),
+      cockpitMetric('fat', 'Lipides', 'g', 'saisie', 'repas saisis', String(Math.round(pick('fat')))),
+      cockpitMetric('fiber', 'Fibres', 'g', 'saisie', 'repas saisis', String(Math.round(pick('fiber')))),
+      cockpitMetric('water', 'Eau', 'L', 'saisie', 'eau saisie', pick('water').toFixed(1).replace('.', ',')),
     ],
   }
 }
@@ -2597,6 +2588,8 @@ function developmentGroup(): CockpitMetricGroup {
 
 function CockpitMetricGroupView({ group, first }: { group: CockpitMetricGroup; first: boolean }) {
   const rows = group.rows.filter(metric => metric.condition !== 'alerte')
+  const secondary = group.secondary.filter(metric => metric.condition !== 'alerte')
+  if (group.hero.condition === 'alerte') return null
   return (
     <section className={'ev3-metric-group' + (first ? ' is-lead' : '')}>
       {group.title && <div className="ev3-group-head"><strong>{group.title}</strong></div>}
@@ -2610,7 +2603,7 @@ function CockpitMetricGroupView({ group, first }: { group: CockpitMetricGroup; f
         {group.hero.sub && <span className="ev3-sub">{group.hero.sub}</span>}
       </div>
       <div className="ev3-tiles">
-        {group.secondary.map(metric => (
+        {secondary.map(metric => (
           <div className="ev3-tile" key={metric.id} title={cockpitMetricTitle(metric)}>
             <span className="ev3-tile-label">{metric.label}</span>
             {metric.value !== null ? (
@@ -2652,16 +2645,17 @@ const EVOLUTION_CARD_COACH: Record<V3Domain, string | null> = {
 }
 
 function DomainCockpit({
-  domain, period, reading, coachIds, connectedSources, healthConnected,
-  onToggleSource, onClose, onChat, onCapture, onPhoto, onManual,
+  domain, reading, coachIds, nutritionWeek, connectedSources, healthConnected,
+  onToggleSource, onFollowCoach, onClose, onChat, onCapture, onPhoto, onManual,
 }: {
   domain: V3Domain
-  period: EvolutionPeriod
   reading: ReturnType<typeof evolutionReading>
   coachIds: string[]
+  nutritionWeek: number
   connectedSources: string[]
   healthConnected: boolean
   onToggleSource: (id: 'watch' | 'scale' | 'health') => void
+  onFollowCoach: (id: string) => void
   onClose: () => void
   onChat: (coachId: string) => void
   onCapture: (kind: JournalEntry['kind']) => void
@@ -2672,22 +2666,29 @@ function DomainCockpit({
   const action = info.action
   const title = DOMAIN_LABEL[domain]
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
-  const duoIds = coachIds.length >= 2 ? coachIds.slice(0, 2) : ['camille', 'marc']
+  const duoIds = coachIds.length > 0 ? coachIds.slice(0, 2) : ['camille', 'marc']
   const duo = duoIds.map(id => COACH_BY_ID.get(id)).filter((coach): coach is Coach => Boolean(coach))
+  const sportCoach = COACH_BY_ID.get('marc')
   const todayIndex = (new Date().getDay() + 6) % 7
   const isNutrition = domain === 'nutrition'
   const selectedNutrition = isNutrition && selectedDay !== null ? (NUTRITION_DAYS[selectedDay] ?? null) : null
+  /* La valeur saisie aujourd’hui alimente le jour courant et la semaine. */
+  const nutritionCalories = selectedNutrition
+    ? (selectedDay === todayIndex ? nutritionWeek : selectedNutrition.calories)
+    : nutritionWeek
   const groups = domain === 'sport'
     ? sportGroups(coachIds)
     : domain === 'nutrition'
-      ? [nutritionGroup(selectedNutrition, period)]
+      ? [nutritionGroup(selectedNutrition, nutritionCalories)]
       : domain === 'bien-etre'
         ? wellbeingGroups(reading)
         : [developmentGroup()]
   const weekTitle = selectedNutrition ? selectedNutrition.label : 'Cette semaine'
-  const remaining = Math.max(0, NUTRITION_TARGET - (selectedNutrition?.calories ?? reading.value))
+  const remaining = NUTRITION_TARGET - nutritionCalories
   const note = domain === 'nutrition'
-    ? `Il vous reste ${evolutionNumber(remaining)} kcal. Ajoutez une portion de légumes ce soir, et un yaourt grec pour les protéines.`
+    ? remaining >= 0
+      ? `Il vous reste ${evolutionNumber(remaining)} kcal. Ajoutez une portion de légumes ce soir, et un yaourt grec pour les protéines.`
+      : `Vous êtes ${evolutionNumber(-remaining)} kcal au-dessus de la cible. Une marche et un dîner léger suffisent.`
     : info.note
   const isOn = (id: 'watch' | 'scale' | 'health') => id === 'health' ? healthConnected : connectedSources.includes(id)
 
@@ -2746,6 +2747,13 @@ function DomainCockpit({
             <span className="ev3-kicker">Aucune pratique suivie</span>
             <strong>Ajoutez un coach de sport</strong>
             <p>Vos métriques Hyrox, force, endurance, mobilité ou cardio apparaîtront ici.</p>
+            <button
+              type="button"
+              className="ev3-domain-cta"
+              onClick={() => { haptic('success'); onFollowCoach('marc') }}
+            >
+              Suivre {sportCoach ? firstName(sportCoach.name) : 'un coach de sport'}
+            </button>
           </div>
         )}
 
@@ -2753,7 +2761,7 @@ function DomainCockpit({
           <>
             <div className="ev3-week-head">
               <strong>{isNutrition ? weekTitle : 'Cette semaine'}</strong>
-              <span>{isNutrition ? (selectedNutrition ? `${selectedNutrition.meals} repas notés` : `Moyenne ${info.average}`) : `Moyenne ${info.average}`}</span>
+              <span>{isNutrition ? (selectedNutrition ? `${selectedNutrition.meals} repas notés` : `Moyenne ${evolutionNumber(nutritionWeek)} kcal`) : `Moyenne ${info.average}`}</span>
             </div>
             <div className="ev3-week" aria-label={isNutrition ? 'Choisir un jour de la semaine' : 'Sept derniers jours'}>
               {isNutrition ? NUTRITION_DAYS.map((day, index) => {
