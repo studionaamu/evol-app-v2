@@ -337,6 +337,7 @@ html.dark .u3 .u3-evolution .ev2-detail {
   overflow: hidden;
   background: #F6F5F8;
   color: #111115;
+  font-family: 'Inter Tight', 'Inter', sans-serif;
   animation: ev3In 250ms ease both;
 }
 
@@ -537,29 +538,9 @@ html.dark .ev3-msg {
   opacity: 0.4;
 }
 
-.ev3-delta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 8px;
-  padding: 6px 11px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.8);
-  color: #6431D8;
-  font-size: 10.5px;
-  line-height: 1.2;
-  box-shadow: 0 6px 18px rgba(17, 17, 21, 0.06);
-}
-
-html.dark .ev3-delta {
-  background: rgba(255, 255, 255, 0.07);
-  color: #D9C9FF;
-  box-shadow: none;
-}
-
 .ev3-tiles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 9px;
   margin: 14px 20px 0;
 }
@@ -680,7 +661,16 @@ html.dark .ev3-tile-bar > i { background: linear-gradient(90deg, #EEA2B6, #B996F
   align-items: center;
   justify-content: flex-end;
   height: 100%;
-  padding-bottom: 18px;
+  margin: 0;
+  padding: 0 0 18px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 160ms ease;
 }
 
 .ev3-bar-day i {
@@ -717,6 +707,25 @@ html.dark .ev3-bar-day.is-today i {
   font-size: 8.5px;
   text-align: center;
   opacity: 0.33;
+}
+
+.ev3-bar-day.is-dim { opacity: 0.34; }
+
+.ev3-bar-day.is-selected { opacity: 1; }
+
+.ev3-bar-day.is-selected i {
+  background: linear-gradient(180deg, #B02E68, #6431D8);
+  opacity: 1;
+}
+
+html.dark .ev3-bar-day.is-selected i {
+  background: linear-gradient(180deg, #EEA2B6, #B996F5);
+  opacity: 1;
+}
+
+.ev3-bar-day.is-selected em {
+  font-weight: 600;
+  opacity: 1;
 }
 
 .ev3-action {
@@ -1786,4 +1795,137 @@ html:not(.dark) .u3 .hm-notif-copy > span { color: #5E5E68; }
   color: var(--u3-muted);
   font-size: 11px;
   line-height: 1.45;
+}
+
+/* ---------- MÉTRIQUES PAR DOMAINE ET PRATIQUE ---------- */
+
+.ev3-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 22px 22px 0;
+}
+
+.ev3-group-head strong {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  opacity: 0.42;
+}
+
+.ev3-metric-group.is-lead .ev3-group-head { margin-top: 16px; }
+
+.ev3-hero.is-sub { margin-top: 12px; }
+
+.ev3-hero.is-sub .ev3-big { font-size: 44px; }
+
+.ev3-hero.is-sub .ev3-big i { font-size: 11px; }
+
+.ev3-big.is-empty {
+  font-size: 38px;
+  letter-spacing: -0.03em;
+  opacity: 0.46;
+}
+
+.ev3-tile-sub {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.42;
+}
+
+.ev3-tile-value.is-empty {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.46;
+}
+
+.ev3-metric-rows { margin: 10px 22px 0; }
+
+.ev3-metric-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.ev3-metric-row > span { opacity: 0.46; }
+
+.ev3-metric-row > strong {
+  flex: none;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.ev3-metric-row > strong i {
+  margin-left: 2px;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 500;
+  opacity: 0.42;
+}
+
+.ev3-metric-row > strong.is-empty {
+  font-weight: 400;
+  opacity: 0.46;
+}
+
+.ev3-regularity {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 20px 0;
+  padding: 11px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+html.dark .ev3-regularity { background: rgba(255, 255, 255, 0.06); }
+
+.ev3-regularity span { opacity: 0.46; }
+.ev3-regularity strong { font-weight: 500; }
+
+.ev3-domain-empty {
+  margin: 18px 20px 0;
+  padding: 18px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  text-align: center;
+}
+
+html.dark .ev3-domain-empty { background: rgba(255, 255, 255, 0.06); }
+
+.ev3-domain-empty strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.ev3-domain-empty p {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  line-height: 1.4;
+  opacity: 0.46;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev3-bar-day { transition: none; }
 }

@@ -2237,11 +2237,8 @@ function DomainPickerSheet({ active, onToggle, onClose }: {
   )
 }
 
-/* Fiche « cockpit » d’un domaine : une seule valeur, la même que la carte. */
+/* Fiche « cockpit » d’un domaine : les métriques propres au domaine. */
 type CockpitInfo = {
-  delta: string
-  tiles: { label: string; value: string; goal: string; percent: number }[]
-  extra?: { label: string; value: string }
   bars: number[]
   average: string
   note: string
@@ -2251,30 +2248,17 @@ type CockpitInfo = {
 
 const COCKPIT_INFO: Record<V3Domain, CockpitInfo> = {
   sport: {
-    delta: '↑ 12 min vs hier',
-    tiles: [
-      { label: 'Séances', value: '2', goal: ' / 3', percent: 67 },
-      { label: 'Pas', value: '6 840', goal: ' / 8 000', percent: 86 },
-      { label: 'Calories', value: '412', goal: ' / 600 kcal', percent: 69 },
-    ],
-    extra: { label: 'Fréquence cardiaque', value: '142 bpm · objectif 150' },
     bars: [58, 74, 42, 88, 66, 34, 80],
     average: '42 min',
     note: 'Belle régularité cette semaine. Gardez une séance courte demain, et une marche lente après.',
     action: { label: 'Ajouter une séance', sub: 'EVA la range dans votre carnet', icon: 'dumbbell', kind: 'Séance' },
     sources: [
-      { id: 'watch', name: 'Montre', brings: 'Pas et calories brûlées', icon: 'watch' },
-      { id: 'health', name: 'Santé', brings: 'Eau et sommeil', icon: 'heart' },
+      { id: 'watch', name: 'Montre', brings: 'Séances, allure et FC', icon: 'watch' },
+      { id: 'health', name: 'Santé', brings: 'Sommeil et récupération', icon: 'heart' },
     ],
   },
   nutrition: {
-    delta: '↓ 180 vs hier',
-    tiles: [
-      { label: 'Protéines', value: '82', goal: ' / 120 g', percent: 68 },
-      { label: 'Glucides', value: '110', goal: ' / 230 g', percent: 48 },
-      { label: 'Lipides', value: '42', goal: ' / 70 g', percent: 60 },
-    ],
-    bars: [62, 84, 58, 92, 70, 78, 59],
+    bars: [85, 91, 88, 97, 85, 89, 86],
     average: '1 860',
     note: '',
     action: { label: 'Photographier mon plat', sub: 'EVA analyse votre repas', icon: 'camera', kind: 'photo' },
@@ -2284,30 +2268,18 @@ const COCKPIT_INFO: Record<V3Domain, CockpitInfo> = {
     ],
   },
   'bien-etre': {
-    delta: '↑ 18 min vs hier',
-    tiles: [
-      { label: 'Énergie', value: '4', goal: ' / 5', percent: 80 },
-      { label: 'Poids', value: '68,4', goal: ' / 70 kg', percent: 98 },
-      { label: 'Humeur', value: '4', goal: ' / 5', percent: 80 },
-    ],
     bars: [42, 64, 58, 82, 70, 46, 74],
     average: '6 h 58',
     note: 'Le sommeil revient. Couchez-vous à la même heure trois soirs de suite : la régularité fait le reste.',
     action: { label: 'Faire un check-in', sub: 'Humeur, énergie, sommeil', icon: 'sun', kind: 'Humeur' },
     sources: [
-      { id: 'watch', name: 'Montre', brings: 'Sommeil et fréquence cardiaque', icon: 'watch' },
-      { id: 'scale', name: 'Balance', brings: 'Poids, heure', icon: 'scale' },
+      { id: 'watch', name: 'Montre', brings: 'Sommeil, VFC et FC', icon: 'watch' },
+      { id: 'scale', name: 'Balance', brings: 'Poids et composition', icon: 'scale' },
     ],
   },
   developpement: {
-    delta: '→ stable vs hier',
-    tiles: [
-      { label: 'Objectifs', value: '2', goal: ' / 3', percent: 67 },
-      { label: 'Notes', value: '4', goal: ' / 7', percent: 57 },
-      { label: 'Régularité', value: '5', goal: ' / 7', percent: 71 },
-    ],
     bars: [30, 52, 44, 68, 56, 36, 62],
-    average: '42 min',
+    average: '5 / 7',
     note: 'Une petite note chaque jour vaut mieux qu’un long bilan. Notez ce qui a marché, pas ce qui manque.',
     action: { label: 'Noter une habitude', sub: 'Une ligne de plus dans votre carnet', icon: 'check', kind: 'Habitude' },
     sources: [],
@@ -2315,6 +2287,361 @@ const COCKPIT_INFO: Record<V3Domain, CockpitInfo> = {
 }
 
 const EVOLUTION_WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+
+/* Trois chiffres en tête — un héros, deux secondaires — puis les détails.
+   Chaque métrique porte sa source et sa condition d’affichage. */
+type CockpitMetricSource = 'saisie' | 'appareil' | 'calcul'
+
+type CockpitMetric = {
+  id: string
+  label: string
+  unit: string
+  source: CockpitMetricSource
+  condition: string
+  value: string | null
+  sub?: string
+  percent?: number
+}
+
+type CockpitMetricGroup = {
+  id: string
+  title?: string
+  kicker: string
+  hero: CockpitMetric
+  secondary: CockpitMetric[]
+  rows: CockpitMetric[]
+}
+
+const COCKPIT_SOURCE_LABEL: Record<CockpitMetricSource, string> = {
+  saisie: 'Saisie',
+  appareil: 'Appareil',
+  calcul: 'Calcul',
+}
+
+function cockpitMetric(
+  id: string,
+  label: string,
+  unit: string,
+  source: CockpitMetricSource,
+  condition: string,
+  value: string | null,
+  sub?: string,
+  percent?: number,
+): CockpitMetric {
+  return { id, label, unit, source, condition, value, sub, percent }
+}
+
+function cockpitMetricTitle(metric: CockpitMetric) {
+  return `${metric.label} · ${COCKPIT_SOURCE_LABEL[metric.source]} · ${metric.condition}`
+}
+
+/* Nutrition : une journée réelle par barre. Aucune valeur inventée si un jour manque. */
+const NUTRITION_TARGET = 2100
+const NUTRITION_WEIGHT_KG = 68.4
+
+type NutritionDay = {
+  short: string
+  label: string
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  fiber: number
+  water: number
+  meals: number
+}
+
+const NUTRITION_DAYS: NutritionDay[] = [
+  { short: 'L', label: 'Lundi', calories: 1780, protein: 78, carbs: 190, fat: 58, fiber: 26, water: 1.8, meals: 3 },
+  { short: 'M', label: 'Mardi', calories: 1920, protein: 84, carbs: 205, fat: 62, fiber: 29, water: 2.0, meals: 4 },
+  { short: 'M', label: 'Mercredi', calories: 1840, protein: 80, carbs: 198, fat: 55, fiber: 24, water: 1.6, meals: 3 },
+  { short: 'J', label: 'Jeudi', calories: 2030, protein: 88, carbs: 210, fat: 66, fiber: 31, water: 2.1, meals: 4 },
+  { short: 'V', label: 'Vendredi', calories: 1790, protein: 79, carbs: 186, fat: 57, fiber: 27, water: 1.9, meals: 3 },
+  { short: 'S', label: 'Samedi', calories: 1860, protein: 82, carbs: 202, fat: 60, fiber: 28, water: 1.7, meals: 4 },
+  { short: 'D', label: 'Dimanche', calories: 1800, protein: 80, carbs: 192, fat: 56, fiber: 25, water: 1.8, meals: 3 },
+]
+
+const nutritionTotal = (key: keyof Omit<NutritionDay, 'short' | 'label'>) =>
+  NUTRITION_DAYS.reduce((sum, day) => sum + day[key], 0)
+
+const NUTRITION_WEEK: NutritionDay = {
+  short: '',
+  label: 'Cette semaine',
+  calories: Math.round(nutritionTotal('calories') / NUTRITION_DAYS.length),
+  protein: Math.round(nutritionTotal('protein') / NUTRITION_DAYS.length),
+  carbs: Math.round(nutritionTotal('carbs') / NUTRITION_DAYS.length),
+  fat: Math.round(nutritionTotal('fat') / NUTRITION_DAYS.length),
+  fiber: Math.round(nutritionTotal('fiber') / NUTRITION_DAYS.length),
+  water: Math.round((nutritionTotal('water') / NUTRITION_DAYS.length) * 10) / 10,
+  meals: 4,
+}
+
+function nutritionGroup(day: NutritionDay | null, period: EvolutionPeriod): CockpitMetricGroup {
+  const data = day ?? NUTRITION_WEEK
+  const proteinPerKg = (data.protein / NUTRITION_WEIGHT_KG).toFixed(1).replace('.', ',')
+  return {
+    id: 'nutrition',
+    kicker: day ? day.label : period === 'semaine' ? 'Cette semaine' : 'Ce mois',
+    hero: cockpitMetric(
+      'calories',
+      'Calories',
+      'kcal',
+      'saisie',
+      'repas ou plat photographié',
+      evolutionNumber(data.calories),
+      `sur ${evolutionNumber(NUTRITION_TARGET)} par jour`,
+    ),
+    secondary: [
+      cockpitMetric(
+        'protein_kg',
+        'Protéines',
+        'g/kg',
+        'calcul',
+        'poids et repas saisis',
+        proteinPerKg,
+        'objectif 1,6 g/kg',
+        Math.round((data.protein / NUTRITION_WEIGHT_KG / 1.6) * 100),
+      ),
+      cockpitMetric(
+        'carbs',
+        'Glucides',
+        'g',
+        'saisie',
+        'repas saisis',
+        String(data.carbs),
+        'sur 230 g',
+        Math.round((data.carbs / 230) * 100),
+      ),
+    ],
+    rows: [
+      cockpitMetric('fat', 'Lipides', 'g', 'saisie', 'repas saisis', String(data.fat)),
+      cockpitMetric('fiber', 'Fibres', 'g', 'saisie', 'repas saisis', String(data.fiber)),
+      cockpitMetric('water', 'Eau', 'L', 'saisie', 'eau saisie', data.water.toFixed(1).replace('.', ',')),
+      cockpitMetric('meals', 'Repas notés', '', 'saisie', 'repas saisis', `${data.meals} / 5`),
+    ],
+  }
+}
+
+/* Sport : les pratiques viennent des coachs suivis, jamais du domaine générique. */
+type SportPractice = 'hyrox' | 'force' | 'endurance' | 'mobilite' | 'cardio'
+
+const SPORT_PRACTICE_ORDER: SportPractice[] = ['hyrox', 'force', 'endurance', 'mobilite', 'cardio']
+
+const SPORT_PRACTICE_GROUPS: Record<SportPractice, CockpitMetricGroup> = {
+  hyrox: {
+    id: 'hyrox',
+    title: 'Hyrox',
+    kicker: 'Temps de référence',
+    hero: cockpitMetric('hyrox_ref', 'Temps de référence', '', 'appareil', 'séance Hyrox enregistrée', '1 h 12', 'progression sur 6 semaines'),
+    secondary: [
+      cockpitMetric('hyrox_best', 'Meilleure station', '', 'calcul', 'splits enregistrés', '4:18', 'course 1 km', 78),
+      cockpitMetric('hyrox_worst', 'Pire station', '', 'calcul', 'splits enregistrés', '5:52', 'sled push', 52),
+    ],
+    rows: [
+      cockpitMetric('hyrox_splits', 'Splits', '', 'appareil', 'splits enregistrés', '8 × 1 km · 4:35 /km'),
+      cockpitMetric('hyrox_load', 'Charge', 'kg', 'saisie', 'charge saisie', '24'),
+    ],
+  },
+  force: {
+    id: 'force',
+    title: 'Force',
+    kicker: 'Volume soulevé',
+    hero: cockpitMetric('force_volume', 'Volume', 't', 'calcul', 'séances de force saisies', '12,4', 'cette semaine'),
+    secondary: [
+      cockpitMetric('force_e1rm', 'e1RM · squat', 'kg', 'calcul', 'meilleure série saisie', '102', 'estimé sur 5 reps', 82),
+      cockpitMetric('force_rir', 'Proches de l’échec', 'séries', 'saisie', 'séries et RIR saisis', '3', 'sur 12 séries', 25),
+    ],
+    rows: [],
+  },
+  endurance: {
+    id: 'endurance',
+    title: 'Endurance',
+    kicker: 'Allure moyenne',
+    hero: cockpitMetric('endurance_pace', 'Allure moyenne', '/km', 'appareil', 'sortie enregistrée', '5:42', 'cette semaine'),
+    secondary: [
+      cockpitMetric('endurance_distance', 'Distance', 'km', 'appareil', 'sortie enregistrée', '18,2', 'cette semaine', 76),
+      cockpitMetric('endurance_hr', 'FC moyenne', 'bpm', 'appareil', 'sortie enregistrée', '148', 'sur la sortie', 82),
+    ],
+    rows: [
+      cockpitMetric('endurance_zone2', 'Zone 2', '%', 'calcul', 'cardio-fréquence enregistrée', '64'),
+    ],
+  },
+  mobilite: {
+    id: 'mobilite',
+    title: 'Mobilité',
+    kicker: 'Temps de pratique',
+    hero: cockpitMetric('mobility_minutes', 'Minutes', 'min', 'saisie', 'séances de mobilité saisies', '84', 'cette semaine'),
+    secondary: [
+      cockpitMetric('mobility_sessions', 'Séances', '', 'saisie', 'séances de mobilité saisies', '4', 'cette semaine', 80),
+      cockpitMetric('mobility_gain', 'Amplitude', 'cm', 'saisie', 'tests d’amplitude saisis', '+3,2', '2 mouvements', 64),
+    ],
+    rows: [],
+  },
+  cardio: {
+    id: 'cardio',
+    title: 'Cardio',
+    kicker: 'FC de repos',
+    hero: cockpitMetric('cardio_rest', 'FC de repos', 'bpm', 'appareil', 'montre connectée', '58', 'moyenne 7 jours'),
+    secondary: [
+      cockpitMetric('cardio_vo2', 'VO₂ max', 'ml/kg/min', 'calcul', 'montre connectée', '42', 'estimé', 72),
+      cockpitMetric('cardio_zone2', 'Zone 2', '%', 'calcul', 'zones cardiaques', '64', 'du temps', 64),
+    ],
+    rows: [
+      cockpitMetric('cardio_zones', 'Répartition', '%', 'calcul', 'zones cardiaques', '18 / 64 / 18'),
+    ],
+  },
+}
+
+function coachSportPractices(coach: Coach): SportPractice[] {
+  const text = `${coach.role} ${coach.tags.join(' ')} ${coach.bio} ${coach.domains.join(' ')}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+  const practices: SportPractice[] = []
+  if (text.includes('hyrox')) practices.push('hyrox')
+  if (/force|renfo|muscu|preparation physique/.test(text)) practices.push('force')
+  if (/mobilite|yoga|amplitude|assouplissement|mouvement|reathletisation/.test(text)) practices.push('mobilite')
+  if (/endurance|course|running|natation|trail|allure/.test(text)) practices.push('endurance')
+  if (/cardio|boxe|danse|hiit|conditionnement/.test(text)) practices.push('cardio')
+  return practices
+}
+
+function sportGroups(coachIds: string[]): CockpitMetricGroup[] {
+  const followed = new Set<SportPractice>()
+  coachIds.forEach(id => {
+    const coach = COACH_BY_ID.get(id)
+    if (coach) coachSportPractices(coach).forEach(practice => followed.add(practice))
+  })
+  return SPORT_PRACTICE_ORDER.filter(practice => followed.has(practice)).map(practice => SPORT_PRACTICE_GROUPS[practice])
+}
+
+/* Bien-être : sommeil, énergie, mental et poids gardent chacun leurs chiffres. */
+function wellbeingGroups(reading: ReturnType<typeof evolutionReading>): CockpitMetricGroup[] {
+  return [
+    {
+      id: 'sleep',
+      title: 'Sommeil',
+      kicker: 'Durée',
+      hero: cockpitMetric(
+        'sleep_duration',
+        'Durée',
+        '',
+        'appareil',
+        'nuit mesurée',
+        reading.value > 0 ? evolutionTime(reading.value) : null,
+        `sur ${evolutionTime(reading.goal)} par nuit`,
+      ),
+      secondary: [
+        cockpitMetric('sleep_regularity', 'Régularité', 'min', 'calcul', 'coucher et lever saisis', '± 18', 'écart coucher / lever', 75),
+        cockpitMetric('sleep_deep', 'Profond', '', 'appareil', 'nuit mesurée', '1 h 48', 'cette nuit', 63),
+      ],
+      rows: [
+        cockpitMetric('sleep_efficiency', 'Efficacité', '%', 'appareil', 'nuit mesurée', '91'),
+        cockpitMetric('sleep_awakenings', 'Réveils', '', 'appareil', 'nuit mesurée', '2'),
+      ],
+    },
+    {
+      id: 'energy',
+      title: 'Énergie',
+      kicker: 'Récupération',
+      hero: cockpitMetric('recovery', 'Récupération', '%', 'appareil', 'montre ou bague connectée', '78', 'score du jour'),
+      secondary: [
+        cockpitMetric('vfc', 'VFC', 'ms', 'appareil', 'montre ou bague connectée', '64', '↗ +4 ms sur 7 jours', 64),
+        cockpitMetric('resting_hr', 'FC de repos', 'bpm', 'appareil', 'montre ou bague connectée', '58', '↘ −2 bpm sur 7 jours', 72),
+      ],
+      rows: [
+        cockpitMetric('resp_rate', 'Fréquence respiratoire', '/min', 'appareil', 'alerte', null),
+        cockpitMetric('skin_temp', 'Température cutanée', '°C', 'appareil', 'alerte', null),
+      ],
+    },
+    {
+      id: 'mental',
+      title: 'Mental',
+      kicker: 'Humeur',
+      hero: cockpitMetric('mood', 'Humeur', '/5', 'saisie', 'check-in saisi', '4', 'aujourd’hui'),
+      secondary: [
+        cockpitMetric('stress', 'Stress perçu', '/5', 'saisie', 'check-in saisi', '2', 'aujourd’hui', 40),
+        cockpitMetric('breathing', 'Respiration', 'min', 'saisie', 'séance de calme saisie', '12', 'aujourd’hui', 60),
+      ],
+      rows: [],
+    },
+    {
+      id: 'weight',
+      title: 'Poids et composition',
+      kicker: 'Tendance 7 jours',
+      hero: cockpitMetric('weight_trend', 'Poids', 'kg', 'calcul', 'pesées sur 7 jours', '68,4', 'moyenne mobile', 98),
+      secondary: [
+        cockpitMetric('weight_change', 'Variation', 'kg', 'calcul', 'pesées sur 7 jours', '−0,4', 'sur 7 jours'),
+        cockpitMetric('body_fat', 'Masse grasse', '%', 'saisie', 'masse grasse saisie', null),
+      ],
+      rows: [
+        cockpitMetric('waist', 'Tour de taille', 'cm', 'saisie', 'tour de taille saisi', null),
+      ],
+    },
+  ]
+}
+
+function developmentGroup(): CockpitMetricGroup {
+  return {
+    id: 'developpement',
+    title: 'Votre semaine',
+    kicker: 'Objectifs',
+    hero: cockpitMetric('goals', 'Objectifs', '/ 3', 'saisie', 'objectifs saisis', '2', 'cette semaine'),
+    secondary: [
+      cockpitMetric('notes', 'Notes', '/ 7', 'saisie', 'notes saisies', '4', 'cette semaine', 57),
+      cockpitMetric('regularity', 'Régularité', '/ 7', 'calcul', 'jours notés', '5', 'cette semaine', 71),
+    ],
+    rows: [],
+  }
+}
+
+function CockpitMetricGroupView({ group, first }: { group: CockpitMetricGroup; first: boolean }) {
+  const rows = group.rows.filter(metric => metric.condition !== 'alerte')
+  return (
+    <section className={'ev3-metric-group' + (first ? ' is-lead' : '')}>
+      {group.title && <div className="ev3-group-head"><strong>{group.title}</strong></div>}
+      <div className={'ev3-hero' + (first ? '' : ' is-sub')} title={cockpitMetricTitle(group.hero)}>
+        <span className="ev3-kicker">{group.kicker}</span>
+        {group.hero.value !== null ? (
+          <span className="ev3-big">{group.hero.value}{group.hero.unit && <i>{group.hero.unit}</i>}</span>
+        ) : (
+          <span className="ev3-big is-empty">À saisir</span>
+        )}
+        {group.hero.sub && <span className="ev3-sub">{group.hero.sub}</span>}
+      </div>
+      <div className="ev3-tiles">
+        {group.secondary.map(metric => (
+          <div className="ev3-tile" key={metric.id} title={cockpitMetricTitle(metric)}>
+            <span className="ev3-tile-label">{metric.label}</span>
+            {metric.value !== null ? (
+              <span className="ev3-tile-value">{metric.value}{metric.unit && <i>{metric.unit}</i>}</span>
+            ) : (
+              <span className="ev3-tile-value is-empty">À saisir</span>
+            )}
+            {metric.sub && <span className="ev3-tile-sub">{metric.sub}</span>}
+            {metric.percent !== undefined && metric.value !== null && (
+              <span className="ev3-tile-bar"><i style={{ width: `${Math.min(100, Math.max(0, metric.percent))}%` }} /></span>
+            )}
+          </div>
+        ))}
+      </div>
+      {rows.length > 0 && (
+        <div className="ev3-metric-rows">
+          {rows.map(metric => (
+            <div className="ev3-metric-row" key={metric.id} title={cockpitMetricTitle(metric)}>
+              <span>{metric.label}</span>
+              {metric.value !== null ? (
+                <strong>{metric.value}{metric.unit && <i>{metric.unit}</i>}</strong>
+              ) : (
+                <strong className="is-empty">À saisir</strong>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
 
 /* Le binôme par défaut, le même que dans la fiche d’un domaine. */
 const EVOLUTION_CARD_COACH: Record<V3Domain, string | null> = {
@@ -2344,15 +2671,27 @@ function DomainCockpit({
   const info = COCKPIT_INFO[domain]
   const action = info.action
   const title = DOMAIN_LABEL[domain]
-  const reduce = usePrefersReducedMotion()
+  const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const duoIds = coachIds.length >= 2 ? coachIds.slice(0, 2) : ['camille', 'marc']
   const duo = duoIds.map(id => COACH_BY_ID.get(id)).filter((coach): coach is Coach => Boolean(coach))
   const todayIndex = (new Date().getDay() + 6) % 7
-  const remaining = Math.max(0, reading.goal - reading.value)
+  const isNutrition = domain === 'nutrition'
+  const selectedNutrition = isNutrition && selectedDay !== null ? (NUTRITION_DAYS[selectedDay] ?? null) : null
+  const groups = domain === 'sport'
+    ? sportGroups(coachIds)
+    : domain === 'nutrition'
+      ? [nutritionGroup(selectedNutrition, period)]
+      : domain === 'bien-etre'
+        ? wellbeingGroups(reading)
+        : [developmentGroup()]
+  const weekTitle = selectedNutrition ? selectedNutrition.label : 'Cette semaine'
+  const remaining = Math.max(0, NUTRITION_TARGET - (selectedNutrition?.calories ?? reading.value))
   const note = domain === 'nutrition'
     ? `Il vous reste ${evolutionNumber(remaining)} kcal. Ajoutez une portion de légumes ce soir, et un yaourt grec pour les protéines.`
     : info.note
   const isOn = (id: 'watch' | 'scale' | 'health') => id === 'health' ? healthConnected : connectedSources.includes(id)
+
+  useEffect(() => { setSelectedDay(null) }, [domain])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
@@ -2391,48 +2730,60 @@ function DomainCockpit({
           </button>
         </div>
 
-        <section className="ev3-hero" aria-label={`${title}, ${period === 'semaine' ? 'cette semaine' : 'ce mois'}`}>
-          <span className="ev3-kicker">{period === 'semaine' ? 'Cette semaine' : 'Ce mois'}</span>
-          <span className="ev3-big">
-            <CountUp
-              value={reading.value}
-              format={domain === 'nutrition' ? evolutionNumber : evolutionTime}
-              reduce={reduce}
-            />
-            {reading.unit && <i>{reading.unit}</i>}
-          </span>
-          <span className="ev3-sub">{reading.goalText}</span>
-          <span className="ev3-delta">{info.delta}</span>
-        </section>
+        {groups.map((group, index) => (
+          <CockpitMetricGroupView key={group.id} group={group} first={index === 0} />
+        ))}
 
-        <div className="ev3-tiles">
-          {info.tiles.map(tile => (
-            <div className="ev3-tile" key={tile.label}>
-              <span className="ev3-tile-label">{tile.label}</span>
-              <span className="ev3-tile-value">{tile.value}<i>{tile.goal}</i></span>
-              <span className="ev3-tile-bar"><i style={{ width: `${tile.percent}%` }} /></span>
-            </div>
-          ))}
-        </div>
-        {info.extra && (
-          <div className="ev3-extra">
-            <span>{info.extra.label}</span>
-            <b>{info.extra.value}</b>
+        {domain === 'sport' && groups.length > 0 && (
+          <div className="ev3-regularity" title="Régularité · Calcul · semaines sans trou">
+            <span>Régularité</span>
+            <strong>6 semaines d’affilée sans trou</strong>
           </div>
         )}
 
-        <div className="ev3-week-head">
-          <strong>Cette semaine</strong>
-          <span>Moyenne {info.average}</span>
-        </div>
-        <div className="ev3-week" aria-label="Sept derniers jours">
-          {info.bars.map((height, index) => (
-            <span className={'ev3-bar-day' + (index === todayIndex ? ' is-today' : '')} key={index}>
-              <i style={{ height: `${height}%` }} />
-              <em>{EVOLUTION_WEEKDAYS[index]}</em>
-            </span>
-          ))}
-        </div>
+        {domain === 'sport' && groups.length === 0 && (
+          <div className="ev3-domain-empty">
+            <span className="ev3-kicker">Aucune pratique suivie</span>
+            <strong>Ajoutez un coach de sport</strong>
+            <p>Vos métriques Hyrox, force, endurance, mobilité ou cardio apparaîtront ici.</p>
+          </div>
+        )}
+
+        {domain !== 'sport' && (
+          <>
+            <div className="ev3-week-head">
+              <strong>{isNutrition ? weekTitle : 'Cette semaine'}</strong>
+              <span>{isNutrition ? (selectedNutrition ? `${selectedNutrition.meals} repas notés` : `Moyenne ${info.average}`) : `Moyenne ${info.average}`}</span>
+            </div>
+            <div className="ev3-week" aria-label={isNutrition ? 'Choisir un jour de la semaine' : 'Sept derniers jours'}>
+              {isNutrition ? NUTRITION_DAYS.map((day, index) => {
+                const selected = selectedDay === index
+                const className = 'ev3-bar-day' + (index === todayIndex ? ' is-today' : '') + (selected ? ' is-selected' : '') + (selectedDay !== null && !selected ? ' is-dim' : '')
+                return (
+                  <button
+                    key={day.label}
+                    type="button"
+                    className={className}
+                    aria-pressed={selected}
+                    aria-label={`${day.label}${index === todayIndex ? ' · aujourd’hui' : ''}`}
+                    onClick={() => {
+                      haptic('light')
+                      setSelectedDay(current => current === index ? null : index)
+                    }}
+                  >
+                    <i style={{ height: `${Math.min(100, Math.round(day.calories / NUTRITION_TARGET * 100))}%` }} />
+                    <em>{day.short}</em>
+                  </button>
+                )
+              }) : info.bars.map((height, index) => (
+                <span className={'ev3-bar-day' + (index === todayIndex ? ' is-today' : '')} key={index}>
+                  <i style={{ height: `${height}%` }} />
+                  <em>{EVOLUTION_WEEKDAYS[index]}</em>
+                </span>
+              ))}
+            </div>
+          </>
+        )}
 
         <button
           type="button"
