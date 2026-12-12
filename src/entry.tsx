@@ -262,136 +262,90 @@ export function Programme({ onBack, onLogin }: {
 const DEMO_CODES: Record<string, string> = { 'EVOL-4821-XR': 'Alex', 'EVOL-7710-BS': 'Sarah' }
 const CODE_SHAPE = /^EVOL-[A-Z0-9]{4}-[A-Z0-9]{2}$/
 
-export function ProgramAccess({ onBack, onAccess }: {
+export function ProgramAccess({ onAccess }: {
   onBack: () => void
-  onAccess: (name: string, email: string) => void
+  onAccess: (name: string, email: string, code: string) => void
 }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [status, setStatus] = useState<'idle' | 'checking' | 'error'>('idle')
-  const [help, setHelp] = useState(false)
+  const { theme, setTheme } = useStore()
+  const light = theme === 'light'
 
   const norm = code.trim().toUpperCase()
   const shapeOk = CODE_SHAPE.test(norm)
   const mailOk = /.+@.+\..+/.test(email.trim())
   const valid = shapeOk && mailOk && status !== 'checking'
 
-  const submit = () => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     if (!valid) return
     setStatus('checking')
     setTimeout(() => {
       const who = DEMO_CODES[norm]
-      if (who) onAccess(who, email.trim())
+      if (who) onAccess(who, email.trim(), norm)
       else setStatus('error')
     }, 900)
   }
 
   return (
-    <div className="screen auth program">
-      <div className="auth-art" aria-hidden>
-        <div className="aurora" />
-      </div>
-      <div className="prog-wrap">
-        <header className="prog-top">
-          <button className="icon-btn prog-back" onClick={onBack} aria-label="Retour">
-            <Icon name="chevron-left" size={19} />
-          </button>
-          <span className="prog-badge"><Icon name="lock" size={11} /> ACCÈS PROGRAMME</span>
-          <span style={{ width: 40 }} />
+    <div className="screen auth welcome-v4 evl-login">
+      <div className="wv4-body">
+        <h1 className="wv4-sr">Connexion à votre programme EVOLIA</h1>
+        <button
+          type="button"
+          className="wv4-theme"
+          onClick={() => setTheme(light ? 'dark' : 'light')}
+          aria-label={light ? 'Activer le thème sombre' : 'Activer le thème clair'}
+          title="Thème"
+        >
+          <span>Thème</span>
+          <Icon name="moon" size={13} />
+        </button>
+        <header className="wv4-top">
+          <img className="wv4-logo" src={logoUrl} alt="EVOL" />
+          <p className="wv4-tagline">votre évolution, vos succès</p>
         </header>
 
-        <div className="prog-head">
-          <div className="prog-kicker">CONNEXION · {PROGRAM_NAME.toUpperCase()}</div>
-          <h1>Votre identifiant<br />d’accès.</h1>
-          <p>
-            Il vous a été remis lors de la mise en place de votre programme et envoyé à votre
-            adresse de rattachement.
-          </p>
-        </div>
+        <main className="wv4-main">
+          <form className="wv4-form" onSubmit={submit} noValidate>
+            <label className="wv4-field">
+              <span className="wv4-sr">E-mail de rattachement</span>
+              <input
+                type="email"
+                name="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="E-mail de rattachement"
+                value={email}
+                onChange={e => { setEmail(e.target.value); if (status === 'error') setStatus('idle') }}
+              />
+            </label>
+            <label className="wv4-field">
+              <span className="wv4-sr">Identifiant d’accès</span>
+              <input
+                name="code"
+                autoComplete="one-time-code"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder="EVOL-0000-00"
+                value={code}
+                onChange={e => { setCode(e.target.value.toUpperCase()); if (status === 'error') setStatus('idle') }}
+              />
+            </label>
+            <p className="evl-login-hint">Format EVOL-0000-00 · fourni par votre référent</p>
+            <p className="wv4-status" role="status" aria-live="polite">
+              {status === 'checking' ? 'Vérification…' : status === 'error' ? 'Identifiant inconnu ou accès non encore activé. Vérifiez auprès de votre référent.' : ''}
+            </p>
+            <button type="submit" className="wv4-submit" disabled={!valid}>Se connecter</button>
+          </form>
+        </main>
 
-        <div className="prog-form">
-          <label className="prog-field">
-            <span>E-mail de rattachement</span>
-            <input
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="prenom@exemple.com"
-              value={email}
-              onChange={e => { setEmail(e.target.value); setStatus('idle') }}
-              onKeyDown={e => e.key === 'Enter' && submit()}
-            />
-          </label>
-
-          <label className="prog-field">
-            <span>Identifiant d’accès</span>
-            <input
-              className="prog-code"
-              autoComplete="one-time-code"
-              autoCapitalize="characters"
-              spellCheck={false}
-              placeholder="EVOL-0000-00"
-              value={code}
-              onChange={e => { setCode(e.target.value.toUpperCase()); setStatus('idle') }}
-              onKeyDown={e => e.key === 'Enter' && submit()}
-            />
-            <em className={'prog-hint' + (norm && !shapeOk ? ' bad' : '')}>
-              {norm && !shapeOk ? 'Format attendu : EVOL-0000-00' : 'Format EVOL-0000-00 · fourni par votre référent'}
-            </em>
-          </label>
-
-          {status === 'error' && (
-            <div className="prog-error" role="alert">
-              <Icon name="alert" size={15} />
-              <span>
-                Identifiant inconnu ou accès non encore activé. Vérifiez auprès de votre référent
-                ou de votre caisse.
-              </span>
-            </div>
-          )}
-
-          <button className="btn btn-glass solid" disabled={!valid} onClick={submit}>
-            <span>{status === 'checking' ? 'Vérification…' : `Se connecter au programme ${PROGRAM_NAME}`}</span>
-            {status !== 'checking' && <Icon name="arrow-right" size={16} />}
-          </button>
-
-          <button className="prog-help-toggle" onClick={() => setHelp(v => !v)} aria-expanded={help}>
-            <Icon name={help ? 'close' : 'plus'} size={13} />
-            <span>Où trouver mon identifiant ?</span>
-          </button>
-
-          {help && (
-            <div className="prog-help">
-              <p>
-                L’identifiant est généré au moment où votre accès est paramétré : prescription,
-                prise en charge par l’Assurance maladie ou une mutuelle, ou paiement du programme.
-              </p>
-              <p>
-                Il est envoyé par e-mail ou SMS à l’adresse de rattachement, avec la durée de
-                validité de votre accès. Il est strictement personnel.
-              </p>
-              <p className="dim">
-                Rien reçu ? Contactez l’interlocuteur qui a initié votre programme : nous pouvons
-                régénérer un identifiant.
-              </p>
-            </div>
-          )}
-
-          <button
-            className="prog-demo"
-            onClick={() => { setEmail('alex@evolia.fr'); setCode('EVOL-4821-XR'); setStatus('idle') }}
-          >
-            <Icon name="sparkle" size={13} />
-            <span>Utiliser un identifiant de démonstration</span>
-          </button>
-        </div>
-
-        <div className="prog-cta">
-          <p className="prog-legal">
-            <Icon name="shield" size={11} /> Connexion chiffrée · chaque ouverture d’accès est
-            journalisée.
-          </p>
-        </div>
+        <footer className="wv4-foot">
+          <p className="evl-login-legal"><Icon name="lock" size={11} /> Connexion chiffrée · données de santé hébergées en UE</p>
+        </footer>
       </div>
     </div>
   )

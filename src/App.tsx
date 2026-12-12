@@ -7,10 +7,11 @@ import { CoachScreen, Synergy, ChatScreen } from './screens2'
 import { Profile } from './screens3'
 import { CoachV2 } from './coach2'
 import { CoacheeApp } from './coach3'
+import { EvoliaApp } from './evolia'
 import { clearCoacheeProfile, isCoacheeReady, readCoacheeProfile } from './session'
 import { COACHES, EXERCISES, type Coach, type Domain } from './data'
 
-type Phase = 'welcome' | 'programme' | 'programLogin' | 'guestWelcome' | 'quiz' | 'results' | 'consent' | 'onboarding' | 'coachee' | 'app'
+type Phase = 'welcome' | 'programme' | 'programLogin' | 'guestWelcome' | 'evolia' | 'quiz' | 'results' | 'consent' | 'onboarding' | 'coachee' | 'app'
 
 function Shell() {
   const {
@@ -24,6 +25,7 @@ function Shell() {
   const [phase, setPhase] = useState<Phase>(() => initialProfile ? 'coachee' : 'welcome')
   const [coacheeStart, setCoacheeStart] = useState<'onboarding' | 'home'>(() => isCoacheeReady(initialProfile) ? 'home' : 'onboarding')
   const [coachEntry, setCoachEntry] = useState<'choose' | 'agenda'>('choose')
+  const [programAccess, setProgramAccess] = useState<{ code: string; email: string }>({ code: '', email: '' })
   const [coachView, setCoachView] = useState<Coach | null>(null)
   const [chatId, setChatId] = useState<string | null>(null)
   const [exerciseId, setExerciseId] = useState<string | null>(null)
@@ -107,7 +109,7 @@ function Shell() {
   if (phase === 'programLogin') return (
     <ProgramAccess
       onBack={() => setPhase('programme')}
-      onAccess={(n) => {
+      onAccess={(n, mail, code) => {
         setGuest(false)
         setHideExplorer(false)
         setProgram(true)
@@ -115,8 +117,20 @@ function Shell() {
         setConsent({ account: true, health: true, journal: true, shareCoach: true })
         setName(n)
         setRole('coache')
-        setTab('hub')
-        setPhase('app')
+        setProgramAccess({ code, email: mail })
+        setPhase('evolia')
+      }}
+    />
+  )
+
+  if (phase === 'evolia') return (
+    <EvoliaApp
+      code={programAccess.code}
+      email={programAccess.email}
+      onExit={() => {
+        setName('')
+        setProgram(false)
+        setPhase('welcome')
       }}
     />
   )
